@@ -115,7 +115,7 @@ export function ProductDetail({ product, offers, lang, dict, categoryName, relat
             overlay={(
               <>
                 {leadTag ? (
-                  <ItemTagPill tag={leadTag} className="absolute top-0 inset-s-0 z-10 rounded-ss-md" />
+                  <ItemTagPill tag={leadTag} size="detail" className="absolute top-0 inset-s-0 z-10 rounded-ss-md" />
                 ) : null}
                 <WishlistButton
                   entityType="product"
