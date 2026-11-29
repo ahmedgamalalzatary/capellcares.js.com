@@ -616,12 +616,12 @@ body {
 .toy-plate--cyan { --tile: var(--cyan); --tile-edge: var(--cyan-deep); }
 .toy-plate--sunny { --tile: var(--sunny); --tile-edge: var(--sunny-deep); }
 
-/* Brand: the logo on a white circle, ringed in the product page size buttons' background (warm-soft). A real border, not an inset shadow: the fill logo image paints over an inset shadow. */
+/* Brand: the logo on a white circle, ringed in the product page share button's lavender (warm). A real border, not an inset shadow: the fill logo image paints over an inset shadow. */
 .toy-plate { display: block; text-align: center; color: var(--ink); }
 .toy-plate__media {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 6px;
   border-radius: 50%; background: #fff;
-  border: 3px solid var(--warm-soft);
+  border: 3px solid var(--warm);
   overflow: hidden;
   transition: transform var(--motion-fast) var(--ease-out-quart);
 }

@@ -18,9 +18,9 @@ type Variant = "float" | "badge";
 type Size = "default" | "compact" | "detail";
 
 // Floating accent pill — sits on top of an illustration (cards, detail images). On phones (below `sm`) it takes the compact size, since phone cards are narrow (the shop rows' are 160px), except in a grid's one-column view; it also shrinks below `md` inside a grid flagged `data-cols="2"` where narrow cards would overflow; otherwise it keeps the roomy size.
-// Capella's corner label (square, uppercase, spaced letters) on Falta pink; out of stock keeps the footer's dark purple.
+// Capella's corner label (square, uppercase, spaced letters) on the product page share button's lavender (warm); out of stock keeps the footer's dark purple.
 const FLOAT_BASE =
-  "inline-flex items-center gap-1 bg-[#FF467A] text-xs font-bold uppercase tracking-[0.12em] text-white px-3 py-1.5";
+  "inline-flex items-center gap-1 bg-(--warm) text-xs font-bold uppercase tracking-[0.12em] text-white px-3 py-1.5";
 const FLOAT_PHONE =
   // Not in the one-column view (`data-cols="1"`): its cards span the phone's width, so the tag keeps the roomy size there.
   "max-sm:not-group-data-[cols=1]/cards:px-2 max-sm:not-group-data-[cols=1]/cards:py-1 " +
