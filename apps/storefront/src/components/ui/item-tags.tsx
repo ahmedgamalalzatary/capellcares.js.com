@@ -18,12 +18,13 @@ type Variant = "float" | "badge";
 type Size = "default" | "compact";
 
 // Floating accent pill — sits on top of an illustration (cards, detail images). On phones (below `sm`) it always takes the compact size, since phone cards are narrow (the shop rows' are 160px); it also shrinks below `md` inside a grid flagged `data-cols="2"` where narrow cards would overflow; otherwise it keeps the roomy size.
-// Capella's corner label (square, uppercase, spaced letters), on the footer's dark purple.
+// Capella's corner label (square, uppercase, spaced letters) on Falta pink; out of stock keeps the footer's dark purple. The compact phone size is still big enough to read (11px, one line).
 const FLOAT_BASE =
-  "inline-flex items-center gap-1 bg-ink text-xs font-bold uppercase tracking-[0.12em] text-white px-3 py-1.5 " +
-  "max-sm:px-2 max-sm:py-1 max-sm:text-[10px] max-sm:tracking-[0.06em] " +
-  "max-md:group-data-[cols=2]/cards:px-2 max-md:group-data-[cols=2]/cards:py-1 " +
-  "max-md:group-data-[cols=2]/cards:text-[10px] max-md:group-data-[cols=2]/cards:tracking-[0.06em]";
+  "inline-flex items-center gap-1 whitespace-nowrap bg-[#FF467A] text-xs font-bold uppercase tracking-[0.12em] text-white px-3 py-1.5 " +
+  "max-sm:px-2.5 max-sm:py-1 max-sm:text-[11px] max-sm:leading-4 max-sm:tracking-[0.04em] " +
+  "max-md:group-data-[cols=2]/cards:px-2.5 max-md:group-data-[cols=2]/cards:py-1 " +
+  "max-md:group-data-[cols=2]/cards:text-[11px] max-md:group-data-[cols=2]/cards:leading-4 max-md:group-data-[cols=2]/cards:tracking-[0.04em]";
+const FLOAT_OUT_OF_STOCK = "bg-ink";
 // Compact float: narrow cards outside a `group/cards` grid (the search overlay's popular row), where the roomy size overpowers a 10rem card.
 const FLOAT_COMPACT = "px-2 py-1 text-[10px] tracking-[0.06em]";
 
@@ -41,7 +42,7 @@ function pillClass(tag: ItemTag, variant: Variant, size: Size, className?: strin
   // cn/twMerge, not string concatenation: `compact` overrides base padding and tracking, and plain concat would let stylesheet order decide which wins.
   const base = variant === "badge"
     ? BADGE_CLASS[tag.kind]
-    : cn(FLOAT_BASE, size === "compact" && FLOAT_COMPACT, floatPointerClass);
+    : cn(FLOAT_BASE, tag.kind === "outOfStock" && FLOAT_OUT_OF_STOCK, size === "compact" && FLOAT_COMPACT, floatPointerClass);
   return className ? cn(base, className) : base;
 }
 
