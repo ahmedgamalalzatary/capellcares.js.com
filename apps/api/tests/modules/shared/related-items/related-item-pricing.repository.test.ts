@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
 import { eq } from "drizzle-orm";
-import { bundleDiscounts, categories, collectionItems, entityMedia, offers, productVariants, products, variantDiscounts } from "@capella/database/drizzle/schema";
+import { bundleDiscounts, categories, collectionItems, collections, entityMedia, offers, productVariants, products, variantDiscounts } from "@capella/database/drizzle/schema";
 import { db } from "@capella/database/src/db";
 import {
   getStorefrontRelatedCardsRepo,
@@ -263,8 +263,33 @@ test("getStorefrontRelatedCardsRepo names a related product's category for the c
   assert.deepEqual(productOneCard?.categoryName, { ar: category!.arName, en: category!.enName });
 });
 
-test("getStorefrontRelatedCardsRepo leaves categoryName null for bundles, which show no category line", async () => {
+test("getStorefrontRelatedCardsRepo names a related offer's and collection's category, as their shop cards do", async () => {
   const ids = await getBaselineIds();
+  await db.update(offers).set({ categoryId: ids.leafCategoryId }).where(eq(offers.id, ids.offerId));
+  await db.update(collections).set({ categoryId: ids.leafCategoryId }).where(eq(collections.id, ids.collectionId));
+  const [category] = await db
+    .select({ arName: categories.arName, enName: categories.enName })
+    .from(categories)
+    .where(eq(categories.id, ids.leafCategoryId))
+    .limit(1);
+
+  await setRelatedLinksForSourceRepo({ type: "product", id: ids.productOneId }, [
+    { type: "offer", id: ids.offerId },
+    { type: "collection", id: ids.collectionId }
+  ]);
+
+  const cards = await getStorefrontRelatedCardsRepo({ type: "product", id: ids.productOneId });
+
+  const expected = { ar: category!.arName, en: category!.enName };
+  assert.deepEqual(cards.find((card) => card.type === "offer")?.categoryName, expected);
+  assert.deepEqual(cards.find((card) => card.type === "collection")?.categoryName, expected);
+});
+
+test("getStorefrontRelatedCardsRepo does not name a bundle's soft-deleted category", async () => {
+  const ids = await getBaselineIds();
+  await db.update(offers).set({ categoryId: ids.leafCategoryId }).where(eq(offers.id, ids.offerId));
+  await db.update(collections).set({ categoryId: ids.leafCategoryId }).where(eq(collections.id, ids.collectionId));
+  await db.update(categories).set({ deletedAt: new Date("2026-01-01T00:00:00.000Z") }).where(eq(categories.id, ids.leafCategoryId));
 
   await setRelatedLinksForSourceRepo({ type: "product", id: ids.productOneId }, [
     { type: "offer", id: ids.offerId },

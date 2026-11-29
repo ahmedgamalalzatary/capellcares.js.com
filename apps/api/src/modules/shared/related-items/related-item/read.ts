@@ -43,6 +43,13 @@ function effectivePriceOf(variant: VariantPricingRow): number {
   return getEffectiveVariantPrice(pricingOf(variant));
 }
 
+/** The card's category line; null when the category is missing or soft-deleted (the join yields no names). */
+function categoryNameOf(row: { categoryArName: string | null; categoryEnName: string | null }) {
+  return row.categoryArName != null && row.categoryEnName != null
+    ? { ar: row.categoryArName, en: row.categoryEnName }
+    : null;
+}
+
 /** A saving is only worth showing when the original is genuinely higher. */
 function savingOrNull(original: number, price: number): number | null {
   return original > price ? original : null;
@@ -190,9 +197,7 @@ export async function getStorefrontRelatedCardsRepo(
         discountPercent: getProductDiscountPercent(
           variantRows.filter((variant) => variant.productId === row.id).map(pricingOf)
         ),
-        categoryName: row.categoryArName != null && row.categoryEnName != null
-          ? { ar: row.categoryArName, en: row.categoryEnName }
-          : null
+        categoryName: categoryNameOf(row)
       });
     }
   }
@@ -208,9 +213,12 @@ export async function getStorefrontRelatedCardsRepo(
         imagePath: offers.imagePath,
         hoverImagePath: offers.hoverImagePath,
         arHoverImagePath: offers.arHoverImagePath,
-        fixedPrice: offers.fixedPrice
+        fixedPrice: offers.fixedPrice,
+        categoryArName: categories.arName,
+        categoryEnName: categories.enName
       })
       .from(offers)
+      .leftJoin(categories, and(eq(categories.id, offers.categoryId), isNull(categories.deletedAt)))
       .where(
         and(
           inArray(offers.id, offerIds),
@@ -252,7 +260,7 @@ export async function getStorefrontRelatedCardsRepo(
         variantId: null,
         originalTotal: savingOrNull(parts, price),
         discountPercent: 0,
-        categoryName: null
+        categoryName: categoryNameOf(row)
       });
     }
   }
@@ -268,9 +276,12 @@ export async function getStorefrontRelatedCardsRepo(
         imagePath: collections.imagePath,
         hoverImagePath: collections.hoverImagePath,
         arHoverImagePath: collections.arHoverImagePath,
-        fixedPrice: collections.fixedPrice
+        fixedPrice: collections.fixedPrice,
+        categoryArName: categories.arName,
+        categoryEnName: categories.enName
       })
       .from(collections)
+      .leftJoin(categories, and(eq(categories.id, collections.categoryId), isNull(categories.deletedAt)))
       .where(
         and(
           inArray(collections.id, collectionIds),
@@ -311,7 +322,7 @@ export async function getStorefrontRelatedCardsRepo(
         variantId: null,
         originalTotal: savingOrNull(sumBundleParts(items), price),
         discountPercent: 0,
-        categoryName: null
+        categoryName: categoryNameOf(row)
       });
     }
   }
