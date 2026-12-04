@@ -52,8 +52,9 @@ export const assistantToolDefinitions: AiToolDefinition[] = [
 const searchArgs = z.object({
   query: z.string().max(200),
   kind: z.enum(["product", "offer", "collection", "any"]).optional(),
-  categoryId: z.number().int().positive().optional(),
-  limit: z.number().int().min(1).optional()
+  // Coerced: some models quote numbers ("categoryId": "26").
+  categoryId: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().min(1).optional()
 });
 
 const getItemArgs = z.object({
@@ -100,6 +101,7 @@ export function runAssistantTool(catalog: AssistantCatalog, name: string, rawArg
         : { ok: false, error: "Item not found. Only use slugs returned by search_catalog." };
     }
     default:
-      return { ok: false, error: `Unknown tool: ${name}` };
+      // Some models invent tools (MiMo called a "search" it was never offered); naming the real ones lets it correct itself.
+      return { ok: false, error: `Unknown tool: ${name}. The only tools are list_categories, search_catalog, get_item and answer.` };
   }
 }

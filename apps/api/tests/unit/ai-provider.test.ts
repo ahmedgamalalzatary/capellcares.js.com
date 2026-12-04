@@ -73,6 +73,52 @@ test("the thinking setting is sent as thinking.type only when configured", async
   assert.equal("thinking" in JSON.parse(String(unset.calls[0]!.init?.body)), false);
 });
 
+test("a tool call written as text in MiMo's XML format becomes a real tool call", async () => {
+  const content = "<tool_call><function=answer><parameter=reply>Try the serum.</parameter><parameter=products>[\"growth-serum\", \"tonic\"]</parameter></function></tool_call>";
+  const { fetchImpl } = captureFetch(okBody({ content }));
+
+  const completion = await createChatCompletion({ config, fetchImpl, messages: [{ role: "user", content: "hi" }] });
+
+  assert.equal(completion.content, null);
+  assert.equal(completion.toolCalls.length, 1);
+  assert.equal(completion.toolCalls[0]!.type, "function");
+  assert.equal(completion.toolCalls[0]!.function.name, "answer");
+  assert.deepEqual(JSON.parse(completion.toolCalls[0]!.function.arguments), { reply: "Try the serum.", products: ["growth-serum", "tonic"] });
+});
+
+test("several text tool calls each get their own id, and plain values stay strings", async () => {
+  const content = "Let me look.<tool_call><function=search_catalog><parameter=kind>any</parameter><parameter=limit>20</parameter><parameter=query>shampoo</parameter></function></tool_call>\n<tool_call><function=search_catalog><parameter=query>شامبو</parameter></function></tool_call>";
+  const { fetchImpl } = captureFetch(okBody({ content }));
+
+  const completion = await createChatCompletion({ config, fetchImpl, messages: [{ role: "user", content: "hi" }] });
+
+  assert.equal(completion.content, "Let me look.");
+  assert.deepEqual(completion.toolCalls.map((call) => JSON.parse(call.function.arguments)), [
+    { kind: "any", limit: "20", query: "shampoo" },
+    { query: "شامبو" }
+  ]);
+  assert.notEqual(completion.toolCalls[0]!.id, completion.toolCalls[1]!.id);
+});
+
+test("real structured tool calls win over anything written in the text", async () => {
+  const toolCalls = [{ id: "call_1", type: "function", function: { name: "list_categories", arguments: "{}" } }];
+  const { fetchImpl } = captureFetch(okBody({ content: "<tool_call><function=answer><parameter=reply>x</parameter></function></tool_call>", tool_calls: toolCalls }));
+
+  const completion = await createChatCompletion({ config, fetchImpl, messages: [{ role: "user", content: "hi" }] });
+
+  assert.deepEqual(completion.toolCalls, toolCalls);
+});
+
+test("JSON mode sends response_format json_object only when asked", async () => {
+  const json = captureFetch(okBody({ content: "{}" }));
+  await createChatCompletion({ config, fetchImpl: json.fetchImpl, json: true, messages: [{ role: "user", content: "hi" }] });
+  assert.deepEqual(JSON.parse(String(json.calls[0]!.init?.body)).response_format, { type: "json_object" });
+
+  const plain = captureFetch(okBody({ content: "hi" }));
+  await createChatCompletion({ config, fetchImpl: plain.fetchImpl, messages: [{ role: "user", content: "hi" }] });
+  assert.equal("response_format" in JSON.parse(String(plain.calls[0]!.init?.body)), false);
+});
+
 test("statuses a retry cannot fix carry a plain reason for the logs", async () => {
   const reasons: Array<[number, RegExp]> = [
     [401, /key was rejected/],

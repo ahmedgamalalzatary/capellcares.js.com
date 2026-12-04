@@ -2,7 +2,13 @@ import { z } from "zod";
 import type { Language } from "@capella/shared";
 import type { AiChatMessage, AiCompletion, AiToolCall, AiToolDefinition } from "./ai-provider.js";
 import type { AssistantCatalog } from "./assistant-catalog.types.js";
-import { ANSWER_NOW_INSTRUCTION, MAX_PICKS_PER_TYPE, answerToolDefinition, buildSystemPrompt } from "./assistant-prompt.js";
+import {
+  ANSWER_NOW_INSTRUCTION,
+  CARDS_AS_JSON_INSTRUCTION,
+  MAX_PICKS_PER_TYPE,
+  answerToolDefinition,
+  buildSystemPrompt
+} from "./assistant-prompt.js";
 import { assistantToolDefinitions, runAssistantTool, type AssistantToolResult } from "./assistant-tools.js";
 
 export type AssistantTurn = { role: "user" | "assistant"; text: string };
@@ -19,8 +25,11 @@ export class AssistantChatError extends Error {
   }
 }
 
-const DEFAULT_MAX_ROUNDS = 4;
+/** No round limit by default: the model decides how many search turns it needs. The time budget is the stop. */
+const DEFAULT_MAX_ROUNDS = Number.POSITIVE_INFINITY;
 const DEFAULT_DEADLINE_MS = 60_000;
+/** With this little of the budget left, the next turn must answer, so a model still searching doesn't run out the clock. */
+const FINAL_TURN_RESERVE_MS = 15_000;
 
 const slugList = z.array(z.string().trim().min(1).max(191)).optional();
 const answerArgs = z.object({
@@ -34,10 +43,15 @@ function uniqueCapped(slugs: string[] | undefined): string[] {
   return [...new Set(slugs ?? [])].slice(0, MAX_PICKS_PER_TYPE);
 }
 
+/** Some providers wrap JSON in a Markdown code fence. */
+function unfence(text: string): string {
+  return text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1");
+}
+
 function parseAnswer(rawArguments: string): { ok: true; result: AssistantChatResult } | { ok: false; error: string } {
   let json: unknown;
   try {
-    json = JSON.parse(rawArguments);
+    json = JSON.parse(unfence(rawArguments));
   } catch {
     return { ok: false, error: "Arguments are not valid JSON." };
   }
@@ -63,14 +77,41 @@ function toolMessage(call: AiToolCall, result: AssistantToolResult): AiChatMessa
   return { role: "tool", tool_call_id: call.id, content: JSON.stringify(result.ok ? result.data : { error: result.error }) };
 }
 
+/** Arabic when the message has at least as many Arabic letters as Latin ones; null when it has neither (numbers, emoji). */
+function messageLanguage(text: string): "Arabic" | "English" | null {
+  const arabic = text.match(/[؀-ۿ]/g)?.length ?? 0;
+  const latin = text.match(/[A-Za-z]/g)?.length ?? 0;
+  if (arabic === 0 && latin === 0) return null;
+  return arabic >= latin ? "Arabic" : "English";
+}
+
+const noPicks = (): AssistantPicks => ({ products: [], offers: [], collections: [] });
+
+/** A text reply: a JSON answer object when the model wrote one (always on the final turn), otherwise the words themselves with no cards. */
+function readTextReply(content: string | null, finalRound: boolean): AssistantChatResult {
+  const text = content?.trim() ?? "";
+  if (!text) throw new AssistantChatError("The assistant gave an empty reply");
+
+  const looksLikeJson = unfence(text).startsWith("{");
+  if (finalRound || looksLikeJson) {
+    const answer = parseAnswer(text);
+    if (answer.ok) return answer.result;
+    // Broken JSON must never reach the customer as their reply.
+    if (looksLikeJson || finalRound) throw new AssistantChatError("The assistant's final answer was not valid JSON");
+  }
+  return { reply: text, picks: noPicks() };
+}
+
 /**
- * One customer question: the model may search the catalog for up to `maxRounds` turns, then gets one last turn where answering is the only option.
+ * One customer question: the model searches the catalog for as many turns as it decides (or up to `maxRounds` when given).
+ * When the rounds or the time budget run low, it gets one last turn with no tools where it must answer as a JSON object.
+ * (Tools are removed rather than narrowed to "answer" because some models, such as Xiaomi MiMo, call tools they were not offered.)
  * The catalog is loaded on the first tool call and reused, and the whole question shares one time budget.
  */
 export async function runAssistantChat(input: {
   lang: Language;
   history: AssistantTurn[];
-  complete: (messages: AiChatMessage[], tools: AiToolDefinition[]) => Promise<AiCompletion>;
+  complete: (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => Promise<AiCompletion>;
   loadCatalog: () => Promise<AssistantCatalog>;
   maxRounds?: number;
   deadlineMs?: number;
@@ -87,19 +128,30 @@ export async function runAssistantChat(input: {
     { role: "system", content: buildSystemPrompt(input.lang) },
     ...input.history.map((turn): AiChatMessage => ({ role: turn.role, content: turn.text }))
   ];
+  // Models drift into the language of the catalog data (mostly Arabic), so the reply language is stated right before they answer.
+  const latest = [...input.history].reverse().find((turn) => turn.role === "user");
+  const language = (latest && messageLanguage(latest.text)) ?? (input.lang === "ar" ? "Arabic" : "English");
+  messages.push({ role: "system", content: `The customer's latest message is in ${language}. Reply in ${language}.` });
 
   for (let round = 0; round <= maxRounds; round += 1) {
     if (now() > deadline) throw new AssistantChatError("The assistant ran out of time");
 
-    const finalRound = round === maxRounds;
+    const finalRound = round === maxRounds || deadline - now() <= FINAL_TURN_RESERVE_MS;
     if (finalRound) messages.push({ role: "system", content: ANSWER_NOW_INSTRUCTION });
-    const tools = finalRound ? [answerToolDefinition] : [...assistantToolDefinitions, answerToolDefinition];
-    const completion = await input.complete(messages, tools);
+    const completion = finalRound
+      ? await input.complete(messages, [], { json: true })
+      : await input.complete(messages, [...assistantToolDefinitions, answerToolDefinition]);
 
     if (completion.toolCalls.length === 0) {
-      const reply = completion.content?.trim();
-      if (!reply) throw new AssistantChatError("The assistant gave an empty reply");
-      return { reply, picks: { products: [], offers: [], collections: [] } };
+      const result = readTextReply(completion.content, finalRound);
+      const searched = catalog !== null;
+      const hasPicks = result.picks.products.length + result.picks.offers.length + result.picks.collections.length > 0;
+      // A plain-text reply after searching usually names items but gives no slugs, so it would show no cards: ask once for the same answer as JSON.
+      if (finalRound || !searched || hasPicks || now() > deadline) return result;
+      messages.push({ role: "assistant", content: result.reply }, { role: "system", content: CARDS_AS_JSON_INSTRUCTION });
+      const withCards = await input.complete(messages, [], { json: true });
+      const answer = withCards.content ? parseAnswer(withCards.content) : null;
+      return answer?.ok ? answer.result : result;
     }
 
     // A valid answer ends the question, even when the model batched it with other calls.
@@ -117,6 +169,8 @@ export async function runAssistantChat(input: {
         messages.push(toolMessage(call, runAssistantTool(await getCatalog(), call.function.name, call.function.arguments)));
       }
     }
+    // The final turn gets one chance; a model that still won't answer ends the question.
+    if (finalRound) break;
   }
 
   throw new AssistantChatError("The assistant did not answer");

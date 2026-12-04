@@ -137,9 +137,10 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
  */
 export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInput): CatalogSearchRow[] {
   const tokens = tokenize(input.query);
-  if (tokens.length === 0 && input.categoryId == null) return [];
-
   const kind = input.kind ?? "any";
+  // An empty query lists a category or one kind ("what offers do you have"), but never the whole catalog at once.
+  if (tokens.length === 0 && input.categoryId == null && kind === "any") return [];
+
   const limit = Math.min(Math.max(1, input.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
   const branch = input.categoryId == null ? null : new Set(collectBranchIds(input.categoryId, catalog.categories));
 

@@ -70,8 +70,17 @@ test("list_categories takes no arguments, and empty argument text is accepted", 
   }
 });
 
+test("a category id or limit sent as a numeric string is accepted (some models quote numbers)", () => {
+  const result = runAssistantTool(catalog, "search_catalog", "{\"query\":\"dandruff\",\"categoryId\":\"1\",\"limit\":\"5\"}");
+  assert.equal(result.ok, true);
+  assert.equal(result.ok && (result.data as unknown[]).length, 1);
+});
+
 test("an unknown tool, broken JSON or invalid arguments come back as errors the model can read, not exceptions", () => {
-  assert.deepEqual(runAssistantTool(catalog, "delete_order", "{}"), { ok: false, error: "Unknown tool: delete_order" });
+  assert.deepEqual(runAssistantTool(catalog, "delete_order", "{}"), {
+    ok: false,
+    error: "Unknown tool: delete_order. The only tools are list_categories, search_catalog, get_item and answer."
+  });
 
   const broken = runAssistantTool(catalog, "search_catalog", "{\"query\":");
   assert.equal(broken.ok, false);

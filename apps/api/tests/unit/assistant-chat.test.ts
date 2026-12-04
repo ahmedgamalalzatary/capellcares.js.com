@@ -34,9 +34,9 @@ const textReply = (content: string): AiCompletion => ({ content, toolCalls: [], 
 
 /** A fake model that answers from a script and records what it was sent. */
 function scriptedModel(script: AiCompletion[]) {
-  const requests: Array<{ messages: AiChatMessage[]; tools: string[] }> = [];
-  const complete = async (messages: AiChatMessage[], tools: AiToolDefinition[]) => {
-    requests.push({ messages: structuredClone(messages), tools: tools.map((tool) => tool.function.name) });
+  const requests: Array<{ messages: AiChatMessage[]; tools: string[]; json: boolean }> = [];
+  const complete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => {
+    requests.push({ messages: structuredClone(messages), tools: tools.map((tool) => tool.function.name), json: options?.json === true });
     const next = script.shift();
     if (!next) throw new Error("script exhausted");
     return next;
@@ -94,11 +94,60 @@ test("the system prompt comes first, names the shop language and the history fol
   const [system, ...rest] = requests[0]!.messages;
   assert.equal(system?.role, "system");
   assert.match(system?.role === "system" ? system.content : "", /Arabic/);
-  assert.deepEqual(rest, [
+  assert.deepEqual(rest.slice(0, -1), [
     { role: "user", content: "مرحبا" },
     { role: "assistant", content: "أهلاً، كيف أساعدك؟" },
     { role: "user", content: "عندي قشرة" }
   ]);
+  assert.equal(rest.at(-1)?.role, "system");
+});
+
+test("a note naming the language of the customer's latest message follows the history", async () => {
+  for (const [text, language] of [["My skin is dry", "English"], ["بشرتي جافة جدا", "Arabic"], ["عندي dandruff في الشعر", "Arabic"]] as const) {
+    const { complete, requests } = scriptedModel([toolReply(call("answer", { reply: "ok" }))]);
+    const { loadCatalog } = countingLoader();
+
+    await runAssistantChat({ lang: "ar", history: [{ role: "user", text }], complete, loadCatalog });
+
+    const last = requests[0]!.messages.at(-1);
+    assert.equal(last?.role, "system", text);
+    assert.match(last?.role === "system" ? last.content : "", new RegExp(`Reply in ${language}`), text);
+  }
+});
+
+test("a plain-text reply after searching is turned into cards by asking once for the same answer as JSON", async () => {
+  const { complete, requests } = scriptedModel([
+    toolReply(call("search_catalog", { query: "dandruff" })),
+    textReply("Try our Anti-Dandruff Shampoo."),
+    textReply(JSON.stringify({ reply: "Try our Anti-Dandruff Shampoo.", products: ["shampoo-anti-dandruff"] }))
+  ]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result, {
+    reply: "Try our Anti-Dandruff Shampoo.",
+    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] }
+  });
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2]!.json, true);
+  assert.deepEqual(requests[2]!.tools, []);
+  const asked = requests[2]!.messages.slice(-2);
+  assert.deepEqual(asked[0], { role: "assistant", content: "Try our Anti-Dandruff Shampoo." });
+  assert.equal(asked[1]?.role, "system");
+});
+
+test("if that JSON follow-up fails, the plain-text reply is still shown, without cards", async () => {
+  const { complete } = scriptedModel([
+    toolReply(call("search_catalog", { query: "dandruff" })),
+    textReply("Try our Anti-Dandruff Shampoo."),
+    textReply("{broken")
+  ]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] } });
 });
 
 test("a model that replies in plain text instead of calling answer still gets its reply through, with no picks", async () => {
@@ -163,21 +212,94 @@ test("picks are de-duplicated and capped at six per type", async () => {
   assert.deepEqual(result.picks.offers, ["a"]);
 });
 
-test("after the search rounds run out the model is offered only answer, and is told to answer now", async () => {
+test("after the search rounds run out the model gets no tools and must answer as JSON", async () => {
+  // Some providers (Xiaomi MiMo) call tools that were not offered, so the last turn removes tools entirely and asks for a JSON answer instead.
   const { complete, requests } = scriptedModel([
     toolReply(call("search_catalog", { query: "a" })),
     toolReply(call("search_catalog", { query: "b" })),
-    toolReply(call("answer", { reply: "Here is what I found." }))
+    textReply(JSON.stringify({ reply: "Here is what I found.", products: ["shampoo-anti-dandruff"] }))
   ]);
   const { loadCatalog } = countingLoader();
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog, maxRounds: 2 });
 
-  assert.equal(result.reply, "Here is what I found.");
+  assert.deepEqual(result, {
+    reply: "Here is what I found.",
+    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] }
+  });
   assert.equal(requests.length, 3);
-  assert.deepEqual(requests[2]!.tools, ["answer"]);
+  assert.deepEqual(requests[2]!.tools, []);
+  assert.equal(requests[2]!.json, true);
+  assert.equal(requests[0]!.json, false);
   const last = requests[2]!.messages.at(-1);
   assert.equal(last?.role, "system");
+  assert.match(last?.role === "system" ? last.content : "", /JSON/);
+});
+
+test("by default the model decides how many search turns it needs; there is no round limit", async () => {
+  const searches = Array.from({ length: 6 }, (_, index) => toolReply(call("search_catalog", { query: `q${index}` })));
+  const { complete, requests } = scriptedModel([...searches, toolReply(call("answer", { reply: "After six searches." }))]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.equal(result.reply, "After six searches.");
+  assert.equal(requests.length, 7);
+  assert.ok(requests.every((request) => !request.json && request.tools.includes("search_catalog")));
+});
+
+test("when the time budget runs low, the model gets the final JSON turn so the customer still gets an answer", async () => {
+  let clock = 0;
+  const searches = Array.from({ length: 10 }, (_, index) => toolReply(call("search_catalog", { query: `q${index}` })));
+  const { complete, requests } = scriptedModel([...searches]);
+  const timedComplete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => {
+    if (options?.json) {
+      requests.push({ messages: structuredClone(messages), tools: [], json: true });
+      return textReply("{\"reply\":\"Best I found in time.\"}");
+    }
+    const reply = await complete(messages, tools, options);
+    clock += 16_000;
+    return reply;
+  };
+  const { loadCatalog } = countingLoader();
+
+  // Calls at 0s, 16s and 32s search; at 48s only 12s of the 60s budget is left (under the 15s reserve), so the next turn must answer.
+  const result = await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, deadlineMs: 60_000, now: () => clock });
+
+  assert.equal(result.reply, "Best I found in time.");
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3]!.json, true);
+});
+
+test("a JSON answer wrapped in a Markdown code fence is still read", async () => {
+  const { complete } = scriptedModel([textReply("```json\n{\"reply\":\"Fenced.\",\"offers\":[\"hair-care-offer\"]}\n```")]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result, { reply: "Fenced.", picks: { products: [], offers: ["hair-care-offer"], collections: [] } });
+});
+
+test("a final turn that still calls answer as a tool is accepted", async () => {
+  const { complete } = scriptedModel([
+    toolReply(call("search_catalog", { query: "a" })),
+    toolReply(call("answer", { reply: "Via the tool." }))
+  ]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog, maxRounds: 1 });
+
+  assert.equal(result.reply, "Via the tool.");
+});
+
+test("broken JSON on the final turn is an assistant error, not shown to the customer", async () => {
+  const { complete } = scriptedModel([
+    toolReply(call("search_catalog", { query: "a" })),
+    textReply("{\"reply\": \"cut off")
+  ]);
+  const { loadCatalog } = countingLoader();
+
+  await assert.rejects(runAssistantChat({ lang: "en", history, complete, loadCatalog, maxRounds: 1 }), AssistantChatError);
 });
 
 test("a model that never answers ends the chat with an assistant error, not an endless loop", async () => {

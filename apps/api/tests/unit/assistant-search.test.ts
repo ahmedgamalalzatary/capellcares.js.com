@@ -146,8 +146,15 @@ test("a category with no query lists what is in that category and below it", () 
   assert.deepEqual(slugs(searchCatalog(catalog(), { query: "serum", categoryId: 3 })), []);
 });
 
-test("no query and no category returns nothing rather than the whole catalog", () => {
+test("no query, no category and no kind returns nothing rather than the whole catalog", () => {
   assert.deepEqual(searchCatalog(catalog(), { query: "  " }), []);
+  assert.deepEqual(searchCatalog(catalog(), { query: "", kind: "any" }), []);
+});
+
+test("an empty query for one kind lists everything of that kind, so \"what offers do you have\" works", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "", kind: "offer" })), ["hair-care-offer"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "", kind: "collection" })), ["dry-skin-set"]);
+  assert.equal(searchCatalog(catalog(), { query: "", kind: "product" }).length, 3);
 });
 
 test("results are capped: 8 by default, never more than 20", () => {

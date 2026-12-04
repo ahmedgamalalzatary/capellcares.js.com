@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 /** The shop's own AI provider, reached through the OpenAI-compatible chat completions API with tool calling, so any provider speaking that format (hosted or self-hosted) plugs in through settings alone. */
 
 export type AiProviderConfig = {
@@ -96,6 +98,39 @@ function isToolCall(value: unknown): value is AiToolCall {
     && typeof value.function.arguments === "string";
 }
 
+const TEXT_TOOL_CALL = /<tool_call>\s*<function=([\w.-]+)>([\s\S]*?)<\/function>\s*<\/tool_call>/g;
+const TEXT_PARAMETER = /<parameter=([\w.-]+)>([\s\S]*?)<\/parameter>/g;
+
+function textParameterValue(raw: string): unknown {
+  const value = raw.trim();
+  if (value.startsWith("[") || value.startsWith("{")) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      // Not JSON after all; keep the text.
+    }
+  }
+  return value;
+}
+
+/**
+ * Xiaomi MiMo sometimes writes tool calls into the message text in its own format instead of the structured field
+ * (`<tool_call><function=answer><parameter=reply>…</parameter></function></tool_call>`), notably when no tools were offered.
+ * Those are read back into ordinary tool calls; the remaining text stays as content.
+ */
+function extractTextToolCalls(content: string): { toolCalls: AiToolCall[]; content: string | null } {
+  const toolCalls: AiToolCall[] = [];
+  for (const match of content.matchAll(TEXT_TOOL_CALL)) {
+    const args: Record<string, unknown> = {};
+    for (const parameter of match[2]!.matchAll(TEXT_PARAMETER)) {
+      args[parameter[1]!] = textParameterValue(parameter[2]!);
+    }
+    toolCalls.push({ id: `text_call_${randomUUID()}`, type: "function", function: { name: match[1]!, arguments: JSON.stringify(args) } });
+  }
+  const rest = content.replace(TEXT_TOOL_CALL, "").trim();
+  return { toolCalls, content: rest || null };
+}
+
 function parseCompletion(body: unknown): AiCompletion {
   const choice = isRecord(body) && Array.isArray(body.choices) ? body.choices[0] : undefined;
   const message = isRecord(choice) ? choice.message : undefined;
@@ -112,6 +147,9 @@ function parseCompletion(body: unknown): AiCompletion {
   }
 
   const finishReason = isRecord(choice) && typeof choice.finish_reason === "string" ? choice.finish_reason : null;
+  if (rawToolCalls.length === 0 && content?.includes("<tool_call>")) {
+    return { ...extractTextToolCalls(content), finishReason };
+  }
   return { content, toolCalls: rawToolCalls, finishReason };
 }
 
@@ -119,6 +157,8 @@ export async function createChatCompletion(input: {
   config: AiProviderConfig;
   messages: AiChatMessage[];
   tools?: AiToolDefinition[];
+  /** Ask for a JSON object reply (`response_format: json_object`). */
+  json?: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<AiCompletion> {
   const { config } = input;
@@ -137,6 +177,7 @@ export async function createChatCompletion(input: {
         model: config.model,
         messages: input.messages,
         ...(tools.length > 0 ? { tools, tool_choice: "auto" } : {}),
+        ...(input.json ? { response_format: { type: "json_object" } } : {}),
         ...(config.thinking ? { thinking: { type: config.thinking } } : {})
       })
     });

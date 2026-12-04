@@ -49,7 +49,8 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
         const answer = await runAssistantChat({
           lang,
           history: parsed.data.messages.slice(-MAX_TURNS_SENT),
-          complete: (messages, tools) => createChatCompletion({ config, messages, tools, fetchImpl: options.fetchImpl }),
+          complete: (messages, tools, callOptions) =>
+            createChatCompletion({ config, messages, tools, json: callOptions?.json, fetchImpl: options.fetchImpl }),
           loadCatalog: loadAssistantCatalog
         });
         const cards = await buildAssistantCards(lang, answer.picks);
