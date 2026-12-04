@@ -98,6 +98,12 @@ services:
       OPENWA_API_KEY: ${OPENWA_API_KEY:-}
       OPENWA_SESSION_ID: ${OPENWA_SESSION_ID:-}
       STAFF_WHATSAPP_NUMBER: ${STAFF_WHATSAPP_NUMBER:-}
+      # Ask Capella AI bot (OpenAI-compatible provider). Off until AI_BASE_URL and AI_MODEL are set.
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_THINKING: ${AI_THINKING:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-}
       ERP_PUBLIC_URL: ${ERP_PUBLIC_URL:-}
     depends_on:
       migrate:
