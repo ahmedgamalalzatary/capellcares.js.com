@@ -15,6 +15,7 @@ import { storefrontAnnouncementsRoutes } from "../modules/announcements/storefro
 import { wishlistRoutes } from "../modules/wishlist/wishlist.routes.js";
 import { storefrontReviewsRoutes } from "../modules/reviews/reviews.routes.js";
 import { paymobWebhookRoutes } from "../modules/payments/paymob/paymob-webhook.routes.js";
+import { createAssistantRouter } from "../modules/ai-assistant/assistant.routes.js";
 
 export const storefrontRoutes = Router();
 storefrontRoutes.use(localeMiddleware);
@@ -37,3 +38,4 @@ storefrontRoutes.use("/announcements", storefrontAnnouncementsRoutes);
 storefrontRoutes.get("/categories", wrapAsync(listCategories));
 storefrontRoutes.get("/offers", wrapAsync(listOffers));
 storefrontRoutes.get("/offers/:slug", wrapAsync(getOfferBySlug));
+storefrontRoutes.use(createAssistantRouter());
