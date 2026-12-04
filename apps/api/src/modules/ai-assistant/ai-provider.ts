@@ -6,6 +6,8 @@ export type AiProviderConfig = {
   apiKey: string | null;
   model: string;
   timeoutMs: number;
+  /** For thinking models that accept `thinking.type` (Xiaomi MiMo thinks unless told not to, which slows replies). Unset sends nothing. */
+  thinking?: "enabled" | "disabled";
 };
 
 export type AiToolCall = {
@@ -62,13 +64,24 @@ export function readAiProviderConfig(env: NodeJS.ProcessEnv = process.env): AiPr
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
 
   const timeout = Number(env.AI_TIMEOUT_MS);
+  const thinking = env.AI_THINKING?.trim().toLowerCase();
   return {
     baseUrl: rawBaseUrl.replace(/\/+$/, ""),
     apiKey: env.AI_API_KEY?.trim() || null,
     model,
-    timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS
+    timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS,
+    ...(thinking === "enabled" || thinking === "disabled" ? { thinking } : {})
   };
 }
+
+/** Statuses a retry cannot fix, worded for whoever reads the logs. */
+const REFUSAL_REASONS: Record<number, string> = {
+  401: "the AI key was rejected",
+  402: "the AI account has no credit",
+  403: "the AI key or region was blocked",
+  404: "the AI address or model was not found",
+  421: "the AI's content filter blocked the message"
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -123,7 +136,8 @@ export async function createChatCompletion(input: {
       body: JSON.stringify({
         model: config.model,
         messages: input.messages,
-        ...(tools.length > 0 ? { tools, tool_choice: "auto" } : {})
+        ...(tools.length > 0 ? { tools, tool_choice: "auto" } : {}),
+        ...(config.thinking ? { thinking: { type: config.thinking } } : {})
       })
     });
   } catch (error) {
@@ -133,7 +147,11 @@ export async function createChatCompletion(input: {
 
   // The body is not echoed into the message: some providers repeat the submitted key back in their error text.
   if (!response.ok) {
-    throw new AiProviderError(`AI provider request failed with status ${response.status}`, { status: response.status });
+    const reason = REFUSAL_REASONS[response.status];
+    throw new AiProviderError(
+      `AI provider request failed with status ${response.status}${reason ? ` (${reason})` : ""}`,
+      { status: response.status }
+    );
   }
 
   let body: unknown;

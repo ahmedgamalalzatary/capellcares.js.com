@@ -55,6 +55,42 @@ test("the config reads a positive timeout and ignores a malformed one", () => {
   assert.equal(readAiProviderConfig({ ...base, AI_TIMEOUT_MS: "soon" })?.timeoutMs, 30_000);
 });
 
+test("AI_THINKING turns a thinking model's reasoning on or off; anything else leaves it to the provider", () => {
+  const base = { AI_BASE_URL: "https://api.xiaomimimo.com/v1", AI_MODEL: "mimo-v2.6-flash" };
+  assert.equal(readAiProviderConfig({ ...base, AI_THINKING: "disabled" })?.thinking, "disabled");
+  assert.equal(readAiProviderConfig({ ...base, AI_THINKING: " Enabled " })?.thinking, "enabled");
+  assert.equal(readAiProviderConfig({ ...base, AI_THINKING: "maybe" })?.thinking, undefined);
+  assert.equal(readAiProviderConfig(base)?.thinking, undefined);
+});
+
+test("the thinking setting is sent as thinking.type only when configured", async () => {
+  const off = captureFetch(okBody({ content: "ok" }));
+  await createChatCompletion({ config: { ...config, thinking: "disabled" }, fetchImpl: off.fetchImpl, messages: [{ role: "user", content: "hi" }] });
+  assert.deepEqual(JSON.parse(String(off.calls[0]!.init?.body)).thinking, { type: "disabled" });
+
+  const unset = captureFetch(okBody({ content: "ok" }));
+  await createChatCompletion({ config, fetchImpl: unset.fetchImpl, messages: [{ role: "user", content: "hi" }] });
+  assert.equal("thinking" in JSON.parse(String(unset.calls[0]!.init?.body)), false);
+});
+
+test("statuses a retry cannot fix carry a plain reason for the logs", async () => {
+  const reasons: Array<[number, RegExp]> = [
+    [401, /key was rejected/],
+    [402, /no credit/],
+    [403, /blocked/],
+    [404, /address or model was not found/],
+    [421, /content filter/]
+  ];
+  for (const [status, reason] of reasons) {
+    const { fetchImpl } = captureFetch({}, status);
+    await assert.rejects(
+      createChatCompletion({ config, fetchImpl, messages: [{ role: "user", content: "hi" }] }),
+      (error: unknown) => error instanceof AiProviderError && error.status === status && reason.test(error.message),
+      String(status)
+    );
+  }
+});
+
 test("a completion is an OpenAI-compatible POST with the bearer key, model, messages and tools", async () => {
   const { calls, fetchImpl } = captureFetch(okBody({ content: "Hello" }));
   const tools = [{
