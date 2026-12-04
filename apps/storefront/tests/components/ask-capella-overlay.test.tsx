@@ -26,8 +26,10 @@ function renderOverlay() {
 
 describe("AskCapellaOverlay", () => {
   // The transcript is kept in sessionStorage so it survives the overlay closing (e.g. when a result is clicked); clear it so cases don't inherit each other.
+  // These cases cover the Search tab's field; Ask AI is the default tab, so start on Search.
   beforeEach(() => {
     window.sessionStorage.clear();
+    window.sessionStorage.setItem("capella:ask:tab", "search");
   });
 
   it("puts focus back in the field after a question is answered", async () => {

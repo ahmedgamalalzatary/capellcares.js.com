@@ -66,18 +66,29 @@ describe("Ask Capella tabs", () => {
     vi.mocked(askCapellaAi).mockReset();
   });
 
-  it("opens on the Search tab, with Ask AI next to it", () => {
+  it("opens on the Ask AI tab, with Search next to it", () => {
     renderOverlay();
 
     const tabs = within(screen.getByRole("tablist")).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Search", "Ask AI"]);
-    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Ask AI" })).toHaveAttribute("aria-selected", "false");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("I'm Capella");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Ask AI", "Search"]);
+    expect(screen.getByRole("tab", { name: "Ask AI" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Capella's AI assistant");
   });
 
-  it("switching to Ask AI shows the AI welcome and its note, and hides Search", () => {
+  it("switching to Search shows the search welcome and hides Ask AI", () => {
     renderOverlay();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("I'm Capella");
+    expect(screen.getByPlaceholderText("Ask about your hair or skin…").closest("[role=tabpanel]")).not.toBeVisible();
+  });
+
+  it("switching back to Ask AI shows the AI welcome and its note, and hides Search", () => {
+    renderOverlay();
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
 
     openAiTab();
 
@@ -97,16 +108,17 @@ describe("Ask Capella tabs", () => {
 
   it("remembers the last tab when the panel is reopened", () => {
     renderOverlay();
-    openAiTab();
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
 
     cleanup();
     renderOverlay();
 
-    expect(screen.getByRole("tab", { name: "Ask AI" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("the Search tab still searches the catalog as before", async () => {
     renderOverlay();
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
 
     ask(screen.getByPlaceholderText("Type a message…") as HTMLInputElement, "hair loss");
 

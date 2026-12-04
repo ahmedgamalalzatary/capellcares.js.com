@@ -8,14 +8,14 @@ import { AskCapellaAiPanel } from "./ask-capella-ai-panel";
 import { AskCapellaSearchPanel } from "./ask-capella-search-panel";
 
 const TAB_KEY = "capella:ask:tab";
-const TABS: AskCapellaTab[] = ["search", "ai"];
+const TABS: AskCapellaTab[] = ["ai", "search"];
 
 // The overlay only ever mounts on the client (after the button is clicked), so reading the remembered tab while rendering cannot trip hydration.
 function loadTab(): AskCapellaTab {
   try {
-    return window.sessionStorage.getItem(TAB_KEY) === "ai" ? "ai" : "search";
+    return window.sessionStorage.getItem(TAB_KEY) === "search" ? "search" : "ai";
   } catch {
-    return "search";
+    return "ai";
   }
 }
 
@@ -39,18 +39,29 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
+  // On phones the panel covers the whole screen, so the page behind it must not scroll under the finger.
+  useEffect(() => {
+    if (!window.matchMedia?.("(max-width: 639px)").matches) return;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
   function selectTab(next: AskCapellaTab) {
     setTab(next);
     saveTab(next);
   }
 
   return (
-    <div className="fixed inset-0 z-60 flex items-end justify-end p-4 sm:p-6 pointer-events-none">
+    // Full screen on phones; a floating panel in the corner from the sm breakpoint up.
+    <div className="fixed inset-0 z-60 flex items-end justify-end pointer-events-none sm:p-6">
       <div
-        className="pointer-events-auto flex w-72 max-w-[calc(100vw-2rem)] h-112 max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-lg border border-(--hairline) bg-surface shadow-(--shadow-2) animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:w-96 sm:h-144 sm:max-h-[calc(100dvh-3rem)]"
+        className="pointer-events-auto flex h-dvh w-full flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2)"
       >
         {/* Header */}
-        <div className="shrink-0 bg-canvas px-5 pt-4 pb-3">
+        <div className="shrink-0 bg-canvas px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:pt-4">
           <div className="flex items-center gap-3">
             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full">
               <Image src="/capella logo2.png" alt="Capella" fill sizes="32px" className="object-cover" />
@@ -62,7 +73,7 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
             </div>
             <button
               onClick={onClose}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#67645f] transition-colors hover:bg-black/5"
+              className="flex h-9 w-9 shrink-0 sm:h-7 sm:w-7 items-center justify-center rounded-full text-[#67645f] transition-colors hover:bg-black/5"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
