@@ -8,6 +8,13 @@ export interface AskCapellaOverlayProps {
 
 export type AskCapellaResults = StorefrontSearchResults;
 
+export type AskCapellaTab = "search" | "ai";
+
+/** The AI tab's thread; a failed answer is kept for display (error) but never sent back to the assistant. */
+export type AskCapellaAiMessage =
+  | { role: "user"; text: string }
+  | { role: "capella"; text: string; results: AskCapellaResults; error?: boolean };
+
 export type AskCapellaMessage =
   | { role: "user"; text: string }
   | { role: "capella"; results: AskCapellaResults; query: string; error?: boolean; errorMessage?: string };

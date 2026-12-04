@@ -398,7 +398,20 @@ export const en = {
     assistant: "Your smart assistant",
     typeMessage: "Type a message…",
     noResults: "I couldn't find anything for \"{query}\" 😔",
-    found: "Here's what I found for you 🌿"
+    found: "Here's what I found for you 🌿",
+    tabs: {
+      label: "Ask Capella",
+      search: "Search",
+      ai: "Ask AI"
+    },
+    ai: {
+      welcome: "Hi, I'm Capella's AI assistant. Tell me what your hair or skin needs, and I'll suggest products for you.",
+      note: "AI suggestions, not medical advice.",
+      typeMessage: "Ask about your hair or skin…",
+      unavailable: "The AI assistant isn't available right now. Try the Search tab.",
+      busy: "You've asked a lot of questions. Please wait a few minutes and try again.",
+      failed: "Something went wrong. Please try again, or use the Search tab."
+    }
   },
   search: {
     title: "Search results",

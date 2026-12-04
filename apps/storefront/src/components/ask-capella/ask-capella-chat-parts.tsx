@@ -1,0 +1,91 @@
+"use client";
+
+import type { ReactNode, RefObject } from "react";
+import Image from "next/image";
+
+// One class per dot so each keeps its own stagger delay (0s / 0.2s / 0.4s).
+const DOT_ANIMATIONS = [
+  "animate-[ask-dot_1.2s_0s_ease-in-out_infinite]",
+  "animate-[ask-dot_1.2s_0.2s_ease-in-out_infinite]",
+  "animate-[ask-dot_1.2s_0.4s_ease-in-out_infinite]"
+];
+
+export function UserBubble({ text }: { text: string }) {
+  return (
+    <div className="flex justify-end animate-[ask-bubble-in_180ms_ease_both]">
+      <div className="max-w-[75%] rounded-[18px_18px_4px_18px] bg-accent px-4 py-2.5 text-sm leading-[1.6] text-white">
+        {text}
+      </div>
+    </div>
+  );
+}
+
+export function CapellaBubble({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-end gap-2 animate-[ask-bubble-in_180ms_ease_both]">
+      <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
+        <Image src="/capella logo2.png" alt="" fill sizes="28px" className="object-cover" />
+      </div>
+      <div className="max-w-[85%] rounded-[18px_18px_18px_4px] border border-(--hairline) bg-white px-4 py-3 shadow-(--shadow-1)">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function TypingBubble() {
+  return (
+    <CapellaBubble>
+      <div className="flex items-center gap-1.5 py-1">
+        {DOT_ANIMATIONS.map((animation, i) => (
+          <span key={i} className={`h-2 w-2 rounded-full bg-(--ink-3) ${animation}`} />
+        ))}
+      </div>
+    </CapellaBubble>
+  );
+}
+
+export function ChatInput({
+  inputRef,
+  value,
+  onChange,
+  onSend,
+  placeholder,
+  pending,
+  isAr
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  value: string;
+  onChange: (value: string) => void;
+  onSend: () => void;
+  placeholder: string;
+  pending: boolean;
+  isAr: boolean;
+}) {
+  return (
+    <div className="shrink-0 bg-canvas p-3">
+      <form
+        onSubmit={(e) => { e.preventDefault(); onSend(); }}
+        className="flex items-center gap-2 rounded-(--radius-pill) border border-(--hairline) bg-surface px-4 py-2 transition-[border-color,box-shadow] focus-within:border-accent focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--accent)_16%,transparent)]"
+      >
+        <input
+          ref={inputRef}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          disabled={pending}
+          className="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-(--ink-3) disabled:opacity-50 sm:text-sm"
+        />
+        <button
+          type="submit"
+          disabled={!value.trim() || pending}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity disabled:opacity-30"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            {isAr ? <path d="M5 12h14M5 12l7-7M5 12l7 7" /> : <path d="M19 12H5M19 12l-7-7M19 12l-7 7" />}
+          </svg>
+        </button>
+      </form>
+    </div>
+  );
+}

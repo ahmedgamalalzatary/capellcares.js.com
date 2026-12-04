@@ -31,13 +31,7 @@ export function AskCapellaReplyContent({
     );
   }
 
-  const hasResults =
-    results.products.length > 0 ||
-    results.categories.length > 0 ||
-    results.offers.length > 0 ||
-    results.collections.length > 0;
-
-  if (!hasResults) {
+  if (!hasAskCapellaResults(results)) {
     return (
       <div className="text-sm leading-[1.65]">
         <p className="text-(--ink-2)">
@@ -59,7 +53,34 @@ export function AskCapellaReplyContent({
       <p className="text-(--ink-2) leading-[1.6]">
         {dict.ask.found}
       </p>
+      <AskCapellaResultSections results={results} lang={lang} dict={dict} onClose={onClose} />
+    </div>
+  );
+}
 
+export function hasAskCapellaResults(results: AskCapellaResults) {
+  return (
+    results.products.length > 0 ||
+    results.categories.length > 0 ||
+    results.offers.length > 0 ||
+    results.collections.length > 0
+  );
+}
+
+/** The result lists (products, categories, offers, sets) under a reply; shared by the Search and Ask AI tabs. */
+export function AskCapellaResultSections({
+  results,
+  lang,
+  dict,
+  onClose
+}: {
+  results: AskCapellaResults;
+  lang: Language;
+  dict: ReturnType<typeof getDict>;
+  onClose: () => void;
+}) {
+  return (
+    <>
       {results.products.length > 0 && (
         <div className="flex flex-col gap-1">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-(--ink-3)">{dict.ask.sections.products}</p>
@@ -151,6 +172,6 @@ export function AskCapellaReplyContent({
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -36,7 +36,7 @@ function stubFetch(items: Items, { fail = false }: { fail?: boolean } = {}) {
 
 // Harness: drives the hook's send() and renders the latest reply's result counts so tests can assert what the search produced.
 function Harness({ lang, query }: { lang: Language; query: string }) {
-  const { messages, send, setInput } = useAskCapella({ lang, onClose: () => {} });
+  const { messages, send, setInput } = useAskCapella({ lang });
   const reply = [...messages].reverse().find((m) => m.role === "capella");
   return createElement(
     "div",
