@@ -1,13 +1,10 @@
 import type { Request, Response } from "express";
 import { listCategoriesRepo, listVisibleProductCategoryIdsRepo } from "./categories/category.repository.js";
 import { collectCategoryIdsWithProducts } from "./categories/category-tree.js";
-import { findOfferBySlugRepo, listVisibleOffersRepo } from "./offers/offer.repository.js";
+import { findOfferBySlugRepo } from "./offers/offer.repository.js";
+import { listStorefrontOffers } from "./offers/offers.service.js";
 import { getStorefrontRelatedCardsRepo } from "../shared/related-items/related-item.repository.js";
-import {
-  calculateBundleInventory,
-  computeBundleInventoryFromMap,
-  loadBundleVariantMap
-} from "../inventory/bundle-inventory.js";
+import { calculateBundleInventory } from "../inventory/bundle-inventory.js";
 import { toStorefrontOffer } from "./offers/offers.mapper.js";
 import { attachRatings, loadReviewData, ratingFromReviewData } from "./review-data.js";
 import type { LocalizedRequest } from "../../middlewares/locale.middleware.js";
@@ -39,16 +36,7 @@ export async function listCategories(_req: Request, res: Response) {
 
 export async function listOffers(req: Request, res: Response) {
   const lang = (req as LocalizedRequest).locale ?? "ar";
-  const offers = await listVisibleOffersRepo(lang);
-  const variantMap = await loadBundleVariantMap(offers);
-  const items = offers.map((offer) => {
-    const inventory = computeBundleInventoryFromMap(offer.items, variantMap);
-    return toStorefrontOffer(
-      { ...offer, stock: inventory.stock },
-      inventory.originalTotal
-    );
-  });
-  res.json({ items: await attachRatings("offer", items) });
+  res.json({ items: await attachRatings("offer", await listStorefrontOffers(lang)) });
 }
 
 export async function getOfferBySlug(req: Request, res: Response) {

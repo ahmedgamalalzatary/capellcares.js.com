@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import test, { beforeEach } from "node:test";
+
+import { eq } from "drizzle-orm";
+import { bundleDiscounts, categories, collections, offers, productVariants, products, variantDiscounts } from "@capella/database/drizzle/schema";
+import { db } from "@capella/database/src/db";
+import { loadAssistantCatalog } from "../../../src/modules/ai-assistant/assistant-catalog.repository.js";
+import { getBaselineIds, resetApiTestDatabase } from "../../helpers/database.js";
+
+beforeEach(async () => {
+  await resetApiTestDatabase();
+});
+
+const live = { startsAt: new Date("2000-01-01"), endsAt: new Date("2999-01-01"), status: "active" as const };
+
+test("the catalog holds buyable products with their texts, keywords, category and live prices", async () => {
+  const ids = await getBaselineIds();
+  await db.update(products).set({
+    enDescription: "Soothes dry skin.",
+    arDescription: "يرطب البشرة الجافة",
+    enIngredients: "Shea butter",
+    enHowToUse: "Apply daily.",
+    enWarnings: "External use only."
+  }).where(eq(products.id, ids.productOneId));
+  await db.insert(variantDiscounts).values({ variantId: ids.firstVariantId, type: "percentage", value: "50", ...live });
+
+  const catalog = await loadAssistantCatalog();
+
+  const productOne = catalog.products.find((product) => product.slug === "test-product-baseline-1");
+  assert.ok(productOne);
+  assert.deepEqual(productOne.name, { ar: "منتج تجريبي 1", en: "Baseline Product 1" });
+  assert.deepEqual(productOne.keywords, ["test", "baseline"]);
+  assert.equal(productOne.categoryId, ids.leafCategoryId);
+  assert.deepEqual(productOne.description, { ar: "يرطب البشرة الجافة", en: "Soothes dry skin." });
+  assert.deepEqual(productOne.ingredients, { ar: "", en: "Shea butter" });
+  assert.deepEqual(productOne.howToUse, { ar: "", en: "Apply daily." });
+  assert.deepEqual(productOne.warnings, { ar: "", en: "External use only." });
+  assert.deepEqual(productOne.variants, [{ id: ids.firstVariantId, size: "100ml", price: 17.5, stock: 10 }]);
+});
+
+test("inactive and soft-deleted products are left out", async () => {
+  const ids = await getBaselineIds();
+  await db.update(products).set({ status: "inactive" }).where(eq(products.id, ids.productOneId));
+  await db.update(products).set({ deletedAt: new Date() }).where(eq(products.id, ids.productTwoId));
+
+  const catalog = await loadAssistantCatalog();
+
+  assert.deepEqual(catalog.products, []);
+});
+
+test("a deleted size is left out of a product's sizes", async () => {
+  const ids = await getBaselineIds();
+  await db.insert(productVariants).values({ productId: ids.productOneId, sizeLabel: "1L", sellingPrice: "99.00", stockQty: 1, deletedAt: new Date() });
+
+  const catalog = await loadAssistantCatalog();
+
+  const productOne = catalog.products.find((product) => product.slug === "test-product-baseline-1");
+  assert.deepEqual(productOne?.variants.map((variant) => variant.size), ["100ml"]);
+});
+
+test("offers and collections carry their live price, stock, category and items", async () => {
+  const ids = await getBaselineIds();
+  await db.insert(bundleDiscounts).values({ offerId: ids.offerId, type: "percentage", value: "20.00", ...live });
+
+  const catalog = await loadAssistantCatalog();
+
+  assert.deepEqual(catalog.offers, [{
+    slug: "test-offer-baseline",
+    name: { ar: "عرض تجريبي", en: "Baseline Offer" },
+    description: { ar: "", en: "" },
+    categoryId: ids.rootCategoryId,
+    price: 56,
+    stock: 6,
+    items: [{ variantId: ids.firstVariantId, qty: 1 }, { variantId: ids.secondVariantId, qty: 1 }]
+  }]);
+  assert.equal(catalog.collections.length, 1);
+  assert.equal(catalog.collections[0]?.slug, "test-collection-baseline");
+  assert.equal(catalog.collections[0]?.price, 65);
+});
+
+test("hidden, inactive and soft-deleted offers and collections are left out", async () => {
+  const ids = await getBaselineIds();
+  await db.update(offers).set({ visibility: "hidden" }).where(eq(offers.id, ids.offerId));
+  await db.update(collections).set({ status: "inactive" }).where(eq(collections.id, ids.collectionId));
+
+  let catalog = await loadAssistantCatalog();
+  assert.deepEqual(catalog.offers, []);
+  assert.deepEqual(catalog.collections, []);
+
+  await db.update(offers).set({ visibility: "visible", deletedAt: new Date() }).where(eq(offers.id, ids.offerId));
+  catalog = await loadAssistantCatalog();
+  assert.deepEqual(catalog.offers, []);
+});
+
+test("categories with something to buy are listed with their parent; empty and deleted ones are not", async () => {
+  const ids = await getBaselineIds();
+  const suffix = Date.now();
+  const [emptyCategory] = await db.insert(categories).values({
+    slug: `assistant-empty-${suffix}`, arName: "فارغ", enName: "Empty", isLeaf: true, parentId: ids.rootCategoryId
+  }).$returningId();
+  const [deletedCategory] = await db.insert(categories).values({
+    slug: `assistant-deleted-${suffix}`, arName: "محذوف", enName: "Deleted", isLeaf: true, deletedAt: new Date()
+  }).$returningId();
+
+  const catalog = await loadAssistantCatalog();
+
+  const listedIds = catalog.categories.map((category) => category.id);
+  assert.ok(listedIds.includes(ids.rootCategoryId));
+  assert.ok(listedIds.includes(ids.leafCategoryId));
+  assert.equal(listedIds.includes(emptyCategory!.id), false);
+  assert.equal(listedIds.includes(deletedCategory!.id), false);
+  const leaf = catalog.categories.find((category) => category.id === ids.leafCategoryId);
+  assert.deepEqual(leaf, { id: ids.leafCategoryId, parentId: ids.rootCategoryId, name: { ar: "لوشن الجسم", en: "Body Lotion" } });
+});

@@ -1,0 +1,147 @@
+/** The shop's own AI provider, reached through the OpenAI-compatible chat completions API with tool calling, so any provider speaking that format (hosted or self-hosted) plugs in through settings alone. */
+
+export type AiProviderConfig = {
+  baseUrl: string;
+  /** null for providers that take no key, such as a self-hosted model server. */
+  apiKey: string | null;
+  model: string;
+  timeoutMs: number;
+};
+
+export type AiToolCall = {
+  id: string;
+  type: "function";
+  function: { name: string; arguments: string };
+};
+
+export type AiChatMessage =
+  | { role: "system"; content: string }
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string | null; tool_calls?: AiToolCall[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+export type AiToolDefinition = {
+  type: "function";
+  function: {
+    name: string;
+    description: string;
+    parameters: { type: "object" } & Record<string, unknown>;
+  };
+};
+
+export type AiCompletion = {
+  content: string | null;
+  toolCalls: AiToolCall[];
+  finishReason: string | null;
+};
+
+export class AiProviderError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, options?: ErrorOptions & { status?: number }) {
+    super(message, options);
+    this.name = "AiProviderError";
+    this.status = options?.status;
+  }
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+/** Reads the provider settings; null means the assistant is switched off (missing or unusable base URL or model), so the endpoint can say "not available" instead of failing. */
+export function readAiProviderConfig(env: NodeJS.ProcessEnv = process.env): AiProviderConfig | null {
+  const rawBaseUrl = env.AI_BASE_URL?.trim();
+  const model = env.AI_MODEL?.trim();
+  if (!rawBaseUrl || !model) return null;
+
+  let url: URL;
+  try {
+    url = new URL(rawBaseUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+
+  const timeout = Number(env.AI_TIMEOUT_MS);
+  return {
+    baseUrl: rawBaseUrl.replace(/\/+$/, ""),
+    apiKey: env.AI_API_KEY?.trim() || null,
+    model,
+    timeoutMs: Number.isInteger(timeout) && timeout > 0 ? timeout : DEFAULT_TIMEOUT_MS
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isToolCall(value: unknown): value is AiToolCall {
+  return isRecord(value)
+    && typeof value.id === "string"
+    && value.type === "function"
+    && isRecord(value.function)
+    && typeof value.function.name === "string"
+    && typeof value.function.arguments === "string";
+}
+
+function parseCompletion(body: unknown): AiCompletion {
+  const choice = isRecord(body) && Array.isArray(body.choices) ? body.choices[0] : undefined;
+  const message = isRecord(choice) ? choice.message : undefined;
+  if (!isRecord(message)) throw new AiProviderError("AI provider returned an invalid response");
+
+  const content = message.content ?? null;
+  if (content !== null && typeof content !== "string") {
+    throw new AiProviderError("AI provider returned an invalid response");
+  }
+
+  const rawToolCalls = message.tool_calls ?? [];
+  if (!Array.isArray(rawToolCalls) || !rawToolCalls.every(isToolCall)) {
+    throw new AiProviderError("AI provider returned an invalid response");
+  }
+
+  const finishReason = isRecord(choice) && typeof choice.finish_reason === "string" ? choice.finish_reason : null;
+  return { content, toolCalls: rawToolCalls, finishReason };
+}
+
+export async function createChatCompletion(input: {
+  config: AiProviderConfig;
+  messages: AiChatMessage[];
+  tools?: AiToolDefinition[];
+  fetchImpl?: typeof fetch;
+}): Promise<AiCompletion> {
+  const { config } = input;
+  const tools = input.tools ?? [];
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (config.apiKey) headers.authorization = `Bearer ${config.apiKey}`;
+
+  const signal = AbortSignal.timeout(config.timeoutMs);
+  let response: Response;
+  try {
+    response = await (input.fetchImpl ?? fetch)(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      signal,
+      headers,
+      body: JSON.stringify({
+        model: config.model,
+        messages: input.messages,
+        ...(tools.length > 0 ? { tools, tool_choice: "auto" } : {})
+      })
+    });
+  } catch (error) {
+    if (signal.aborted) throw new AiProviderError("AI provider request timed out", { cause: error });
+    throw new AiProviderError("AI provider request failed", { cause: error });
+  }
+
+  // The body is not echoed into the message: some providers repeat the submitted key back in their error text.
+  if (!response.ok) {
+    throw new AiProviderError(`AI provider request failed with status ${response.status}`, { status: response.status });
+  }
+
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    if (signal.aborted) throw new AiProviderError("AI provider request timed out", { cause: error });
+    throw new AiProviderError("AI provider returned an invalid response", { cause: error });
+  }
+  return parseCompletion(body);
+}

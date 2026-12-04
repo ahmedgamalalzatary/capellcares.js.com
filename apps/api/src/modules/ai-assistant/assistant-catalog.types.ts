@@ -1,0 +1,50 @@
+/** The read-only slice of the shop the assistant's tools search: only what a shopper could buy right now, with live prices. Loaded once per chat request so repeated tool calls don't re-query the database. */
+
+export type LocalizedText = { ar: string; en: string };
+
+export type AssistantCategory = {
+  id: number;
+  parentId: number | null;
+  name: LocalizedText;
+};
+
+export type AssistantVariant = {
+  id: number;
+  size: string;
+  /** The selling price after any live discount. */
+  price: number;
+  stock: number;
+};
+
+export type AssistantProduct = {
+  slug: string;
+  name: LocalizedText;
+  categoryId: number;
+  keywords: string[];
+  description: LocalizedText;
+  ingredients: LocalizedText;
+  howToUse: LocalizedText;
+  /** Shown to shoppers as Precautions (احتياطات). */
+  warnings: LocalizedText;
+  variants: AssistantVariant[];
+};
+
+export type AssistantBundle = {
+  slug: string;
+  name: LocalizedText;
+  description: LocalizedText;
+  categoryId: number | null;
+  /** The selling price after any live discount. */
+  price: number;
+  /** How many whole bundles the stock of its items allows. */
+  stock: number;
+  items: Array<{ variantId: number; qty: number }>;
+};
+
+export type AssistantCatalog = {
+  categories: AssistantCategory[];
+  /** In storefront order. */
+  products: AssistantProduct[];
+  offers: AssistantBundle[];
+  collections: AssistantBundle[];
+};

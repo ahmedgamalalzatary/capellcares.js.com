@@ -1,0 +1,206 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  getCatalogItem,
+  listCatalogCategories,
+  normalizeSearchText,
+  searchCatalog
+} from "../../src/modules/ai-assistant/assistant-search.js";
+import type { AssistantCatalog, AssistantProduct } from "../../src/modules/ai-assistant/assistant-catalog.types.js";
+
+const empty = { ar: "", en: "" };
+
+function product(overrides: Partial<AssistantProduct> & Pick<AssistantProduct, "slug" | "name" | "categoryId">): AssistantProduct {
+  return {
+    keywords: [],
+    description: empty,
+    ingredients: empty,
+    howToUse: empty,
+    warnings: empty,
+    variants: [{ id: 999, size: "100ml", price: 100, stock: 1 }],
+    ...overrides
+  };
+}
+
+function catalog(): AssistantCatalog {
+  return {
+    categories: [
+      { id: 1, parentId: null, name: { ar: "العناية بالشعر", en: "Hair Care" } },
+      { id: 2, parentId: 1, name: { ar: "شامبو", en: "Shampoo" } },
+      { id: 3, parentId: null, name: { ar: "العناية بالبشرة", en: "Skin Care" } },
+      { id: 4, parentId: 3, name: { ar: "مرطبات", en: "Moisturizers" } }
+    ],
+    products: [
+      product({
+        slug: "shampoo-anti-dandruff",
+        name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" },
+        categoryId: 2,
+        keywords: ["قشرة", "dandruff"],
+        description: { ar: "يهدئ فروة الرأس", en: "Calms an itchy, flaky scalp." },
+        ingredients: { ar: "زيت شجرة الشاي", en: "Zinc pyrithione, tea tree oil" },
+        variants: [{ id: 11, size: "250ml", price: 200, stock: 4 }]
+      }),
+      product({
+        slug: "hair-growth-serum",
+        name: { ar: "سيروم إنبات الشعر", en: "Hair Growth Serum" },
+        categoryId: 1,
+        keywords: ["تساقط الشعر", "hair fall"],
+        description: { ar: "", en: "Helps reduce hair fall." },
+        variants: [{ id: 21, size: "50ml", price: 300, stock: 0 }]
+      }),
+      product({
+        slug: "aloe-body-lotion",
+        name: { ar: "لوشن الصبار", en: "Aloe Body Lotion" },
+        categoryId: 4,
+        keywords: ["لوشن", "lotion", "aloe vera"],
+        description: { ar: "ترطيب عميق للبشرة الجافة", en: "Deep moisture for dry skin." },
+        howToUse: { ar: "يوضع بعد الاستحمام", en: "Apply after a shower." },
+        warnings: { ar: "للاستخدام الخارجي فقط", en: "x".repeat(900) },
+        variants: [
+          { id: 32, size: "400ml", price: 250, stock: 5 },
+          { id: 31, size: "200ml", price: 150, stock: 0 }
+        ]
+      })
+    ],
+    offers: [{
+      slug: "hair-care-offer",
+      name: { ar: "عرض العناية بالشعر", en: "Hair Care Offer" },
+      description: { ar: "", en: "Shampoo and serum together." },
+      categoryId: 1,
+      price: 450,
+      stock: 3,
+      items: [{ variantId: 11, qty: 1 }, { variantId: 21, qty: 1 }]
+    }],
+    collections: [{
+      slug: "dry-skin-set",
+      name: { ar: "مجموعة البشرة الجافة", en: "Dry Skin Set" },
+      description: empty,
+      categoryId: 3,
+      price: 380,
+      stock: 0,
+      items: [{ variantId: 31, qty: 2 }]
+    }]
+  };
+}
+
+const slugs = (rows: Array<{ slug: string }>) => rows.map((row) => row.slug);
+
+test("normalizeSearchText folds Arabic letter variants, marks and case so spellings meet", () => {
+  assert.equal(normalizeSearchText("أُمّ إنبات آلة مدرسة مستشفى"), "ام انبات اله مدرسه مستشفي");
+  assert.equal(normalizeSearchText("شـــامبو"), "شامبو");
+  assert.equal(normalizeSearchText("  Anti-DANDRUFF  "), "anti-dandruff");
+});
+
+test("a search returns short rows: type, slug, both names, category, lowest price and stock", () => {
+  assert.deepEqual(searchCatalog(catalog(), { query: "dandruff" }), [{
+    type: "product",
+    slug: "shampoo-anti-dandruff",
+    name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" },
+    category: { ar: "شامبو", en: "Shampoo" },
+    price: 200,
+    inStock: true
+  }]);
+});
+
+test("a product's row shows its cheapest size and is in stock when any size is", () => {
+  const [row] = searchCatalog(catalog(), { query: "aloe" });
+  assert.equal(row?.price, 150);
+  assert.equal(row?.inStock, true);
+  const [serum] = searchCatalog(catalog(), { query: "serum", kind: "product" });
+  assert.equal(serum?.inStock, false);
+});
+
+test("Arabic spelling variants still match: hamza, ta marbuta", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "انبات" })), ["hair-growth-serum"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "قشره" })), ["shampoo-anti-dandruff"]);
+});
+
+test("descriptions and ingredients are searched, not only names", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "itchy scalp" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "tea tree" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "البشرة الجافة", kind: "product" })), ["aloe-body-lotion"]);
+});
+
+test("a category name finds items filed under it or under its subcategories", () => {
+  assert.deepEqual(
+    new Set(slugs(searchCatalog(catalog(), { query: "hair care" }))),
+    new Set(["shampoo-anti-dandruff", "hair-growth-serum", "hair-care-offer"])
+  );
+});
+
+test("a name match ranks above a match found only in the description", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "dry skin" })), ["dry-skin-set", "aloe-body-lotion"]);
+});
+
+test("kind keeps only that type of item", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "hair", kind: "offer" })), ["hair-care-offer"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "skin", kind: "collection" })), ["dry-skin-set"]);
+});
+
+test("a category with no query lists what is in that category and below it", () => {
+  assert.deepEqual(
+    new Set(slugs(searchCatalog(catalog(), { query: "", categoryId: 3 }))),
+    new Set(["aloe-body-lotion", "dry-skin-set"])
+  );
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "serum", categoryId: 3 })), []);
+});
+
+test("no query and no category returns nothing rather than the whole catalog", () => {
+  assert.deepEqual(searchCatalog(catalog(), { query: "  " }), []);
+});
+
+test("results are capped: 8 by default, never more than 20", () => {
+  const many = catalog();
+  many.products = Array.from({ length: 25 }, (_, index) => product({
+    slug: `mask-${index}`,
+    name: { ar: `ماسك ${index}`, en: `Hair Mask ${index}` },
+    categoryId: 1
+  }));
+  assert.equal(searchCatalog(many, { query: "mask" }).length, 8);
+  assert.equal(searchCatalog(many, { query: "mask", limit: 2 }).length, 2);
+  assert.equal(searchCatalog(many, { query: "mask", limit: 100 }).length, 20);
+});
+
+test("getCatalogItem gives a product's full details, sizes and trimmed long text", () => {
+  const item = getCatalogItem(catalog(), { type: "product", slug: "aloe-body-lotion" });
+  assert.ok(item && item.type === "product");
+  assert.deepEqual(item.name, { ar: "لوشن الصبار", en: "Aloe Body Lotion" });
+  assert.deepEqual(item.category, { ar: "مرطبات", en: "Moisturizers" });
+  assert.equal(item.description.en, "Deep moisture for dry skin.");
+  assert.equal(item.howToUse.ar, "يوضع بعد الاستحمام");
+  assert.equal(item.precautions.ar, "للاستخدام الخارجي فقط");
+  assert.ok(item.precautions.en.length <= 801);
+  assert.ok(item.precautions.en.endsWith("…"));
+  assert.deepEqual(item.sizes, [
+    { size: "400ml", price: 250, inStock: true },
+    { size: "200ml", price: 150, inStock: false }
+  ]);
+  assert.equal(item.price, 150);
+  assert.equal(item.inStock, true);
+});
+
+test("getCatalogItem lists what is inside an offer or collection by product name and size", () => {
+  const offer = getCatalogItem(catalog(), { type: "offer", slug: "hair-care-offer" });
+  assert.ok(offer && offer.type === "offer");
+  assert.deepEqual(offer.items, [
+    { name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" }, size: "250ml", qty: 1 },
+    { name: { ar: "سيروم إنبات الشعر", en: "Hair Growth Serum" }, size: "50ml", qty: 1 }
+  ]);
+  assert.equal(offer.price, 450);
+  assert.equal(offer.inStock, true);
+  assert.deepEqual(offer.category, { ar: "العناية بالشعر", en: "Hair Care" });
+
+  const collection = getCatalogItem(catalog(), { type: "collection", slug: "dry-skin-set" });
+  assert.ok(collection && collection.type === "collection");
+  assert.equal(collection.inStock, false);
+});
+
+test("getCatalogItem returns null for an unknown slug or the wrong type", () => {
+  assert.equal(getCatalogItem(catalog(), { type: "product", slug: "no-such-thing" }), null);
+  assert.equal(getCatalogItem(catalog(), { type: "offer", slug: "aloe-body-lotion" }), null);
+});
+
+test("listCatalogCategories gives the tree as id, parent and both names", () => {
+  assert.deepEqual(listCatalogCategories(catalog()), catalog().categories);
+});

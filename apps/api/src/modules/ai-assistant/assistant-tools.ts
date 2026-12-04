@@ -1,0 +1,105 @@
+import { z } from "zod";
+import type { AiToolDefinition } from "./ai-provider.js";
+import type { AssistantCatalog } from "./assistant-catalog.types.js";
+import { getCatalogItem, listCatalogCategories, searchCatalog } from "./assistant-search.js";
+
+/** The model only asks; these run here, read-only, over the buyable catalog. Nothing reaches carts, orders or customers. */
+export const assistantToolDefinitions: AiToolDefinition[] = [
+  {
+    type: "function",
+    function: {
+      name: "list_categories",
+      description: "List the shop's categories as a tree (id, parentId, Arabic and English name). Use it to map a customer's need, such as hair fall or dry skin, to a category id for search_catalog.",
+      parameters: { type: "object", properties: {}, additionalProperties: false }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_catalog",
+      description: "Search the products, offers and collections the shop sells right now, by words in their names, keywords, categories, descriptions and ingredients. Product data is mixed Arabic and English, so try words in both languages. Returns short rows with type, slug, name, category, price (EGP) and stock.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Words to look for, for example \"dandruff shampoo\" or \"قشرة\". May be empty when categoryId is given." },
+          kind: { type: "string", enum: ["product", "offer", "collection", "any"], description: "Which type of item to return. Defaults to any." },
+          categoryId: { type: "integer", description: "Only items in this category or below it (ids from list_categories)." },
+          limit: { type: "integer", minimum: 1, maximum: 20, description: "Most rows to return. Defaults to 8." }
+        },
+        required: ["query"],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_item",
+      description: "Get one item's full details: description, ingredients, how to use, precautions, sizes and prices, or for an offer or collection the products inside it. Use a type and slug returned by search_catalog.",
+      parameters: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: ["product", "offer", "collection"] },
+          slug: { type: "string" }
+        },
+        required: ["type", "slug"],
+        additionalProperties: false
+      }
+    }
+  }
+];
+
+const searchArgs = z.object({
+  query: z.string().max(200),
+  kind: z.enum(["product", "offer", "collection", "any"]).optional(),
+  categoryId: z.number().int().positive().optional(),
+  limit: z.number().int().min(1).optional()
+});
+
+const getItemArgs = z.object({
+  type: z.enum(["product", "offer", "collection"]),
+  slug: z.string().trim().min(1).max(191)
+});
+
+const listCategoriesArgs = z.object({});
+
+export type AssistantToolResult = { ok: true; data: unknown } | { ok: false; error: string };
+
+function parseArguments<T>(schema: z.ZodType<T>, rawArguments: string): { ok: true; value: T } | { ok: false; error: string } {
+  let json: unknown;
+  try {
+    json = rawArguments.trim() === "" ? {} : JSON.parse(rawArguments);
+  } catch {
+    return { ok: false, error: "Arguments are not valid JSON." };
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join(".") || "arguments"}: ${issue.message}`).join("; ");
+    return { ok: false, error: `Invalid arguments: ${issues}` };
+  }
+  return { ok: true, value: parsed.data };
+}
+
+/** Runs one tool call from the model. Every failure comes back as an error result the model can read and correct, never as an exception that would end the chat. */
+export function runAssistantTool(catalog: AssistantCatalog, name: string, rawArguments: string): AssistantToolResult {
+  switch (name) {
+    case "list_categories": {
+      const args = parseArguments(listCategoriesArgs, rawArguments);
+      return args.ok ? { ok: true, data: listCatalogCategories(catalog) } : args;
+    }
+    case "search_catalog": {
+      const args = parseArguments(searchArgs, rawArguments);
+      return args.ok ? { ok: true, data: searchCatalog(catalog, args.value) } : args;
+    }
+    case "get_item": {
+      const args = parseArguments(getItemArgs, rawArguments);
+      if (!args.ok) return args;
+      const item = getCatalogItem(catalog, args.value);
+      return item
+        ? { ok: true, data: item }
+        : { ok: false, error: "Item not found. Only use slugs returned by search_catalog." };
+    }
+    default:
+      return { ok: false, error: `Unknown tool: ${name}` };
+  }
+}
