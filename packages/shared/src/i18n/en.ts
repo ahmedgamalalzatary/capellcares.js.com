@@ -410,7 +410,9 @@ export const en = {
       typeMessage: "Ask about your hair or skin…",
       unavailable: "The AI assistant isn't available right now. Try the Search tab.",
       busy: "You've asked a lot of questions. Please wait a few minutes and try again.",
-      failed: "Something went wrong. Please try again, or use the Search tab."
+      failed: "Something went wrong. Please try again, or use the Search tab.",
+      newChat: "New chat",
+      suggestions: "Suggested questions"
     }
   },
   search: {

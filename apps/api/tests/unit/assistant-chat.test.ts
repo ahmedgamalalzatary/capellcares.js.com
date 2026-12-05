@@ -63,7 +63,8 @@ test("the model searches, reads the results, then answers with its reply and pic
 
   assert.deepEqual(result, {
     reply: "Try our anti-dandruff shampoo.",
-    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] }
+    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
+    followUps: []
   });
   assert.deepEqual(requests[0]!.tools, ["list_categories", "search_catalog", "get_item", "answer"]);
 
@@ -127,7 +128,8 @@ test("a plain-text reply after searching is turned into cards by asking once for
 
   assert.deepEqual(result, {
     reply: "Try our Anti-Dandruff Shampoo.",
-    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] }
+    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
+    followUps: []
   });
   assert.equal(requests.length, 3);
   assert.equal(requests[2]!.json, true);
@@ -147,7 +149,7 @@ test("if that JSON follow-up fails, the plain-text reply is still shown, without
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] } });
+  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
 });
 
 test("a model that replies in plain text instead of calling answer still gets its reply through, with no picks", async () => {
@@ -156,7 +158,7 @@ test("a model that replies in plain text instead of calling answer still gets it
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Hello! What does your skin need?", picks: { products: [], offers: [], collections: [] } });
+  assert.deepEqual(result, { reply: "Hello! What does your skin need?", picks: { products: [], offers: [], collections: [] }, followUps: [] });
 });
 
 test("the catalog is loaded once for many tool calls, and not at all when no tool needs it", async () => {
@@ -225,7 +227,8 @@ test("after the search rounds run out the model gets no tools and must answer as
 
   assert.deepEqual(result, {
     reply: "Here is what I found.",
-    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] }
+    picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
+    followUps: []
   });
   assert.equal(requests.length, 3);
   assert.deepEqual(requests[2]!.tools, []);
@@ -320,7 +323,7 @@ test("a JSON answer wrapped in a Markdown code fence is still read", async () =>
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Fenced.", picks: { products: [], offers: ["hair-care-offer"], collections: [] } });
+  assert.deepEqual(result, { reply: "Fenced.", picks: { products: [], offers: ["hair-care-offer"], collections: [] }, followUps: [] });
 });
 
 test("a final turn that still calls answer as a tool is accepted", async () => {
@@ -394,4 +397,25 @@ test("a provider failure is passed up unchanged for the endpoint to report", asy
   const { loadCatalog } = countingLoader();
 
   await assert.rejects(runAssistantChat({ lang: "en", history, complete, loadCatalog }), AiProviderError);
+});
+
+test("the answer can suggest up to three follow-up questions; blank, overlong or non-text ones are dropped", async () => {
+  const { complete } = scriptedModel([toolReply(call("answer", {
+    reply: "Try the shampoo.",
+    followUps: ["How do I use it?", "", 42, "x".repeat(101), "Is there a cheaper one?", "Anything for dry hair?", "A fourth one?"]
+  }))]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result.followUps, ["How do I use it?", "Is there a cheaper one?", "Anything for dry hair?"]);
+});
+
+test("follow-ups that are not a list don't spoil the answer", async () => {
+  const { complete } = scriptedModel([textReply("{\"reply\":\"Hi.\",\"followUps\":\"How?\"}")]);
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result, { reply: "Hi.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
 });

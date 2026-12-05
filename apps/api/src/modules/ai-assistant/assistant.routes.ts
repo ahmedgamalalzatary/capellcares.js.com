@@ -61,7 +61,7 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
           loadCatalog: getAssistantCatalog
         });
         const cards = await buildAssistantCards(lang, answer.picks);
-        return res.json({ reply: answer.reply, ...cards });
+        return res.json({ reply: answer.reply, ...cards, followUps: answer.followUps });
       } catch (error) {
         if (error instanceof AiProviderError || error instanceof AssistantChatError) {
           // The message is ours (status or reason only), never the provider's body, so it is safe to log.

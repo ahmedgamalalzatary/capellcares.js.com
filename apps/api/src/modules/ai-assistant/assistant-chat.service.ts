@@ -5,6 +5,8 @@ import type { AssistantCatalog } from "./assistant-catalog.types.js";
 import {
   ANSWER_NOW_INSTRUCTION,
   CARDS_AS_JSON_INSTRUCTION,
+  MAX_FOLLOW_UPS,
+  MAX_FOLLOW_UP_LENGTH,
   MAX_PICKS_PER_TYPE,
   answerToolDefinition,
   buildSystemPrompt
@@ -15,7 +17,7 @@ export type AssistantTurn = { role: "user" | "assistant"; text: string };
 
 export type AssistantPicks = { products: string[]; offers: string[]; collections: string[] };
 
-export type AssistantChatResult = { reply: string; picks: AssistantPicks };
+export type AssistantChatResult = { reply: string; picks: AssistantPicks; followUps: string[] };
 
 /** The model did not produce a usable answer (none in time, empty, or never called answer). Provider failures stay AiProviderError. */
 export class AssistantChatError extends Error {
@@ -36,8 +38,19 @@ const answerArgs = z.object({
   reply: z.string().trim().min(1).max(2000),
   products: slugList,
   offers: slugList,
-  collections: slugList
+  collections: slugList,
+  // Read loosely: a bad suggestion is dropped, it never spoils the answer.
+  followUps: z.unknown().optional()
 });
+
+function readFollowUps(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const texts = value
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0 && item.length <= MAX_FOLLOW_UP_LENGTH);
+  return [...new Set(texts)].slice(0, MAX_FOLLOW_UPS);
+}
 
 function uniqueCapped(slugs: string[] | undefined): string[] {
   return [...new Set(slugs ?? [])].slice(0, MAX_PICKS_PER_TYPE);
@@ -68,7 +81,8 @@ function parseAnswer(rawArguments: string): { ok: true; result: AssistantChatRes
         products: uniqueCapped(parsed.data.products),
         offers: uniqueCapped(parsed.data.offers),
         collections: uniqueCapped(parsed.data.collections)
-      }
+      },
+      followUps: readFollowUps(parsed.data.followUps)
     }
   };
 }
@@ -99,7 +113,7 @@ function readTextReply(content: string | null, finalRound: boolean): AssistantCh
     // Broken JSON must never reach the customer as their reply.
     if (looksLikeJson || finalRound) throw new AssistantChatError("The assistant's final answer was not valid JSON");
   }
-  return { reply: text, picks: noPicks() };
+  return { reply: text, picks: noPicks(), followUps: [] };
 }
 
 /**

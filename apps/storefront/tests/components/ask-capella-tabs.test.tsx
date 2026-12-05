@@ -134,7 +134,7 @@ describe("Ask AI panel", () => {
   });
 
   it("sends the question and shows the AI's reply with its cards", async () => {
-    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "This serum suits dry skin.", products: [serum], offers: [], collections: [] });
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "This serum suits dry skin.", products: [serum], offers: [], collections: [], followUps: [] });
     renderOverlay();
     const input = openAiTab();
 
@@ -146,7 +146,7 @@ describe("Ask AI panel", () => {
   });
 
   it("a reply with no cards shows just the text", async () => {
-    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Could you tell me your hair type?", products: [], offers: [], collections: [] });
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Could you tell me your hair type?", products: [], offers: [], collections: [], followUps: [] });
     renderOverlay();
 
     ask(openAiTab(), "Shampoo please");
@@ -165,14 +165,14 @@ describe("Ask AI panel", () => {
 
     await screen.findByText("Dandruff");
     expect(input).toBeDisabled();
-    release({ reply: "Done.", products: [], offers: [], collections: [] });
+    release({ reply: "Done.", products: [], offers: [], collections: [], followUps: [] });
     await waitFor(() => expect(input).not.toBeDisabled());
   });
 
   it("a follow-up sends the earlier question and reply too", async () => {
     vi.mocked(askCapellaAi)
-      .mockResolvedValueOnce({ reply: "Is it dry or oily?", products: [], offers: [], collections: [] })
-      .mockResolvedValueOnce({ reply: "Then try this.", products: [], offers: [], collections: [] });
+      .mockResolvedValueOnce({ reply: "Is it dry or oily?", products: [], offers: [], collections: [], followUps: [] })
+      .mockResolvedValueOnce({ reply: "Then try this.", products: [], offers: [], collections: [], followUps: [] });
     renderOverlay();
     const input = openAiTab();
 
@@ -204,7 +204,7 @@ describe("Ask AI panel", () => {
   it("a failed answer is not sent back as part of the conversation", async () => {
     vi.mocked(askCapellaAi)
       .mockRejectedValueOnce(new AskCapellaAiError(502, "AI_ASSISTANT_FAILED"))
-      .mockResolvedValueOnce({ reply: "Here you go.", products: [], offers: [], collections: [] });
+      .mockResolvedValueOnce({ reply: "Here you go.", products: [], offers: [], collections: [], followUps: [] });
     renderOverlay();
     const input = openAiTab();
 
@@ -219,8 +219,66 @@ describe("Ask AI panel", () => {
     ]);
   });
 
+  it("suggested follow-ups under the latest reply send that question when tapped", async () => {
+    vi.mocked(askCapellaAi)
+      .mockResolvedValueOnce({ reply: "Try the serum.", products: [], offers: [], collections: [], followUps: ["How do I use it?", "Anything cheaper?"] })
+      .mockResolvedValueOnce({ reply: "Twice a day.", products: [], offers: [], collections: [], followUps: [] });
+    renderOverlay();
+    ask(openAiTab(), "Dry skin help");
+
+    const suggestions = await screen.findByRole("group", { name: "Suggested questions" });
+    expect(within(suggestions).getAllByRole("button").map((button) => button.textContent)).toEqual(["How do I use it?", "Anything cheaper?"]);
+
+    fireEvent.click(within(suggestions).getByRole("button", { name: "How do I use it?" }));
+
+    await screen.findByText("Twice a day.");
+    expect(vi.mocked(askCapellaAi).mock.calls[1]![0]).toEqual([
+      { role: "user", text: "Dry skin help" },
+      { role: "assistant", text: "Try the serum." },
+      { role: "user", text: "How do I use it?" }
+    ]);
+    // Only the latest reply offers suggestions; the earlier ones are gone.
+    expect(screen.queryByRole("group", { name: "Suggested questions" })).not.toBeInTheDocument();
+  });
+
+  it("New chat clears the conversation, so the next question starts fresh", async () => {
+    vi.mocked(askCapellaAi)
+      .mockResolvedValueOnce({ reply: "Try the serum.", products: [], offers: [], collections: [], followUps: ["How do I use it?"] })
+      .mockResolvedValueOnce({ reply: "Here is a shampoo.", products: [], offers: [], collections: [], followUps: [] });
+    renderOverlay();
+    const input = openAiTab();
+    expect(screen.queryByRole("button", { name: "New chat" })).not.toBeInTheDocument();
+
+    ask(input, "Dry skin help");
+    await screen.findByText("Try the serum.");
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+
+    expect(screen.queryByText("Try the serum.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dry skin help")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Suggested questions" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New chat" })).not.toBeInTheDocument();
+
+    ask(input, "Shampoo");
+    await screen.findByText("Here is a shampoo.");
+    expect(vi.mocked(askCapellaAi).mock.calls[1]![0]).toEqual([{ role: "user", text: "Shampoo" }]);
+
+    cleanup();
+    renderOverlay();
+    expect(await screen.findByText("Here is a shampoo.")).toBeInTheDocument();
+    expect(screen.queryByText("Try the serum.")).not.toBeInTheDocument();
+  });
+
+  it("shows New chat and the suggestions label in Arabic on the Arabic site", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "جربي السيروم.", products: [], offers: [], collections: [], followUps: ["طريقة الاستخدام؟"] });
+    renderOverlay("ar");
+    ask(screen.getByPlaceholderText("اسألي عن شعرك أو بشرتك…") as HTMLInputElement, "بشرتي جافة");
+
+    expect(await screen.findByRole("group", { name: "أسئلة مقترحة" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "محادثة جديدة" })).toBeInTheDocument();
+  });
+
   it("keeps its own conversation across reopening, separate from Search", async () => {
-    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try the serum.", products: [], offers: [], collections: [] });
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try the serum.", products: [], offers: [], collections: [], followUps: [] });
     renderOverlay();
     ask(openAiTab(), "Dry skin help");
     await screen.findByText("Try the serum.");

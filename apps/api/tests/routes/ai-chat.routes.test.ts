@@ -94,7 +94,8 @@ test("a question is searched, answered and returned with live storefront cards; 
         tool_calls: [toolCall("c2", "answer", {
           reply: "Here are two picks.",
           products: ["test-product-baseline-1", "made-up-product"],
-          offers: ["test-offer-baseline"]
+          offers: ["test-offer-baseline"],
+          followUps: ["Which one is cheaper?"]
         })]
       })
     }
@@ -111,6 +112,7 @@ test("a question is searched, answered and returned with live storefront cards; 
     assert.equal(response.json.products[0].variants[0].price, 35);
     assert.deepEqual(response.json.offers.map((offer: { slug: string }) => offer.slug), ["test-offer-baseline"]);
     assert.deepEqual(response.json.collections, []);
+    assert.deepEqual(response.json.followUps, ["Which one is cheaper?"]);
   });
 
   assert.equal(provider.requests.length, 2);

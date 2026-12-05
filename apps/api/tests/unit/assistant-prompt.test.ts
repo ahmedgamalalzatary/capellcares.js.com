@@ -31,7 +31,7 @@ test("the instructions ask for plain text, since the chat does not render Markdo
 
 test("the last-turn and cards instructions ask for a JSON object with the answer fields", () => {
   for (const instruction of [ANSWER_NOW_INSTRUCTION, CARDS_AS_JSON_INSTRUCTION]) {
-    for (const field of ["reply", "products", "offers", "collections"]) {
+    for (const field of ["reply", "products", "offers", "collections", "followUps"]) {
       assert.ok(instruction.includes(`"${field}"`), field);
     }
     assert.match(instruction, /JSON/);

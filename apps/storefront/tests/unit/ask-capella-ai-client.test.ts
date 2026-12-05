@@ -48,6 +48,22 @@ describe("askCapellaAi", () => {
     expect(answer.collections).toEqual([]);
   });
 
+  it("returns the suggested follow-up questions, keeping only text", async () => {
+    stubFetch(200, { reply: "Hi", products: [], followUps: ["How do I use it?", 7, "", "Cheaper?"] });
+
+    const answer = await askCapellaAi([{ role: "user", text: "hi" }], "en");
+
+    expect(answer.followUps).toEqual(["How do I use it?", "Cheaper?"]);
+  });
+
+  it("an answer without follow-ups has an empty list", async () => {
+    stubFetch(200, { reply: "Hi" });
+
+    const answer = await askCapellaAi([{ role: "user", text: "hi" }], "en");
+
+    expect(answer.followUps).toEqual([]);
+  });
+
   it("a malformed product card is skipped rather than losing the whole answer", async () => {
     stubFetch(200, { reply: "Two picks.", products: [{ ...product, categoryId: null }, { ...product, id: 2, slug: "good" }] });
 

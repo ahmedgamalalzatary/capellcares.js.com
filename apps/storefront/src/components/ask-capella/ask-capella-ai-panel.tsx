@@ -7,7 +7,11 @@ import { CapellaBubble, ChatInput, TypingBubble, UserBubble } from "./ask-capell
 
 /** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. */
 export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; active: boolean; onClose: () => void }) {
-  const { bottomRef, dict, input, inputRef, isAr, messages, pending, send, setInput } = useCapellaAi({ lang, active });
+  const { ask, bottomRef, dict, input, inputRef, isAr, messages, newChat, pending, send, setInput } = useCapellaAi({ lang, active });
+
+  // Only the latest reply offers follow-ups; once the customer moves on, older suggestions would be out of date.
+  const last = messages[messages.length - 1];
+  const followUps = !pending && last?.role === "capella" && !last.error ? last.followUps ?? [] : [];
 
   return (
     <>
@@ -32,9 +36,39 @@ export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; a
           )
         )}
 
+        {followUps.length > 0 && (
+          <div role="group" aria-label={dict.ask.ai.suggestions} className="ms-9 flex flex-wrap gap-2 animate-[ask-bubble-in_180ms_ease_both]">
+            {followUps.map((question) => (
+              <button
+                key={question}
+                type="button"
+                onClick={() => ask(question)}
+                className="rounded-(--radius-pill) border border-(--hairline) bg-white px-3 py-1.5 text-start text-xs leading-normal text-accent transition-colors hover:border-accent"
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
+
         {pending && <TypingBubble />}
         <div ref={bottomRef} />
       </div>
+
+      {messages.length > 0 && !pending && (
+        <div className="flex shrink-0 justify-end bg-canvas px-4 pt-2">
+          <button
+            type="button"
+            onClick={newChat}
+            className="flex items-center gap-1 text-xs text-(--ink-3) transition-colors hover:text-accent"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {dict.ask.ai.newChat}
+          </button>
+        </div>
+      )}
 
       <ChatInput inputRef={inputRef} value={input} onChange={setInput} onSend={send} placeholder={dict.ask.ai.typeMessage} pending={pending} isAr={isAr} />
     </>

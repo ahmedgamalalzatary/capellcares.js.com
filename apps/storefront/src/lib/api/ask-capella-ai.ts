@@ -10,6 +10,8 @@ export type AskCapellaAiAnswer = {
   products: Product[];
   offers: Offer[];
   collections: Collection[];
+  /** Short questions the customer might ask next, shown as buttons under the reply. */
+  followUps: string[];
 };
 
 /** status 0 means the request never reached the API (offline, blocked). `code` is the API's error code when it sent one. */
@@ -58,6 +60,7 @@ export async function askCapellaAi(messages: AskCapellaAiTurn[], lang: Language)
       }
     }),
     offers: list(body.offers) as Offer[],
-    collections: list(body.collections) as Collection[]
+    collections: list(body.collections) as Collection[],
+    followUps: list(body.followUps).filter((item): item is string => typeof item === "string" && item.trim().length > 0)
   };
 }

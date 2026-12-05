@@ -41,7 +41,12 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
   });
 
   function send() {
-    const text = input.trim();
+    ask(input);
+  }
+
+  /** Sends a question: the typed one, or a suggested follow-up the customer tapped. */
+  function ask(question: string) {
+    const text = question.trim();
     if (!text || requestInFlight.current) {
       return;
     }
@@ -65,7 +70,8 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
           setMessages((previous) => [...previous, {
             role: "capella",
             text: answer.reply,
-            results: { products: answer.products, categories: [], offers: answer.offers, collections: answer.collections }
+            results: { products: answer.products, categories: [], offers: answer.offers, collections: answer.collections },
+            followUps: answer.followUps
           }]);
         });
       } catch (error) {
@@ -84,13 +90,23 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
     })();
   }
 
+  /** Starts over: the thread is cleared on screen and in storage, so the next question is sent on its own. */
+  function newChat() {
+    if (requestInFlight.current) return;
+    setMessages([]);
+    setInput("");
+    inputRef.current?.focus();
+  }
+
   return {
+    ask,
     bottomRef,
     dict,
     input,
     inputRef,
     isAr,
     messages,
+    newChat,
     pending,
     send,
     setInput
