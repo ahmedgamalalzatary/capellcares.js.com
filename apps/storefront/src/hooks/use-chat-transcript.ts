@@ -77,8 +77,21 @@ export function useChatInputFocus({
 
   // The field is disabled while Capella answers, and a browser drops focus from an element it disables — leaving the user to click back in before every follow-up, so restore focus once an answer lands.
   // Only an answer qualifies: the user's own message renders first and focusing then would pull focus off the send button they just tapped and raise the keyboard over the reply, keeping the deliberate touch-device behaviour intact.
+  // Only right after an answer lands (pending just ended): switching to a tab whose last message is an answer must not focus, or a phone raises its keyboard over half the chat.
+  // "Awaiting" holds from the moment a question is pending until its answer shows, since the two can land in separate renders.
+  const awaitingAnswer = useRef(false);
   useEffect(() => {
-    if (!active || pending || !lastIsAnswer) return;
+    if (!active) {
+      // An answer that arrives while this tab is hidden doesn't take focus later, when the tab is opened.
+      awaitingAnswer.current = false;
+      return;
+    }
+    if (pending) {
+      awaitingAnswer.current = true;
+      return;
+    }
+    if (!awaitingAnswer.current || !lastIsAnswer) return;
+    awaitingAnswer.current = false;
     inputRef.current?.focus();
   }, [active, inputRef, lastIsAnswer, messages, pending]);
 }

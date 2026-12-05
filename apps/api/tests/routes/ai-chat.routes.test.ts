@@ -190,3 +190,74 @@ test("one visitor is rate limited", async () => {
   });
   assert.equal(provider.requests.length, 2);
 });
+
+/** The streamed reply: one JSON object per line. Read with fetch, since the shared helper expects a single JSON body. */
+async function streamRequest(app: express.Express, body: unknown, lang = "en") {
+  const server = app.listen(0);
+  await new Promise<void>((resolve) => server.once("listening", () => resolve()));
+  const { port } = server.address() as import("node:net").AddressInfo;
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/ai-chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-lang": lang, accept: "application/x-ndjson" },
+      body: JSON.stringify(body)
+    });
+    const text = await response.text();
+    return { status: response.status, headers: response.headers, text };
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+const lines = (text: string) => text.trim().split("\n").map((line) => JSON.parse(line));
+
+test("asked for a stream, the assistant sends a progress line per search, then the answer with its cards", async () => {
+  const provider = scriptedProvider([
+    { body: completion({ tool_calls: [toolCall("c1", "search_catalog", { query: "baseline" })] }) },
+    { body: completion({ tool_calls: [toolCall("c2", "get_item", { type: "product", slug: "test-product-baseline-1" })] }) },
+    { body: completion({ tool_calls: [toolCall("c3", "answer", { reply: "Here.", products: ["test-product-baseline-1"], followUps: ["How to use?"] })] }) }
+  ]);
+  const app = buildApp({ readConfig: () => config, fetchImpl: provider.fetchImpl });
+
+  const response = await streamRequest(app, question);
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /application\/x-ndjson/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-accel-buffering"), "no");
+  const events = lines(response.text);
+  assert.deepEqual(events.slice(0, 2), [
+    { type: "progress", step: "search", query: "baseline" },
+    { type: "progress", step: "details", name: "Baseline Product 1" }
+  ]);
+  const answer = events[2];
+  assert.equal(answer.type, "answer");
+  assert.equal(answer.reply, "Here.");
+  assert.deepEqual(answer.products.map((product: { slug: string }) => product.slug), ["test-product-baseline-1"]);
+  assert.deepEqual(answer.followUps, ["How to use?"]);
+  assert.equal(events.length, 3);
+});
+
+test("a provider failure during a stream ends it with an error line, without the provider's details", async () => {
+  const provider = scriptedProvider([
+    { body: completion({ tool_calls: [toolCall("c1", "search_catalog", { query: "baseline" })] }) },
+    { status: 500, body: { error: { message: "secret upstream detail" } } }
+  ]);
+  const app = buildApp({ readConfig: () => config, fetchImpl: provider.fetchImpl });
+
+  const response = await streamRequest(app, question);
+
+  const events = lines(response.text);
+  assert.deepEqual(events.at(-1), { type: "error", code: "AI_ASSISTANT_FAILED" });
+  assert.equal(response.text.includes("secret upstream detail"), false);
+});
+
+test("before a stream starts, refusals stay plain JSON with their status: not configured, bad request", async () => {
+  const off = await streamRequest(buildApp({ readConfig: () => null }), question);
+  assert.equal(off.status, 503);
+  assert.equal(JSON.parse(off.text).code, "AI_ASSISTANT_UNAVAILABLE");
+
+  const bad = await streamRequest(buildApp({ readConfig: () => config }), { messages: [] });
+  assert.equal(bad.status, 400);
+  assert.equal(JSON.parse(bad.text).code, "INVALID_REQUEST");
+});

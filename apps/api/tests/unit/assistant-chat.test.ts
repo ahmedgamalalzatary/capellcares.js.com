@@ -95,12 +95,13 @@ test("the system prompt comes first, names the shop language and the history fol
   const [system, ...rest] = requests[0]!.messages;
   assert.equal(system?.role, "system");
   assert.match(system?.role === "system" ? system.content : "", /Arabic/);
-  assert.deepEqual(rest.slice(0, -1), [
+  assert.deepEqual(rest.slice(0, 3), [
     { role: "user", content: "مرحبا" },
     { role: "assistant", content: "أهلاً، كيف أساعدك؟" },
     { role: "user", content: "عندي قشرة" }
   ]);
-  assert.equal(rest.at(-1)?.role, "system");
+  // Only notes follow the history (the reply language, and in a follow-up, no second greeting).
+  assert.ok(rest.slice(3).length > 0 && rest.slice(3).every((message) => message.role === "system"));
 });
 
 test("a note naming the language of the customer's latest message follows the history", async () => {
@@ -418,4 +419,39 @@ test("follow-ups that are not a list don't spoil the answer", async () => {
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
   assert.deepEqual(result, { reply: "Hi.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+});
+
+test("each catalog step is reported as it starts: a search with its words, an item by its name, the category list", async () => {
+  const { complete } = scriptedModel([
+    toolReply(call("list_categories", {}), call("search_catalog", { query: "  dandruff  " })),
+    toolReply(call("get_item", { type: "product", slug: "shampoo-anti-dandruff" }), call("get_item", { type: "product", slug: "nope" })),
+    toolReply(call("answer", { reply: "Done." }))
+  ]);
+  const { loadCatalog } = countingLoader();
+  const steps: unknown[] = [];
+
+  await runAssistantChat({ lang: "ar", history, complete, loadCatalog, onProgress: (step) => steps.push(step) });
+
+  assert.deepEqual(steps, [
+    { step: "categories" },
+    { step: "search", query: "dandruff" },
+    { step: "details", name: "شامبو ضد القشرة" }
+  ]);
+});
+
+test("in a follow-up the model is told not to greet again; the first reply may greet", async () => {
+  const first = scriptedModel([textReply("Hi! What does your hair need?")]);
+  await runAssistantChat({ lang: "en", history, complete: first.complete, loadCatalog: countingLoader().loadCatalog });
+  const firstNotes = first.requests[0]!.messages.filter((message) => message.role === "system").map((message) => message.content);
+  assert.equal(firstNotes.some((note) => /do not greet/i.test(note)), false);
+
+  const followUp = scriptedModel([textReply("Then try the shampoo.")]);
+  await runAssistantChat({
+    lang: "en",
+    history: [...history, { role: "assistant", text: "Hi! What does your hair need?" }, { role: "user", text: "Dandruff" }],
+    complete: followUp.complete,
+    loadCatalog: countingLoader().loadCatalog
+  });
+  const notes = followUp.requests[0]!.messages.filter((message) => message.role === "system").map((message) => message.content);
+  assert.ok(notes.some((note) => /do not greet/i.test(note)));
 });

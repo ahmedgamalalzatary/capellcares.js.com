@@ -19,6 +19,39 @@ export type AssistantPicks = { products: string[]; offers: string[]; collections
 
 export type AssistantChatResult = { reply: string; picks: AssistantPicks; followUps: string[] };
 
+/** What the assistant is doing right now, for the customer to see while they wait. */
+export type AssistantProgress =
+  | { step: "search"; query: string }
+  | { step: "browse" }
+  | { step: "details"; name: string }
+  | { step: "categories" };
+
+const MAX_PROGRESS_QUERY_LENGTH = 80;
+
+/** The step a tool call is about to take, or null when there is nothing worth showing (an unknown tool, or an item we don't sell). */
+function progressOf(catalog: AssistantCatalog, lang: Language, name: string, rawArguments: string): AssistantProgress | null {
+  let args: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = rawArguments.trim() ? JSON.parse(rawArguments) : {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  if (name === "list_categories") return { step: "categories" };
+  if (name === "search_catalog") {
+    const query = typeof args.query === "string" ? args.query.trim().slice(0, MAX_PROGRESS_QUERY_LENGTH) : "";
+    return query ? { step: "search", query } : { step: "browse" };
+  }
+  if (name === "get_item") {
+    const items = args.type === "offer" ? catalog.offers : args.type === "collection" ? catalog.collections : args.type === "product" ? catalog.products : [];
+    const item = (items as Array<{ slug: string; name: { ar: string; en: string } }>).find((row) => row.slug === args.slug);
+    if (!item) return null;
+    const itemName = (item.name[lang] || item.name.ar || item.name.en).trim();
+    return itemName ? { step: "details", name: itemName } : null;
+  }
+  return null;
+}
+
 /** The model did not produce a usable answer (none in time, empty, or never called answer). Provider failures stay AiProviderError. */
 export class AssistantChatError extends Error {
   constructor(message: string) {
@@ -130,6 +163,8 @@ export async function runAssistantChat(input: {
   maxRounds?: number;
   deadlineMs?: number;
   now?: () => number;
+  /** Called as each catalog step starts, so the customer can see the assistant working. */
+  onProgress?: (progress: AssistantProgress) => void;
 }): Promise<AssistantChatResult> {
   const now = input.now ?? Date.now;
   const deadline = now() + (input.deadlineMs ?? DEFAULT_DEADLINE_MS);
@@ -148,6 +183,10 @@ export async function runAssistantChat(input: {
   const latest = [...input.history].reverse().find((turn) => turn.role === "user");
   const language = (latest && messageLanguage(latest.text)) ?? (input.lang === "ar" ? "Arabic" : "English");
   messages.push({ role: "system", content: `The customer's latest message is in ${language}. Reply in ${language}.` });
+  // Models open every reply with a greeting unless told otherwise; once the chat has started, the reply goes straight to the answer.
+  if (input.history.some((turn) => turn.role === "assistant")) {
+    messages.push({ role: "system", content: "This is a follow-up in an ongoing chat: do not greet the customer again, answer directly." });
+  }
 
   for (let round = 0; round <= maxRounds; round += 1) {
     if (now() > deadline) throw new AssistantChatError("The assistant ran out of time");
@@ -182,7 +221,10 @@ export async function runAssistantChat(input: {
       } else if (finalRound) {
         messages.push(toolMessage(call, { ok: false, error: "No more searches. Call answer." }));
       } else {
-        messages.push(toolMessage(call, runAssistantTool(await getCatalog(), call.function.name, call.function.arguments)));
+        const loaded = await getCatalog();
+        const progress = input.onProgress ? progressOf(loaded, input.lang, call.function.name, call.function.arguments) : null;
+        if (progress) input.onProgress?.(progress);
+        messages.push(toolMessage(call, runAssistantTool(loaded, call.function.name, call.function.arguments)));
       }
     }
     // The final turn gets one chance; a model that still won't answer ends the question.

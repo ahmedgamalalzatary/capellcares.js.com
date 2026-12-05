@@ -13,7 +13,7 @@ const DOT_ANIMATIONS = [
 export function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end animate-[ask-bubble-in_180ms_ease_both]">
-      <div className="max-w-[75%] rounded-[18px_18px_4px_18px] bg-accent px-4 py-2.5 text-sm leading-[1.6] text-white">
+      <div className="max-w-[75%] rounded-[18px] rounded-ee-[4px] bg-accent px-4 py-2.5 text-sm font-semibold ask-chat-font leading-[1.6] text-white">
         {text}
       </div>
     </div>
@@ -26,20 +26,26 @@ export function CapellaBubble({ children }: { children: ReactNode }) {
       <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full">
         <Image src="/capella logo2.png" alt="" fill sizes="28px" className="object-cover" />
       </div>
-      <div className="max-w-[85%] rounded-[18px_18px_18px_4px] border border-(--hairline) bg-white px-4 py-3 shadow-(--shadow-1)">
+      <div className="max-w-[88%] rounded-[18px] rounded-es-[4px] border border-(--hairline) bg-white px-3 py-2.5 font-semibold ask-chat-font shadow-(--shadow-1)">
         {children}
       </div>
     </div>
   );
 }
 
-export function TypingBubble() {
+/** The waiting dots, with `label` beside them when the assistant says what it is doing. */
+export function TypingBubble({ label }: { label?: string | null }) {
   return (
     <CapellaBubble>
       <div className="flex items-center gap-1.5 py-1">
         {DOT_ANIMATIONS.map((animation, i) => (
-          <span key={i} className={`h-2 w-2 rounded-full bg-(--ink-3) ${animation}`} />
+          <span key={i} className={`h-2 w-2 shrink-0 rounded-full bg-(--ink-3) ${animation}`} />
         ))}
+        {label ? (
+          <span role="status" className="ms-1.5 text-xs leading-normal text-(--ink-3)">
+            {label}
+          </span>
+        ) : null}
       </div>
     </CapellaBubble>
   );
@@ -63,10 +69,10 @@ export function ChatInput({
   isAr: boolean;
 }) {
   return (
-    <div className="shrink-0 bg-canvas p-3">
+    <div className="shrink-0 bg-canvas px-4 py-3">
       <form
         onSubmit={(e) => { e.preventDefault(); onSend(); }}
-        className="flex items-center gap-2 rounded-(--radius-pill) border border-(--hairline) bg-surface px-4 py-2 transition-[border-color,box-shadow] focus-within:border-accent focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--accent)_16%,transparent)]"
+        className="flex items-center gap-2 rounded-(--radius-pill) bg-surface px-4 py-2"
       >
         <input
           ref={inputRef}
@@ -74,7 +80,7 @@ export function ChatInput({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           disabled={pending}
-          className="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none placeholder:text-(--ink-3) disabled:opacity-50 sm:text-sm"
+          className="min-w-0 flex-1 border-0 bg-transparent text-base font-semibold ask-chat-font text-ink outline-none placeholder:text-(--ink-3) disabled:opacity-50 sm:text-sm"
         />
         <button
           type="submit"

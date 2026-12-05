@@ -6,7 +6,7 @@ import { useCart } from "@/components/providers/cart-provider";
 import { useAddedFlash } from "@/hooks/use-added-flash";
 
 const STEP_CLASS =
-  "grid h-7 w-7 place-items-center rounded-full text-(--ink-2) transition-colors hover:bg-(--warm-soft) hover:text-ink disabled:pointer-events-none disabled:opacity-30";
+  "grid h-6 w-6 place-items-center rounded-full text-(--ink-2) transition-colors hover:bg-(--warm-soft) hover:text-ink disabled:pointer-events-none disabled:opacity-30";
 
 /**
  * A small add-to-bag control for a card in the AI chat: add, a brief "Added", then a compact quantity stepper read from the cart.
@@ -43,11 +43,11 @@ export function AskCapellaAddButton({
     return (
       <div className="flex shrink-0 items-center gap-0.5 rounded-(--radius-pill) border border-(--hairline) bg-surface">
         <button type="button" aria-label={`−: ${name}`} className={STEP_CLASS} onClick={() => (qty - 1 < 1 ? remove(key) : setQty(key, qty - 1))}>
-          <Icon.Minus size={14} />
+          <Icon.Minus size={12} />
         </button>
         <span className="min-w-4 text-center text-xs font-semibold tabular-nums text-ink">{qty}</span>
         <button type="button" aria-label={`+: ${name}`} className={STEP_CLASS} disabled={atStock} onClick={() => setQty(key, qty + 1)}>
-          <Icon.Plus size={14} />
+          <Icon.Plus size={12} />
         </button>
       </div>
     );
@@ -62,9 +62,9 @@ export function AskCapellaAddButton({
         add(line);
         flash();
       }}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-canvas transition-colors hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-50"
+      className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-canvas transition-colors hover:bg-accent-deep disabled:pointer-events-none disabled:opacity-50"
     >
-      <Icon.Plus size={16} />
+      <Icon.Plus size={12} />
     </button>
   );
 }

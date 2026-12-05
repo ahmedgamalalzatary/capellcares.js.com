@@ -6,7 +6,9 @@ import { rateLimit } from "../../middlewares/rate-limit.middleware.js";
 import { AiProviderError, createChatCompletion, readAiProviderConfig, type AiProviderConfig } from "./ai-provider.js";
 import { buildAssistantCards } from "./assistant-cards.js";
 import { getAssistantCatalog } from "./assistant-catalog.repository.js";
-import { AssistantChatError, runAssistantChat } from "./assistant-chat.service.js";
+import { AssistantChatError, runAssistantChat, type AssistantProgress } from "./assistant-chat.service.js";
+
+const STREAM_TYPE = "application/x-ndjson";
 
 /** Only the latest turns go to the provider: enough context for a follow-up, without a long thread growing every request. */
 const MAX_TURNS_SENT = 10;
@@ -45,6 +47,18 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
       }
 
       const lang = (req as LocalizedRequest).locale ?? "ar";
+      // A client that asks for a stream gets one JSON object per line: progress steps while the assistant works, then the answer or an error.
+      // Refusals above stay plain JSON with their status, since nothing has been sent yet.
+      const stream = (req.get("accept") ?? "").includes(STREAM_TYPE);
+      const writeLine = (event: Record<string, unknown>) => {
+        if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(event)}\n`);
+      };
+      if (stream) {
+        res.status(200);
+        res.set({ "Content-Type": `${STREAM_TYPE}; charset=utf-8`, "X-Accel-Buffering": "no" });
+        res.flushHeaders();
+      }
+
       try {
         const answer = await runAssistantChat({
           lang,
@@ -58,17 +72,26 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
               timeoutMs: callOptions?.timeoutMs,
               fetchImpl: options.fetchImpl
             }),
-          loadCatalog: getAssistantCatalog
+          loadCatalog: getAssistantCatalog,
+          onProgress: stream ? (progress: AssistantProgress) => writeLine({ type: "progress", ...progress }) : undefined
         });
         const cards = await buildAssistantCards(lang, answer.picks);
-        return res.json({ reply: answer.reply, ...cards, followUps: answer.followUps });
+        const body = { reply: answer.reply, ...cards, followUps: answer.followUps };
+        if (!stream) return res.json(body);
+        writeLine({ type: "answer", ...body });
+        return res.end();
       } catch (error) {
-        if (error instanceof AiProviderError || error instanceof AssistantChatError) {
-          // The message is ours (status or reason only), never the provider's body, so it is safe to log.
-          console.warn(`AI assistant failed: ${error.message}`);
-          return res.status(502).json({ code: "AI_ASSISTANT_FAILED", message: "The assistant could not answer right now" });
+        const known = error instanceof AiProviderError || error instanceof AssistantChatError;
+        // The message is ours (status or reason only), never the provider's body, so it is safe to log.
+        if (known) console.warn(`AI assistant failed: ${error.message}`);
+        if (!stream) {
+          if (known) return res.status(502).json({ code: "AI_ASSISTANT_FAILED", message: "The assistant could not answer right now" });
+          throw error;
         }
-        throw error;
+        // The status is already sent, so a failure mid-stream is told in the last line.
+        if (!known) console.error("AI assistant stream failed", error);
+        writeLine({ type: "error", code: "AI_ASSISTANT_FAILED" });
+        return res.end();
       }
     })
   );

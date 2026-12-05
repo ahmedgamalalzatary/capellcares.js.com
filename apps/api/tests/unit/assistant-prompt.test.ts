@@ -47,3 +47,7 @@ test("the instructions explain sale prices and how to find deals", () => {
   assert.match(prompt, /originalPrice/);
   assert.match(prompt, /onSale/);
 });
+
+test("the instructions keep greetings to the first reply only", () => {
+  assert.match(buildSystemPrompt("en"), /greet only in your first reply/i);
+});

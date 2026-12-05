@@ -104,6 +104,8 @@ body {
   line-height: 1.55;
 }
 .shell[lang="ar"] { font-family: var(--font-ar); }
+/* Ask Capella chat on the English site: Roboto has no Arabic letters, so Arabic messages fall to Tajawal (the site's Arabic font, whose 700 stands in for semi-bold) instead of a system font. */
+.shell[lang="en"] .ask-chat-font { font-family: "Roboto", "Tajawal", "Helvetica Neue", Arial, sans-serif; }
 
 ::selection { background: oklch(0.32 0.018 85 / 0.18); color: var(--ink); }
 

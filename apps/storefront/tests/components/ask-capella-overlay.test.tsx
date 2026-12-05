@@ -112,4 +112,31 @@ describe("AskCapellaOverlay", () => {
     matchMedia.mockRestore();
   });
 
+  it("switching tabs on a touch device never focuses the field, even when its last message is an answer", () => {
+    const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }) as MediaQueryList);
+    // An earlier answer on the Search tab; focusing its field would raise the phone keyboard over half the chat.
+    window.sessionStorage.setItem("capella:ask:v1", JSON.stringify([
+      { role: "user", text: "hair loss" },
+      { role: "capella", query: "hair loss", results: { products: [], categories: [], offers: [], collections: [] } }
+    ]));
+    window.sessionStorage.setItem("capella:ask:tab", "ai");
+
+    const input = renderOverlay();
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+
+    expect(document.activeElement).not.toBe(input);
+    fireEvent.click(screen.getByRole("tab", { name: "Ask AI" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Search" }));
+    expect(document.activeElement).not.toBe(input);
+    matchMedia.mockRestore();
+  });
 });

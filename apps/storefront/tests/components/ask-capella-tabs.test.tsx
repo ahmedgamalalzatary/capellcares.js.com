@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Collection, Offer, Product } from "@capella/shared";
 
@@ -164,7 +164,7 @@ describe("Ask AI panel", () => {
 
     expect(await screen.findByText("This serum suits dry skin.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Rose Serum/ })).toHaveAttribute("href", "/en/products/rose-serum");
-    expect(askCapellaAi).toHaveBeenCalledWith([{ role: "user", text: "My skin is dry" }], "en");
+    expect(askCapellaAi).toHaveBeenCalledWith([{ role: "user", text: "My skin is dry" }], "en", expect.objectContaining({ onProgress: expect.any(Function) }));
   });
 
   it("a reply with no cards shows just the text", async () => {
@@ -342,6 +342,43 @@ describe("Ask AI panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add to cart: Hair Offer" }));
 
     expect(cartLines()).toEqual([{ type: "offer", offerId: 5, qty: 1 }]);
+  });
+
+  it("while the AI works, the waiting bubble says what it is doing", async () => {
+    let release!: (value: Awaited<ReturnType<typeof askCapellaAi>>) => void;
+    vi.mocked(askCapellaAi).mockImplementationOnce((_messages, _lang, options) => {
+      options?.onProgress?.({ step: "search", query: "dandruff" });
+      return new Promise((resolve) => { release = resolve; });
+    });
+    renderOverlay();
+
+    ask(openAiTab(), "Flakes");
+
+    expect(await screen.findByText("Searching for “dandruff”…")).toBeInTheDocument();
+    release({ reply: "Try the shampoo.", products: [], offers: [], collections: [], followUps: [] });
+    expect(await screen.findByText("Try the shampoo.")).toBeInTheDocument();
+    expect(screen.queryByText("Searching for “dandruff”…")).not.toBeInTheDocument();
+  });
+
+  it("each kind of step has its own words, in Arabic too", async () => {
+    let release!: (value: Awaited<ReturnType<typeof askCapellaAi>>) => void;
+    let report!: (step: Parameters<NonNullable<NonNullable<Parameters<typeof askCapellaAi>[2]>["onProgress"]>>[0]) => void;
+    vi.mocked(askCapellaAi).mockImplementationOnce((_messages, _lang, options) => {
+      report = options!.onProgress!;
+      return new Promise((resolve) => { release = resolve; });
+    });
+    renderOverlay("ar");
+    ask(screen.getByPlaceholderText("اسألي عن شعرك أو بشرتك…") as HTMLInputElement, "قشرة");
+    await screen.findByText("قشرة");
+
+    act(() => report({ step: "details", name: "شامبو ضد القشرة" }));
+    expect(screen.getByText("أقرأ عن شامبو ضد القشرة…")).toBeInTheDocument();
+    act(() => report({ step: "categories" }));
+    expect(screen.getByText("أراجع الأقسام…")).toBeInTheDocument();
+    act(() => report({ step: "browse" }));
+    expect(screen.getByText("أتصفح المتجر…")).toBeInTheDocument();
+    release({ reply: "تم.", products: [], offers: [], collections: [], followUps: [] });
+    await screen.findByText("تم.");
   });
 
   it("keeps its own conversation across reopening, separate from Search", async () => {

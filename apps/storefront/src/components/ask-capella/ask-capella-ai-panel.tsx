@@ -1,13 +1,14 @@
 "use client";
 
 import type { Language } from "@capella/shared";
-import { useCapellaAi } from "../../hooks/use-capella-ai";
+import type { useCapellaAi } from "../../hooks/use-capella-ai";
 import { AskCapellaResultSections, hasAskCapellaResults } from "./ask-capella-results";
 import { CapellaBubble, ChatInput, TypingBubble, UserBubble } from "./ask-capella-chat-parts";
+import { RevealText } from "./ask-capella-reveal";
 
-/** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. */
-export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; active: boolean; onClose: () => void }) {
-  const { ask, bottomRef, dict, input, inputRef, isAr, messages, newChat, pending, send, setInput } = useCapellaAi({ lang, active });
+/** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. The chat state lives in the overlay, whose header holds New chat. */
+export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; chat: ReturnType<typeof useCapellaAi>; onClose: () => void }) {
+  const { ask, bottomRef, dict, freshIndex, input, inputRef, isAr, messages, pending, progress, send, setInput } = chat;
 
   // Only the latest reply offers follow-ups; once the customer moves on, older suggestions would be out of date.
   const last = messages[messages.length - 1];
@@ -27,7 +28,7 @@ export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; a
           ) : (
             <CapellaBubble key={i}>
               <div className="flex flex-col gap-3 text-sm">
-                <p className="whitespace-pre-line leading-[1.6] text-(--ink-2)">{msg.text}</p>
+                <RevealText text={msg.text} animate={i === freshIndex && !msg.error} className="whitespace-pre-line leading-[1.6] text-(--ink-2)" />
                 {!msg.error && hasAskCapellaResults(msg.results) && (
                   <AskCapellaResultSections results={msg.results} lang={lang} dict={dict} onClose={onClose} withAddToCart />
                 )}
@@ -51,24 +52,9 @@ export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; a
           </div>
         )}
 
-        {pending && <TypingBubble />}
+        {pending && <TypingBubble label={progress} />}
         <div ref={bottomRef} />
       </div>
-
-      {messages.length > 0 && !pending && (
-        <div className="flex shrink-0 justify-end bg-canvas px-4 pt-2">
-          <button
-            type="button"
-            onClick={newChat}
-            className="flex items-center gap-1 text-xs text-(--ink-3) transition-colors hover:text-accent"
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            {dict.ask.ai.newChat}
-          </button>
-        </div>
-      )}
 
       <ChatInput inputRef={inputRef} value={input} onChange={setInput} onSend={send} placeholder={dict.ask.ai.typeMessage} pending={pending} isAr={isAr} />
     </>

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { getDict, type Language } from "@capella/shared";
-import { AskCapellaAiError, askCapellaAi, type AskCapellaAiTurn } from "@/lib/api/ask-capella-ai";
+import { AskCapellaAiError, askCapellaAi, type AskCapellaAiProgress, type AskCapellaAiTurn } from "@/lib/api/ask-capella-ai";
 import { EMPTY_STOREFRONT_SEARCH_RESULTS } from "@/lib/storefront-search";
 import type { AskCapellaAiMessage } from "../types/ask-capella.types";
 import { useChatInputFocus, useStoredConversation } from "./use-chat-transcript";
@@ -11,6 +11,21 @@ const CONVERSATION_KEY = "capella:ask-ai:v1";
 const MAX_STORED_MESSAGES = 20;
 /** The API accepts up to 20 turns (and uses the last 10). */
 const MAX_TURNS_SENT = 20;
+
+/** The waiting bubble's words for what the assistant is doing right now. */
+function progressText(progress: AskCapellaAiProgress, dict: ReturnType<typeof getDict>) {
+  const words = dict.ask.ai.progress;
+  switch (progress.step) {
+    case "search":
+      return words.search.replace("{query}", progress.query);
+    case "details":
+      return words.details.replace("{name}", progress.name);
+    case "categories":
+      return words.categories;
+    default:
+      return words.browse;
+  }
+}
 
 function errorText(error: unknown, dict: ReturnType<typeof getDict>) {
   if (error instanceof AskCapellaAiError && error.status === 503) return dict.ask.ai.unavailable;
@@ -25,6 +40,9 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
   const [messages, setMessages] = useStoredConversation<AskCapellaAiMessage>(CONVERSATION_KEY, MAX_STORED_MESSAGES);
   const [input, setInput] = useState("");
   const [requestPending, setRequestPending] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  // The answer that has just arrived is written out word by word; restored and older ones are shown whole.
+  const [freshIndex, setFreshIndex] = useState<number | null>(null);
   const [transitionPending, startTransition] = useTransition();
   const requestInFlight = useRef(false);
   const pending = requestPending || transitionPending;
@@ -58,6 +76,7 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
     });
     const history: AskCapellaAiTurn[] = [...earlier, { role: "user" as const, text }].slice(-MAX_TURNS_SENT);
 
+    const answerIndex = messages.length + 1;
     requestInFlight.current = true;
     setRequestPending(true);
     setInput("");
@@ -65,8 +84,10 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
 
     void (async () => {
       try {
-        const answer = await askCapellaAi(history, lang);
+        const answer = await askCapellaAi(history, lang, { onProgress: (step) => setProgress(progressText(step, dict)) });
         startTransition(() => {
+          // The thread can't change while a question is open (the field is disabled and New chat waits), so the answer lands right after the question.
+          setFreshIndex(answerIndex);
           setMessages((previous) => [...previous, {
             role: "capella",
             text: answer.reply,
@@ -86,6 +107,7 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
       } finally {
         requestInFlight.current = false;
         setRequestPending(false);
+        setProgress(null);
       }
     })();
   }
@@ -94,6 +116,7 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
   function newChat() {
     if (requestInFlight.current) return;
     setMessages([]);
+    setFreshIndex(null);
     setInput("");
     inputRef.current?.focus();
   }
@@ -102,12 +125,14 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
     ask,
     bottomRef,
     dict,
+    freshIndex,
     input,
     inputRef,
     isAr,
     messages,
     newChat,
     pending,
+    progress,
     send,
     setInput
   };

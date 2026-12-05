@@ -414,7 +414,13 @@ export const ar = {
       busy: "لقد سألتِ أسئلة كثيرة. انتظري بضع دقائق ثم حاولي مرة أخرى.",
       failed: "حدث خطأ. حاولي مرة أخرى، أو استخدمي تبويب البحث.",
       newChat: "محادثة جديدة",
-      suggestions: "أسئلة مقترحة"
+      suggestions: "أسئلة مقترحة",
+      progress: {
+        search: "أبحث عن «{query}»…",
+        browse: "أتصفح المتجر…",
+        details: "أقرأ عن {name}…",
+        categories: "أراجع الأقسام…"
+      }
     }
   },
   search: {

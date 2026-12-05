@@ -412,7 +412,13 @@ export const en = {
       busy: "You've asked a lot of questions. Please wait a few minutes and try again.",
       failed: "Something went wrong. Please try again, or use the Search tab.",
       newChat: "New chat",
-      suggestions: "Suggested questions"
+      suggestions: "Suggested questions",
+      progress: {
+        search: "Searching for “{query}”…",
+        browse: "Looking through the shop…",
+        details: "Reading about {name}…",
+        categories: "Checking the categories…"
+      }
     }
   },
   search: {

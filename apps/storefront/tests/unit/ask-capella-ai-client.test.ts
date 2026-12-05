@@ -92,4 +92,69 @@ describe("askCapellaAi", () => {
     stubFetch(200, "<html>proxy error</html>");
     await expect(askCapellaAi([{ role: "user", text: "hi" }], "en")).rejects.toBeInstanceOf(AskCapellaAiError);
   });
+
+  describe("streamed", () => {
+    /** A response that arrives in pieces, the way a streamed answer does (a line may be split across pieces). */
+    function stubStream(chunks: string[], status = 200) {
+      const encoder = new TextEncoder();
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+          controller.close();
+        }
+      });
+      const fetchMock = vi.fn(async () => new Response(body, { status, headers: { "content-type": "application/x-ndjson; charset=utf-8" } }));
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    it("asks for a stream, reports each progress step, and returns the answer", async () => {
+      const fetchMock = stubStream([
+        "{\"type\":\"progress\",\"step\":\"search\",\"query\":\"dandruff\"}\n{\"type\":\"progr",
+        "ess\",\"step\":\"details\",\"name\":\"Rose Serum\"}\n",
+        JSON.stringify({ type: "answer", reply: "Try this.", products: [product], offers: [], collections: [], followUps: ["How?"] }) + "\n"
+      ]);
+      const steps: unknown[] = [];
+
+      const answer = await askCapellaAi([{ role: "user", text: "dandruff" }], "en", { onProgress: (step) => steps.push(step) });
+
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(new Headers(init.headers).get("accept")).toContain("application/x-ndjson");
+      expect(steps).toEqual([{ step: "search", query: "dandruff" }, { step: "details", name: "Rose Serum" }]);
+      expect(answer.reply).toBe("Try this.");
+      expect(answer.products.map((item) => item.slug)).toEqual(["rose-serum"]);
+      expect(answer.followUps).toEqual(["How?"]);
+    });
+
+    it("an error line ends the stream with an AskCapellaAiError carrying its code", async () => {
+      stubStream(["{\"type\":\"progress\",\"step\":\"browse\"}\n", "{\"type\":\"error\",\"code\":\"AI_ASSISTANT_FAILED\"}\n"]);
+
+      await expect(askCapellaAi([{ role: "user", text: "hi" }], "en", { onProgress: () => {} })).rejects.toMatchObject({
+        name: "AskCapellaAiError",
+        status: 502,
+        code: "AI_ASSISTANT_FAILED"
+      });
+    });
+
+    it("a stream that stops before the answer is an AskCapellaAiError", async () => {
+      stubStream(["{\"type\":\"progress\",\"step\":\"browse\"}\n"]);
+
+      await expect(askCapellaAi([{ role: "user", text: "hi" }], "en", { onProgress: () => {} })).rejects.toBeInstanceOf(AskCapellaAiError);
+    });
+
+    it("a refusal sent as plain JSON is still read, with its status and code", async () => {
+      stubFetch(429, { code: "RATE_LIMITED" });
+
+      await expect(askCapellaAi([{ role: "user", text: "hi" }], "en", { onProgress: () => {} })).rejects.toMatchObject({ status: 429 });
+    });
+
+    it("without a progress callback, no stream is asked for", async () => {
+      const fetchMock = stubFetch(200, { reply: "Hi" });
+
+      await askCapellaAi([{ role: "user", text: "hi" }], "en");
+
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      expect(new Headers(init.headers).get("accept")).toBeNull();
+    });
+  });
 });

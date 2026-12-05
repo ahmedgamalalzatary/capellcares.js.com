@@ -14,6 +14,15 @@ export type AskCapellaAiAnswer = {
   followUps: string[];
 };
 
+/** What the assistant is doing while the customer waits (sent in a streamed answer). */
+export type AskCapellaAiProgress =
+  | { step: "search"; query: string }
+  | { step: "browse" }
+  | { step: "details"; name: string }
+  | { step: "categories" };
+
+const STREAM_TYPE = "application/x-ndjson";
+
 /** status 0 means the request never reached the API (offline, blocked). `code` is the API's error code when it sent one. */
 export class AskCapellaAiError extends Error {
   constructor(readonly status: number, readonly code: string | null) {
@@ -26,21 +35,89 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Asks the shop's AI assistant; always fresh (no-store), in the page's language. */
-export async function askCapellaAi(messages: AskCapellaAiTurn[], lang: Language): Promise<AskCapellaAiAnswer> {
+function readProgress(event: Record<string, unknown>): AskCapellaAiProgress | null {
+  if (event.step === "search" && typeof event.query === "string") return { step: "search", query: event.query };
+  if (event.step === "details" && typeof event.name === "string") return { step: "details", name: event.name };
+  if (event.step === "browse" || event.step === "categories") return { step: event.step };
+  return null;
+}
+
+/** Reads a streamed answer line by line: progress steps go to `onProgress`, and the answer (or the error) ends it. */
+async function readStream(response: Response, onProgress: (progress: AskCapellaAiProgress) => void): Promise<unknown> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new AskCapellaAiError(response.status, null);
+  const decoder = new TextDecoder();
+  let buffered = "";
+
+  const handle = (line: string): { done: true; body: unknown } | null => {
+    if (!line.trim()) return null;
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      return null;
+    }
+    if (!isRecord(event)) return null;
+    if (event.type === "answer") return { done: true, body: event };
+    if (event.type === "error") throw new AskCapellaAiError(502, typeof event.code === "string" ? event.code : null);
+    if (event.type === "progress") {
+      const progress = readProgress(event);
+      if (progress) onProgress(progress);
+    }
+    return null;
+  };
+
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      throw new AskCapellaAiError(0, null);
+    }
+    buffered += decoder.decode(chunk.value, { stream: !chunk.done });
+    const parts = buffered.split("\n");
+    buffered = chunk.done ? "" : parts.pop() ?? "";
+    for (const line of parts) {
+      const result = handle(line);
+      if (result) {
+        void reader.cancel().catch(() => {});
+        return result.body;
+      }
+    }
+    // The connection closed before the answer came.
+    if (chunk.done) throw new AskCapellaAiError(response.status, null);
+  }
+}
+
+/**
+ * Asks the shop's AI assistant; always fresh (no-store), in the page's language.
+ * With `onProgress`, the answer is streamed and each step the assistant takes (a search, reading an item) is reported as it happens.
+ */
+export async function askCapellaAi(
+  messages: AskCapellaAiTurn[],
+  lang: Language,
+  options: { onProgress?: (progress: AskCapellaAiProgress) => void } = {}
+): Promise<AskCapellaAiAnswer> {
+  const headers: Record<string, string> = { "content-type": "application/json", "x-lang": lang };
+  if (options.onProgress) headers.accept = `${STREAM_TYPE}, application/json`;
+
   let response: Response;
   try {
     response = await fetch(`${API_BASE}/api/v1/ai-chat`, {
       method: "POST",
       cache: "no-store",
-      headers: { "content-type": "application/json", "x-lang": lang },
+      headers,
       body: JSON.stringify({ messages })
     });
   } catch {
     throw new AskCapellaAiError(0, null);
   }
 
-  const body: unknown = await response.json().catch(() => null);
+  // Refusals (not configured, bad request, rate limit) are plain JSON even when a stream was asked for.
+  const streamed = options.onProgress && response.ok && (response.headers.get("content-type") ?? "").includes(STREAM_TYPE);
+  const body: unknown = streamed
+    ? await readStream(response, options.onProgress!)
+    : await response.json().catch(() => null);
   if (!response.ok) {
     throw new AskCapellaAiError(response.status, isRecord(body) && typeof body.code === "string" ? body.code : null);
   }
