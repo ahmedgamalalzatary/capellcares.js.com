@@ -396,6 +396,7 @@ export const en = {
     browseAll: "Browse all products →",
     welcome: "Hi there, I'm Capella. what is your problem? e.g. write: \"Hair loss treatment\".",
     assistant: "Your smart assistant",
+    resize: "Resize the chat",
     typeMessage: "Type a message…",
     noResults: "I couldn't find anything for \"{query}\" 😔",
     found: "Here's what I found for you 🌿",

@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
@@ -15,6 +15,7 @@ vi.mock("@/lib/api/client", () => ({
 
 import { fetchProducts } from "@/lib/api/client";
 import { AskCapellaOverlay } from "@/components/ask-capella/ask-capella-overlay";
+import { AskCapellaButton } from "@/components/ask-capella/ask-capella-button";
 
 // jsdom has no layout, so the transcript's auto-scroll is a no-op here.
 Element.prototype.scrollIntoView = vi.fn();
@@ -112,6 +113,101 @@ describe("AskCapellaOverlay", () => {
     matchMedia.mockRestore();
   });
 
+  it("on a wide screen the panel docks beside the page, and the page gets its room back on close", () => {
+    const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      matches: query.includes("min-width: 1280px") || query.includes("pointer: fine"),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }) as MediaQueryList);
+
+    const { unmount } = render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+    expect(document.documentElement).toHaveAttribute("data-ask-docked");
+
+    unmount();
+    expect(document.documentElement).not.toHaveAttribute("data-ask-docked");
+    matchMedia.mockRestore();
+  });
+
+  describe("resizing the docked panel", () => {
+    let matchMedia: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      window.localStorage.clear();
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: 1440 });
+      matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+        matches: query.includes("min-width: 1280px"),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn()
+      }) as MediaQueryList);
+    });
+    afterEach(() => {
+      matchMedia.mockRestore();
+      delete (document.documentElement as { clientWidth?: number }).clientWidth;
+    });
+
+    const dockWidth = () => document.documentElement.style.getPropertyValue("--ask-dock-width");
+
+    it("starts at 400px, with a handle on its inner edge that the arrow keys widen and narrow", () => {
+      render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+      const handle = screen.getByRole("separator", { name: "Resize the chat" });
+
+      expect(handle).toHaveAttribute("aria-valuenow", "400");
+      expect(dockWidth()).toBe("400px");
+      // In English the handle is on the panel's left edge, so moving left widens it.
+      fireEvent.keyDown(handle, { key: "ArrowLeft" });
+      expect(dockWidth()).toBe("416px");
+      fireEvent.keyDown(handle, { key: "ArrowRight" });
+      fireEvent.keyDown(handle, { key: "ArrowRight" });
+      expect(dockWidth()).toBe("384px");
+    });
+
+    it("stays between 300px and half the window", () => {
+      render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+      const handle = screen.getByRole("separator", { name: "Resize the chat" });
+
+      fireEvent.keyDown(handle, { key: "Home" });
+      expect(dockWidth()).toBe("300px");
+      fireEvent.keyDown(handle, { key: "End" });
+      // The test window is 1440px wide.
+      expect(dockWidth()).toBe("720px");
+    });
+
+    it("remembers the chosen width the next time it opens", () => {
+      const { unmount } = render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+      fireEvent.keyDown(screen.getByRole("separator", { name: "Resize the chat" }), { key: "ArrowLeft" });
+      unmount();
+      expect(dockWidth()).toBe("");
+
+      render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+      expect(dockWidth()).toBe("416px");
+    });
+
+    it("in Arabic the handle is on the right edge, so the right arrow widens it", () => {
+      document.documentElement.setAttribute("dir", "rtl");
+      try {
+        render(createElement(AskCapellaOverlay, { lang: "ar", onClose: vi.fn() }));
+        fireEvent.keyDown(screen.getByRole("separator", { name: "تغيير عرض المحادثة" }), { key: "ArrowRight" });
+        expect(dockWidth()).toBe("416px");
+      } finally {
+        document.documentElement.removeAttribute("dir");
+      }
+    });
+  });
+
+  it("on a narrower screen the page is left as it is", () => {
+    render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+    expect(document.documentElement).not.toHaveAttribute("data-ask-docked");
+  });
+
   it("switching tabs on a touch device never focuses the field, even when its last message is an answer", () => {
     const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
       matches: false,
@@ -138,5 +234,32 @@ describe("AskCapellaOverlay", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Search" }));
     expect(document.activeElement).not.toBe(input);
     matchMedia.mockRestore();
+  });
+
+  describe("staying open across a page refresh", () => {
+    it("a panel left open comes back open after a refresh", async () => {
+      const { unmount } = render(createElement(AskCapellaButton, { lang: "en" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+      expect(screen.getByRole("tablist")).toBeInTheDocument();
+
+      // A refresh: the page and everything on it mount again.
+      unmount();
+      render(createElement(AskCapellaButton, { lang: "en" }));
+
+      expect(await screen.findByRole("tablist")).toBeInTheDocument();
+    });
+
+    it("a closed panel stays closed after a refresh", () => {
+      const { unmount } = render(createElement(AskCapellaButton, { lang: "en" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      unmount();
+
+      render(createElement(AskCapellaButton, { lang: "en" }));
+
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Ask" })).toBeInTheDocument();
+    });
   });
 });

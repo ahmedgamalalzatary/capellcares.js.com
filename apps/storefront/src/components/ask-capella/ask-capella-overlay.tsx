@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { getDict } from "@capella/shared";
+import { MIN_DOCK_WIDTH, maxDockWidth, useAskDockWidth } from "../../hooks/use-ask-dock-width";
 import { useCapellaAi } from "../../hooks/use-capella-ai";
 import type { AskCapellaOverlayProps, AskCapellaTab } from "../../types/ask-capella.types";
 import { AskCapellaAiPanel } from "./ask-capella-ai-panel";
@@ -10,6 +11,8 @@ import { AskCapellaSearchPanel } from "./ask-capella-search-panel";
 
 const TAB_KEY = "capella:ask:tab";
 const TABS: AskCapellaTab[] = ["ai", "search"];
+/** From this width the panel docks as a side column (Tailwind's xl); below it, the page would be too narrow beside a 400px panel. */
+const DOCKED_QUERY = "(min-width: 1280px)";
 
 // The overlay only ever mounts on the client (after the button is clicked), so reading the remembered tab while rendering cannot trip hydration.
 function loadTab(): AskCapellaTab {
@@ -34,6 +37,7 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
   // The AI chat's state lives here so the header can offer New chat beside the close button.
   const aiChat = useCapellaAi({ lang, active: tab === "ai" });
   const canStartNewChat = tab === "ai" && aiChat.messages.length > 0 && !aiChat.pending;
+  const dock = useAskDockWidth();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -53,17 +57,47 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
     };
   }, []);
 
+  // On wide screens the panel docks beside the page instead of floating over it: the page narrows to make room (see `data-ask-docked` in globals.css), and gets it back on close.
+  useEffect(() => {
+    const wide = window.matchMedia?.(DOCKED_QUERY);
+    if (!wide) return;
+    const root = document.documentElement;
+    const sync = () => {
+      if (wide.matches) root.setAttribute("data-ask-docked", "");
+      else root.removeAttribute("data-ask-docked");
+    };
+    sync();
+    wide.addEventListener?.("change", sync);
+    return () => {
+      wide.removeEventListener?.("change", sync);
+      root.removeAttribute("data-ask-docked");
+    };
+  }, []);
+
   function selectTab(next: AskCapellaTab) {
     setTab(next);
     saveTab(next);
   }
 
   return (
-    // Full screen on phones; a floating panel in the corner from the sm breakpoint up.
-    <div className="fixed inset-0 z-60 flex items-end justify-end pointer-events-none sm:p-6">
+    // Full screen on phones; a floating panel in the corner from sm; a full-height column docked beside the page from xl.
+    <div className="fixed inset-0 z-60 flex items-end justify-end pointer-events-none sm:p-6 xl:p-0">
       <div
-        className="pointer-events-auto flex h-dvh w-full flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2)"
+        className="pointer-events-auto relative flex h-dvh w-full flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2) xl:h-dvh xl:max-h-none xl:w-(--ask-dock-width,25rem) xl:animate-[ask-dock-in_260ms_cubic-bezier(0.16,1,0.3,1)_both] xl:rounded-none xl:border-y-0 xl:border-e-0 xl:shadow-none"
       >
+        {/* Drag handle on the docked panel's inner edge (wide screens only): drag, or use the arrow keys, to make the chat wider or narrower. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={dict.ask.resize}
+          aria-valuenow={dock.width}
+          aria-valuemin={MIN_DOCK_WIDTH}
+          aria-valuemax={maxDockWidth()}
+          tabIndex={0}
+          {...dock.handlers}
+          className="absolute inset-y-0 start-0 z-10 hidden w-1.5 cursor-col-resize touch-none transition-colors hover:bg-accent/25 focus-visible:bg-accent/40 focus-visible:outline-none xl:block"
+        />
+
         {/* Header */}
         <div className="shrink-0 bg-canvas px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:pt-4">
           <div className="flex items-center gap-3">
