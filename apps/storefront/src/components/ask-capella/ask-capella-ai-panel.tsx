@@ -29,7 +29,7 @@ export function AskCapellaAiPanel({ lang, active, onClose }: { lang: Language; a
               <div className="flex flex-col gap-3 text-sm">
                 <p className="whitespace-pre-line leading-[1.6] text-(--ink-2)">{msg.text}</p>
                 {!msg.error && hasAskCapellaResults(msg.results) && (
-                  <AskCapellaResultSections results={msg.results} lang={lang} dict={dict} onClose={onClose} />
+                  <AskCapellaResultSections results={msg.results} lang={lang} dict={dict} onClose={onClose} withAddToCart />
                 )}
               </div>
             </CapellaBubble>

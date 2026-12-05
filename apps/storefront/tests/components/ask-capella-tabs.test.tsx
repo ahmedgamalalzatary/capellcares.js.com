@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Product } from "@capella/shared";
+import type { Collection, Offer, Product } from "@capella/shared";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
@@ -14,6 +14,10 @@ vi.mock("@/lib/api/client", () => ({
   fetchCollections: vi.fn(async () => [])
 }));
 
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => ({ user: null, accessToken: null })
+}));
+
 vi.mock("@/lib/api/ask-capella-ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/ask-capella-ai")>();
   return { ...actual, askCapellaAi: vi.fn() };
@@ -22,6 +26,7 @@ vi.mock("@/lib/api/ask-capella-ai", async (importOriginal) => {
 import { AskCapellaAiError, askCapellaAi } from "@/lib/api/ask-capella-ai";
 import { fetchProducts } from "@/lib/api/client";
 import { AskCapellaOverlay } from "@/components/ask-capella/ask-capella-overlay";
+import { CartProvider, useCart } from "@/components/providers/cart-provider";
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -46,8 +51,24 @@ const serum = {
   updatedAt: ""
 } as Product;
 
+const sizes = { ...serum, id: 2, slug: "aloe-gel", name: { ar: "جل الصبار", en: "Aloe Gel" }, variants: [
+  { id: 21, productId: 2, size: "200ml", price: 150, stock: 0 },
+  { id: 22, productId: 2, size: "400ml", price: 250, stock: 3 }
+] } as Product;
+const soldOut = { ...serum, id: 3, slug: "sold-out", name: { ar: "نفد", en: "Sold Out Cream" }, variants: [{ id: 31, productId: 3, size: "50ml", price: 90, stock: 0 }] } as Product;
+const offer = { id: 5, slug: "hair-offer", name: { ar: "عرض الشعر", en: "Hair Offer" }, price: 300, originalTotal: 400, stock: 2 } as Offer;
+const collection = { id: 6, slug: "dry-set", name: { ar: "مجموعة", en: "Dry Set" }, price: 380, originalTotal: 450, stock: 0 } as Collection;
+
+/** Shows what is really in the bag, so the add buttons are checked against the cart itself. */
+function CartProbe() {
+  const { lines } = useCart();
+  return createElement("div", { "data-testid": "cart" }, JSON.stringify(lines));
+}
+
+const cartLines = () => JSON.parse(screen.getByTestId("cart").textContent || "[]");
+
 function renderOverlay(lang: "en" | "ar" = "en") {
-  return render(createElement(AskCapellaOverlay, { lang, onClose: vi.fn() }));
+  return render(createElement(CartProvider, null, createElement(AskCapellaOverlay, { lang, onClose: vi.fn() }), createElement(CartProbe)));
 }
 
 function openAiTab() {
@@ -130,6 +151,7 @@ describe("Ask Capella tabs", () => {
 describe("Ask AI panel", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
+    window.localStorage.clear();
     vi.mocked(askCapellaAi).mockReset();
   });
 
@@ -275,6 +297,51 @@ describe("Ask AI panel", () => {
 
     expect(await screen.findByRole("group", { name: "أسئلة مقترحة" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "محادثة جديدة" })).toBeInTheDocument();
+  });
+
+  it("a product card in the reply puts its cheapest in-stock size in the bag", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try these.", products: [serum, sizes], offers: [], collections: [], followUps: [] });
+    renderOverlay();
+    ask(openAiTab(), "Dry skin");
+    await screen.findByText("Try these.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart: Aloe Gel" }));
+
+    expect(cartLines()).toEqual([{ type: "product", productId: 2, variantId: 22, qty: 1 }]);
+    expect(screen.getByRole("link", { name: /Aloe Gel/ })).toHaveAttribute("href", "/en/products/aloe-gel");
+    // The row shows the size the button adds, not the sold-out first size.
+    expect(screen.getByRole("link", { name: /Aloe Gel/ })).toHaveTextContent("400ml");
+  });
+
+  it("after adding, the card shows the quantity in the bag and can change it", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try this.", products: [serum], offers: [], collections: [], followUps: [] });
+    renderOverlay();
+    ask(openAiTab(), "Dry skin");
+    await screen.findByText("Try this.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart: Rose Serum" }));
+    expect(await screen.findByText("Added")).toBeInTheDocument();
+
+    const more = await screen.findByRole("button", { name: "+: Rose Serum" }, { timeout: 3000 });
+    fireEvent.click(more);
+    expect(cartLines()).toEqual([{ type: "product", productId: 1, variantId: 11, qty: 2 }]);
+    fireEvent.click(screen.getByRole("button", { name: "−: Rose Serum" }));
+    fireEvent.click(screen.getByRole("button", { name: "−: Rose Serum" }));
+    expect(cartLines()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Add to cart: Rose Serum" })).toBeInTheDocument();
+  });
+
+  it("offers can be added from the reply; sold-out items have no add button", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Some picks.", products: [soldOut], offers: [offer], collections: [collection], followUps: [] });
+    renderOverlay();
+    ask(openAiTab(), "Deals");
+    await screen.findByText("Some picks.");
+
+    expect(screen.queryByRole("button", { name: "Add to cart: Sold Out Cream" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to cart: Dry Set" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart: Hair Offer" }));
+
+    expect(cartLines()).toEqual([{ type: "offer", offerId: 5, qty: 1 }]);
   });
 
   it("keeps its own conversation across reopening, separate from Search", async () => {
