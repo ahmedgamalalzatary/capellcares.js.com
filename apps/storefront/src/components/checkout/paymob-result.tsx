@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/providers/cart-provider";
 import { fetchCheckoutStatus, retryPaymobCheckout, type CheckoutStatus } from "@/lib/api/client";
-import { clearPendingCheckout, getPendingCheckoutId, getPendingCheckoutLang, redirectToPaymob, rememberPendingCheckout } from "@/lib/paymob-browser-session";
+import { clearPendingCheckout, getPendingCheckoutId, getPendingCheckoutLang, redirectToPaymob, rememberExpiredCheckout, rememberPendingCheckout, wasCheckoutExpired } from "@/lib/paymob-browser-session";
 import type { CheckoutViewProps } from "@/types/checkout-view.types";
 
 export function PaymobResult({ lang, dict, returnCheckoutId }: CheckoutViewProps & { returnCheckoutId?: string }) {
@@ -18,9 +18,6 @@ export function PaymobResult({ lang, dict, returnCheckoutId }: CheckoutViewProps
   const [status, setStatus] = useState<CheckoutStatus | null>(null);
   const [error, setError] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  // An expired checkout can still be paid late (Paymob accepts it); the order then appears here, but the cart the customer
-  // built since the expiry is theirs to keep.
-  const sawExpired = useRef(false);
 
   useEffect(() => {
     const savedLang = getPendingCheckoutLang();
@@ -52,10 +49,12 @@ export function PaymobResult({ lang, dict, returnCheckoutId }: CheckoutViewProps
 
   useEffect(() => {
     if (status?.status === "completed" && status.order) {
-      if (!sawExpired.current) clear();
+      // An expired checkout can still be paid late (Paymob accepts it); the order then appears here, but the cart the customer
+      // built since the expiry is theirs to keep, on this visit or any later one.
+      if (!wasCheckoutExpired(status.checkoutId)) clear();
       clearPendingCheckout();
     } else if (status?.status === "expired" && status.latestAttemptStatus !== "reconciliation_required") {
-      sawExpired.current = true;
+      rememberExpiredCheckout(status.checkoutId);
       clearPendingCheckout();
     }
   }, [clear, status]);

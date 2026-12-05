@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/input";
 import { moveItem as moveArrayItem } from "@/lib/array";
 import { buildCategoryTreeOptions, type CategoryTreeOption } from "@/lib/category-tree";
 import { showErrorToast } from "@/lib/errors";
-import { getStore } from "@/lib/store";
+import { getStore, ShopLayoutReloadError } from "@/lib/store";
 import type { ShopPageBlockPayload } from "@/lib/store/types";
 import { SectionEditor } from "@/features/shop-media/components/section-editor";
 import {
@@ -78,6 +78,8 @@ function BlockActions({ index, count, onMove, onRemove }: { index: number; count
 type ShopLayoutEditorProps = {
   storedBlocks: ShopPageBlock[];
   categories: Category[];
+  /** False when this staff member cannot read categories: the list is then empty, and that must not make saved sections look deleted. */
+  categoriesAvailable?: boolean;
   canEdit: boolean;
   targetOptionsByType: Record<"product" | "offer" | "collection" | "category", CategoryTreeOption[]>;
   hasMissingTarget: (item: EditableItem) => boolean;
@@ -92,13 +94,17 @@ type ShopLayoutEditorProps = {
  * once), category product rows and picture sections. Moving, removing and adding are all saved together with one button.
  */
 export function ShopLayoutEditor({
-  storedBlocks, categories, canEdit, targetOptionsByType, hasMissingTarget,
+  storedBlocks, categories, categoriesAvailable = true, canEdit, targetOptionsByType, hasMissingTarget,
   collapsedSections, toggleCollapsedSection, collapsedItems, toggleCollapsedItem
 }: ShopLayoutEditorProps) {
   const [blocks, setBlocks] = useState<EditableShopBlock[]>(() => toEditableBlocks(storedBlocks));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The save went through but the layout could not be reloaded: saving again would recreate new picture sections, so it waits for a refresh.
+  const [reloadFailed, setReloadFailed] = useState(false);
+  // Nothing can change while a save is in progress (its result replaces the draft) or after a failed reload.
+  const locked = saving || reloadFailed;
 
   // Store refreshes replace the list only while nothing is being edited, so unsaved changes are never lost; after a save, the fresh list (with new ids) comes in.
   useEffect(() => {
@@ -109,10 +115,11 @@ export function ShopLayoutEditor({
 
   const categoryOptions = useMemo(() => buildCategoryTreeOptions(categories), [categories]);
   const liveCategoryIds = useMemo(() => new Set(categoryOptions.map((option) => option.id)), [categoryOptions]);
-  const isTrashedCategory = (block: EditableShopBlock) => block.type === "category" && block.categoryId != null && !liveCategoryIds.has(block.categoryId);
+  const isTrashedCategory = (block: EditableShopBlock) => categoriesAvailable && block.type === "category" && block.categoryId != null && !liveCategoryIds.has(block.categoryId);
   const missingBuiltIns = SHOP_PAGE_BUILT_IN_BLOCK_TYPES.filter((type) => !blocks.some((block) => block.type === type));
 
   const update = (updater: (current: EditableShopBlock[]) => EditableShopBlock[]) => {
+    if (locked) return;
     setDirty(true);
     setBlocks(updater);
   };
@@ -163,7 +170,13 @@ export function ShopLayoutEditor({
       await getStore().replaceShopLayout(blocks.map(toPayload));
       setDirty(false);
       toast.success("تم حفظ ترتيب صفحة المتجر.");
-    } catch {
+    } catch (saveError) {
+      if (saveError instanceof ShopLayoutReloadError) {
+        // The draft stays as saved (dirty, so no store refresh replaces it) until the page is refreshed.
+        setReloadFailed(true);
+        fail("تم الحفظ، لكن تعذر تحميل الترتيب من جديد. حدّثي الصفحة قبل أي تعديل آخر.");
+        return;
+      }
       fail("تعذر حفظ ترتيب صفحة المتجر. حاولي مرة أخرى.");
     } finally {
       setSaving(false);
@@ -171,7 +184,8 @@ export function ShopLayoutEditor({
   };
 
   return (
-    <div className="grid gap-4">
+    // A disabled fieldset disables every control inside it at once, the section editors' included.
+    <fieldset disabled={locked} className="m-0 grid min-w-0 gap-4 border-0 p-0">
       <Card>
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4 sm:px-6">
           <div className="min-w-0">
@@ -311,6 +325,6 @@ export function ShopLayoutEditor({
       ) : null}
 
       {error ? <Alert tone="danger">{error}</Alert> : null}
-    </div>
+    </fieldset>
   );
 }

@@ -259,4 +259,21 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("region", { name: "أكواد الخصم" })).not.toBeInTheDocument();
     expect(apiGet).not.toHaveBeenCalledWith("/api/erp/promo-codes/attention");
   });
+
+  it("says the promo items could not load, instead of claiming nothing needs attention, and can try again", async () => {
+    let fail = true;
+    apiGet.mockImplementation(async (url: string) => {
+      if (url !== "/api/erp/promo-codes/attention") return { accepted: 1, pending: 0, denied: 0 };
+      if (fail) throw new Error("network");
+      return { freeOrderReviews: [{ orderId: 51, orderCode: "FREE-051", codeText: "FREE100", createdAt: at(8, 10) }], endingSoon: [] };
+    });
+    render(createElement(DashboardPage));
+    const promos = within(await screen.findByRole("region", { name: "أكواد الخصم" }));
+    expect(await promos.findByText("تعذر تحميل أكواد الخصم.")).toBeInTheDocument();
+    expect(promos.queryByText("لا شيء يحتاج انتباهك في أكواد الخصم")).not.toBeInTheDocument();
+
+    fail = false;
+    fireEvent.click(promos.getByRole("button", { name: "إعادة المحاولة" }));
+    expect(await promos.findByRole("link", { name: /FREE-051/ })).toBeInTheDocument();
+  });
 });

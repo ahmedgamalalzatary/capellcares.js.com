@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { getDict } from "@capella/shared";
 import { MIN_DOCK_WIDTH, maxDockWidth, useAskDockWidth } from "../../hooks/use-ask-dock-width";
 import { useCapellaAi } from "../../hooks/use-capella-ai";
+import { useFocusTrap } from "../../hooks/use-focus-trap";
+import { useMediaQuery } from "../../hooks/use-media-query";
 import type { AskCapellaOverlayProps, AskCapellaTab } from "../../types/ask-capella.types";
 import { AskCapellaAiPanel } from "./ask-capella-ai-panel";
 import { AskCapellaSearchPanel } from "./ask-capella-search-panel";
 
 const TAB_KEY = "capella:ask:tab";
 const TABS: AskCapellaTab[] = ["ai", "search"];
+/** Below this width the panel covers the whole screen, so it acts as a modal dialog. */
+const FULL_SCREEN_QUERY = "(max-width: 639px)";
 /** From this width the panel docks as a side column (Tailwind's xl); below it, the page would be too narrow beside a 400px panel. */
 const DOCKED_QUERY = "(min-width: 1280px)";
 
@@ -38,6 +42,10 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
   const aiChat = useCapellaAi({ lang, active: tab === "ai" });
   const canStartNewChat = tab === "ai" && aiChat.messages.length > 0 && !aiChat.pending;
   const dock = useAskDockWidth();
+  // Full screen on phones: the page behind is covered, so the panel is a modal dialog and Tab stays inside it. Floating or docked, the page stays usable.
+  const fullScreen = useMediaQuery(FULL_SCREEN_QUERY);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, fullScreen);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -83,6 +91,8 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
     // Full screen on phones; a floating panel in the corner from sm; a full-height column docked beside the page from xl.
     <div className="fixed inset-0 z-60 flex items-end justify-end pointer-events-none sm:p-6 xl:p-0">
       <div
+        ref={panelRef}
+        {...(fullScreen ? { role: "dialog", "aria-modal": true, "aria-label": dict.ask.assistant } : {})}
         className="pointer-events-auto relative flex h-dvh w-full flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2) xl:h-dvh xl:max-h-none xl:w-(--ask-dock-width,25rem) xl:animate-[ask-dock-in_260ms_cubic-bezier(0.16,1,0.3,1)_both] xl:rounded-none xl:border-y-0 xl:border-e-0 xl:shadow-none"
       >
         {/* Drag handle on the docked panel's inner edge (wide screens only): drag, or use the arrow keys, to make the chat wider or narrower. */}

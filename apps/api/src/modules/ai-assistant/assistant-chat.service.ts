@@ -63,12 +63,14 @@ export class AssistantChatError extends Error {
 /** No round limit by default: the model decides how many search turns it needs. The time budget is the stop. */
 const DEFAULT_MAX_ROUNDS = Number.POSITIVE_INFINITY;
 const DEFAULT_DEADLINE_MS = 40_000;
+/** The longest reply the assistant may give; the chat route accepts it back as history. */
+export const MAX_REPLY_LENGTH = 2000;
 /** With this little of the budget left, the next turn must answer, so a model still searching doesn't run out the clock. */
 const FINAL_TURN_RESERVE_MS = 15_000;
 
 const slugList = z.array(z.string().trim().min(1).max(191)).optional();
 const answerArgs = z.object({
-  reply: z.string().trim().min(1).max(2000),
+  reply: z.string().trim().min(1).max(MAX_REPLY_LENGTH),
   products: slugList,
   offers: slugList,
   collections: slugList,
@@ -174,6 +176,14 @@ export async function runAssistantChat(input: {
 
   let catalog: Promise<AssistantCatalog> | null = null;
   const getCatalog = () => (catalog ??= input.loadCatalog());
+  // The load is shared by every tool call, so it is never cancelled; this question just stops waiting for it when its budget ends.
+  const catalogWithinBudget = () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new AssistantChatError("The assistant ran out of time")), timeLeft());
+    });
+    return Promise.race([getCatalog(), expired]).finally(() => clearTimeout(timer));
+  };
 
   const messages: AiChatMessage[] = [
     { role: "system", content: buildSystemPrompt(input.lang) },
@@ -204,8 +214,9 @@ export async function runAssistantChat(input: {
       // A plain-text reply after searching usually names items but gives no slugs, so it would show no cards: ask once for the same answer as JSON.
       if (finalRound || !searched || hasPicks || now() > deadline) return result;
       messages.push({ role: "assistant", content: result.reply }, { role: "system", content: CARDS_AS_JSON_INSTRUCTION });
-      const withCards = await input.complete(messages, [], { json: true, timeoutMs: timeLeft() });
-      const answer = withCards.content ? parseAnswer(withCards.content) : null;
+      // The reply is already good: if asking for its cards fails, it is shown without them.
+      const withCards = await input.complete(messages, [], { json: true, timeoutMs: timeLeft() }).catch(() => null);
+      const answer = withCards?.content ? parseAnswer(withCards.content) : null;
       return answer?.ok ? answer.result : result;
     }
 
@@ -221,7 +232,7 @@ export async function runAssistantChat(input: {
       } else if (finalRound) {
         messages.push(toolMessage(call, { ok: false, error: "No more searches. Call answer." }));
       } else {
-        const loaded = await getCatalog();
+        const loaded = await catalogWithinBudget();
         const progress = input.onProgress ? progressOf(loaded, input.lang, call.function.name, call.function.arguments) : null;
         if (progress) input.onProgress?.(progress);
         messages.push(toolMessage(call, runAssistantTool(loaded, call.function.name, call.function.arguments)));

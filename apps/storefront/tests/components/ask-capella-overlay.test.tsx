@@ -236,6 +236,51 @@ describe("AskCapellaOverlay", () => {
     matchMedia.mockRestore();
   });
 
+  describe("on a phone, where the panel covers the page", () => {
+    let matchMedia: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+      matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+        matches: query.includes("max-width: 639px"),
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn()
+      }) as MediaQueryList);
+    });
+    afterEach(() => matchMedia.mockRestore());
+
+    it("is a named modal dialog that keeps Tab inside it", () => {
+      render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+      const dialog = screen.getByRole("dialog", { name: "Your smart assistant" });
+      expect(dialog).toHaveAttribute("aria-modal", "true");
+
+      const tabs = screen.getAllByRole("tab");
+      const field = screen.getByPlaceholderText("Type a message…");
+      field.focus();
+      fireEvent.keyDown(field, { key: "Tab" });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).not.toBe(field);
+      tabs[0]!.focus();
+      fireEvent.keyDown(tabs[0]!, { key: "Tab", shiftKey: true });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+
+    it("gives focus back to the Ask button when it closes", () => {
+      render(createElement(AskCapellaButton, { lang: "en" }));
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ask" }));
+    });
+  });
+
+  it("on a wider screen the floating panel is not a modal dialog", () => {
+    render(createElement(AskCapellaOverlay, { lang: "en", onClose: vi.fn() }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   describe("staying open across a page refresh", () => {
     it("a panel left open comes back open after a refresh", async () => {
       const { unmount } = render(createElement(AskCapellaButton, { lang: "en" }));

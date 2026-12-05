@@ -123,6 +123,49 @@ describe("PromoCodeForm", () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith("/api/erp/promo-codes", expect.objectContaining({ isPrivate: true, customerIds: [9] })));
   });
 
+  it("clears the save error once the code is changed", async () => {
+    post.mockRejectedValue(Object.assign(new Error("API 409"), { status: 409, body: { errors: ["promo.code_taken"] } }));
+    render(createElement(PromoCodeForm, { catalog }));
+    fillValidCode();
+    fireEvent.click(screen.getByRole("button", { name: "مراجعة وحفظ" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "إنشاء الكود" }));
+    expect(await screen.findByText("هذا الكود مستخدم من قبل. اختاري كودًا آخر.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("الكود"), { target: { value: "summer21" } });
+    expect(screen.queryByText("هذا الكود مستخدم من قبل. اختاري كودًا آخر.")).not.toBeInTheDocument();
+  });
+
+  it("says a customer search failed instead of reporting no matches", async () => {
+    get.mockRejectedValue(new Error("network"));
+    render(createElement(PromoCodeForm, { catalog }));
+    fireEvent.click(screen.getByRole("switch", { name: /كود خاص/ }));
+    fireEvent.change(screen.getByLabelText("بحث عن عميل"), { target: { value: "mona" } });
+    fireEvent.click(screen.getByRole("button", { name: "بحث" }));
+
+    expect(await screen.findByText("تعذر البحث عن العملاء. حاولي مرة أخرى.")).toBeInTheDocument();
+    expect(screen.queryByText("لا يوجد عملاء مطابقون.")).not.toBeInTheDocument();
+  });
+
+  it("an older customer search finishing last never replaces the newer one's results", async () => {
+    let finishFirst!: (value: unknown) => void;
+    get.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve; }))
+      .mockResolvedValueOnce({ items: [{ id: 10, name: "Nour", email: "nour@example.com" }] });
+    render(createElement(PromoCodeForm, { catalog }));
+    fireEvent.click(screen.getByRole("switch", { name: /كود خاص/ }));
+    const field = screen.getByLabelText("بحث عن عميل");
+    fireEvent.change(field, { target: { value: "mona" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    fireEvent.change(field, { target: { value: "nour" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(await screen.findByRole("button", { name: "إضافة Nour" })).toBeInTheDocument();
+    finishFirst({ items: [{ id: 9, name: "Mona", email: "mona@example.com" }] });
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole("button", { name: "إضافة Nour" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "إضافة Mona" })).not.toBeInTheDocument();
+  });
+
   it("starts from a duplicated code's rules when given", () => {
     render(createElement(PromoCodeForm, { catalog, initial: { ...createEmptyPromoForm(), arName: "نسخة", discountType: "fixed", discountValue: "50" } }));
     expect((screen.getByLabelText("الاسم بالعربية") as HTMLInputElement).value).toBe("نسخة");

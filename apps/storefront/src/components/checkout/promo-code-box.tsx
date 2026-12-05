@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPrice, type CheckoutPriceResponseDto, type Dict, type Language, type PromoAppliedDto } from "@capella/shared";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { fillTemplate, promoRejectionMessage, salesSignature } from "@/lib/promo/promo-code";
 
 type Props = {
@@ -33,10 +34,13 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState<{ code: string; promo: PromoAppliedDto } | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // A code the customer is applying now comes first; otherwise a saved code whose replacements changed asks again.
   const asking = pending ? { promo: pending.promo, again: false } : confirmation ? { promo: confirmation, again: true } : null;
 
+  // Tab stays inside the dialog while it is open; on close, focus goes back to the code field.
+  useFocusTrap(dialogRef, Boolean(asking), inputRef);
   useEffect(() => {
     if (asking) dialogRef.current?.focus();
   }, [Boolean(asking)]); // eslint-disable-line react-hooks/exhaustive-deps -- focus when the dialog opens
@@ -108,7 +112,7 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
         <div className="grid gap-1.5">
           <label htmlFor={inputId} className="text-sm text-(--ink-2)">{dict.promo.title}</label>
           <div className="flex gap-2">
-            <input id={inputId} className="input min-w-0 flex-1" dir="ltr" autoComplete="off" placeholder={dict.promo.placeholder}
+            <input ref={inputRef} id={inputId} className="input min-w-0 flex-1" dir="ltr" autoComplete="off" placeholder={dict.promo.placeholder}
               value={text} onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void apply(); } }} />
             <button type="button" className="btn btn--ghost" disabled={checking || !text.trim()} onClick={() => void apply()}>

@@ -81,6 +81,24 @@ describe("PromoCodeBox", () => {
     expect(onSave).toHaveBeenCalledWith("save10", salesSignature([{ index: 0, nameAr: "زيت", nameEn: "Hair oil", previousLineTotal: 150, lineTotal: 160 }]));
   });
 
+  it("keeps Tab inside the confirmation dialog, and gives focus back to the code field when it closes", async () => {
+    const preview = vi.fn().mockResolvedValue(applied({ replacedSales: [{ index: 0, nameAr: "زيت", nameEn: "Hair oil", previousLineTotal: 150, lineTotal: 160 }] }));
+    render(createElement(PromoCodeBox, props({ preview })));
+    typeCode("save10");
+
+    const dialog = await screen.findByRole("dialog", { name: "Replace sale prices?" });
+    const keep = within(dialog).getByRole("button", { name: "Keep current prices" });
+    const apply = within(dialog).getByRole("button", { name: "Apply code" });
+    apply.focus();
+    fireEvent.keyDown(apply, { key: "Tab" });
+    expect(document.activeElement).toBe(keep);
+    fireEvent.keyDown(keep, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(apply);
+
+    fireEvent.click(keep);
+    expect(document.activeElement).toBe(screen.getByLabelText("Promo code"));
+  });
+
   it("asks again when re-pricing a saved code would replace a sale the customer has not accepted", () => {
     const onConfirm = vi.fn();
     const onDecline = vi.fn();

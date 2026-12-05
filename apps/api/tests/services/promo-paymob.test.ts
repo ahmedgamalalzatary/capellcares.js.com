@@ -309,3 +309,18 @@ test("a repeated online checkout that expects a different amount is told the amo
   const same = await initiatePaymobCheckout({ payload: { ...body, expectedAmountCents: session!.amountCents }, idempotencyKey, config, ...urls, createIntention: intention });
   assert.equal(same.checkoutId, session!.publicId);
 });
+
+test("repeating a free online checkout returns its order, even after its single-use code was used by that order and paused", async () => {
+  const { payload: body } = await payload(1);
+  const codeId = await createCode({ discountType: "fixed", discountValue: "99999.00", totalUsageLimit: 1 });
+  const idempotencyKey = crypto.randomUUID();
+  const first = await submitCheckout(body, { idempotencyKey });
+  assert.equal(first.kind, "cod_order");
+  await db.update(promoCodes).set({ status: "paused" }).where(eq(promoCodes.id, codeId));
+
+  const replay = await submitCheckout(body, { idempotencyKey }).catch((error) => error);
+  assert.ok(!(replay instanceof Error), String(replay));
+  assert.equal(replay.kind, "cod_order");
+  assert.equal((replay as { id: number }).id, (first as { id: number }).id);
+  assert.equal((await db.select().from(orders)).length, 1);
+});

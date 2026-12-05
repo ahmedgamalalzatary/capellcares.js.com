@@ -2,7 +2,8 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { toastSuccess, showErrorToast, replaceShopLayout } = vi.hoisted(() => ({
+const { toastSuccess, showErrorToast, replaceShopLayout, ShopLayoutReloadError } = vi.hoisted(() => ({
+  ShopLayoutReloadError: class extends Error {},
   toastSuccess: vi.fn(),
   showErrorToast: vi.fn(),
   replaceShopLayout: vi.fn()
@@ -38,7 +39,7 @@ const makeMockState = () => ({
 });
 
 let mockState: any = makeMockState();
-let permissionKeys = ["shop_media.read", "shop_media.update"];
+let permissionKeys = ["shop_media.read", "shop_media.update", "categories.read"];
 
 vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => ({
@@ -58,7 +59,8 @@ vi.mock("@/components/forms/single-image-field", () => ({
 
 vi.mock("@/lib/store", () => ({
   useStore: (selector: any) => selector(mockState),
-  getStore: () => ({ replaceShopLayout, replaceAnnouncements: vi.fn() })
+  getStore: () => ({ replaceShopLayout, replaceAnnouncements: vi.fn() }),
+  ShopLayoutReloadError
 }));
 
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
@@ -81,7 +83,7 @@ describe("shop page layout", () => {
     replaceShopLayout.mockResolvedValue(undefined);
     window.localStorage.clear();
     mockState = makeMockState();
-    permissionKeys = ["shop_media.read", "shop_media.update"];
+    permissionKeys = ["shop_media.read", "shop_media.update", "categories.read"];
   });
 
   it("opens on the layout and lists every section in its saved order", () => {
@@ -210,6 +212,44 @@ describe("shop page layout", () => {
     mockState = makeMockState();
     view.rerender(createElement(ShopMediaPage));
     expect(sectionItems()).toHaveLength(3);
+  });
+
+  it("without access to categories, a saved products section is not taken for a deleted one, so the page can still be saved", async () => {
+    permissionKeys = ["shop_media.read", "shop_media.update"];
+    mockState.categories = [];
+    openLayout();
+    expect(screen.queryByText(/القسم المختار محذوف/)).not.toBeInTheDocument();
+    fireEvent.click(within(sectionItems()[1]!).getByRole("button", { name: "إزالة القسم" }));
+    save();
+    await waitFor(() => expect(replaceShopLayout).toHaveBeenCalledTimes(1));
+    expect(replaceShopLayout.mock.calls[0]![0]).toContainEqual({ type: "category", categoryId: 10 });
+  });
+
+  it("locks the layout while a save is in progress, so no edit is lost when it finishes", async () => {
+    let finish!: () => void;
+    replaceShopLayout.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+    openLayout();
+    fireEvent.click(within(sectionItems()[1]!).getByRole("button", { name: "إزالة القسم" }));
+    save();
+    await waitFor(() => expect(replaceShopLayout).toHaveBeenCalledTimes(1));
+
+    expect(within(sectionItems()[0]!).getByRole("button", { name: "إزالة القسم" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "إضافة قسم منتجات" })).toBeDisabled();
+    finish();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    expect(within(sectionItems()[0]!).getByRole("button", { name: "إزالة القسم" })).toBeEnabled();
+  });
+
+  it("when the save went through but the layout could not be reloaded, keeps the draft and asks for a refresh before saving again", async () => {
+    replaceShopLayout.mockRejectedValue(new ShopLayoutReloadError("reload failed"));
+    openLayout();
+    fireEvent.click(within(sectionItems()[1]!).getByRole("button", { name: "إزالة القسم" }));
+    save();
+
+    expect(await screen.findByText("تم الحفظ، لكن تعذر تحميل الترتيب من جديد. حدّثي الصفحة قبل أي تعديل آخر.")).toBeInTheDocument();
+    expect(sectionItems()).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "حفظ الترتيب" })).toBeDisabled();
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("shows the layout read-only without the edit permission", () => {

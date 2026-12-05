@@ -169,6 +169,7 @@ export default function ShopMediaPage() {
           <ShopLayoutEditor
             storedBlocks={shopPageBlocks ?? []}
             categories={categories}
+            categoriesAvailable={canReadErpModule(user, "categories")}
             canEdit={canEdit}
             targetOptionsByType={targetOptionsByType}
             hasMissingTarget={hasMissingTarget}

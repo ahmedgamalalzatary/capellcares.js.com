@@ -75,7 +75,8 @@ vi.mock("@/lib/store", () => ({
   getStore: () => ({
     replaceShopLayout,
     replaceAnnouncements
-  })
+  }),
+  ShopLayoutReloadError: class extends Error {}
 }));
 
 vi.mock("sonner", () => ({

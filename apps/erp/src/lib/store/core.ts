@@ -33,6 +33,14 @@ function authUserKey(user: AdminAuthUser | null) {
   return user ? JSON.stringify([user.email, user.role, [...(user.permissionKeys ?? [])].sort()]) : "";
 }
 
+/** The layout was saved, but reloading it failed: the page must be refreshed before another save (new picture sections only get their ids from the reload). */
+export class ShopLayoutReloadError extends Error {
+  constructor() {
+    super("The shop layout was saved but could not be reloaded");
+    this.name = "ShopLayoutReloadError";
+  }
+}
+
 export class ErpStore {
   products: Product[] = [];
   categories: Category[] = [];
@@ -420,9 +428,20 @@ export class ErpStore {
     await this.mutate(() => api.del(`/api/erp/advices/${id}`));
   }
 
-  /** Saves the whole shop page layout at once, in the given order. */
+  /**
+   * Saves the whole shop page layout at once, in the given order, then reloads just the layout.
+   * Unlike the full refetch, a failed reload never swaps the layout for an empty one; it throws ShopLayoutReloadError so the editor can say the save went through.
+   */
   async replaceShopLayout(blocks: ShopPageBlockPayload[]) {
-    await this.mutate(() => api.put("/api/erp/shop-layout", { blocks }));
+    await api.put("/api/erp/shop-layout", { blocks });
+    let fresh: { items: ShopPageBlock[] };
+    try {
+      fresh = await api.get<{ items: ShopPageBlock[] }>("/api/erp/shop-layout");
+    } catch {
+      throw new ShopLayoutReloadError();
+    }
+    this.shopPageBlocks = fresh.items;
+    this.emit();
   }
 
   async replaceAnnouncements(input: {

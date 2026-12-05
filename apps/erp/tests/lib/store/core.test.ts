@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const apiGet = vi.fn();
 const apiPost = vi.fn();
 const apiDel = vi.fn();
+const apiPut = vi.fn();
 const authTokenListeners: Array<(token: string | null) => void> = [];
 const authHydrationListeners: Array<(hydrated: boolean) => void> = [];
 const authUserListeners: Array<(user: unknown) => void> = [];
@@ -55,7 +56,8 @@ vi.mock("@/lib/api/client", () => ({
   api: {
     get: apiGet,
     post: apiPost,
-    del: apiDel
+    del: apiDel,
+    put: apiPut
   }
 }));
 
@@ -220,6 +222,30 @@ describe("ERP store", () => {
 
     expect((store as any).shopPageBlocks.map((block: any) => block.type)).toEqual(["offers", "media"]);
     expect((store as any).announcements).toHaveLength(1);
+  });
+
+  it("a layout saved but not reloaded is reported as such, and the old layout is not swapped for an empty one", async () => {
+    const saved = [{ id: 1, type: "offers", categoryId: null, mediaSection: null, sortOrder: 1 }];
+    let layoutLoads = 0;
+    apiGet.mockImplementation(async (path: string) => {
+      if (path === "/api/erp/shop-layout") {
+        layoutLoads += 1;
+        if (layoutLoads > 1) throw new Error("network");
+        return { items: saved };
+      }
+      if (path === "/api/erp/sales") {
+        return { summary: { totalOrders: 0, totalUnitsSold: 0, totalRevenue: 0 }, productTotals: [], variantTotals: [], orders: [] };
+      }
+      return { items: [] };
+    });
+    apiPut.mockResolvedValue({ ok: true });
+    const { getStore, ShopLayoutReloadError } = await import("@/lib/store");
+    const store = getStore();
+    await store.refetch();
+
+    await expect(store.replaceShopLayout([{ type: "new" }] as never)).rejects.toBeInstanceOf(ShopLayoutReloadError);
+    expect(apiPut).toHaveBeenCalledWith("/api/erp/shop-layout", { blocks: [{ type: "new" }] });
+    expect((store as any).shopPageBlocks).toEqual(saved);
   });
 
   it("hydrates collections during refetch", async () => {

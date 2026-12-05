@@ -58,7 +58,8 @@ export function ChatInput({
   onSend,
   placeholder,
   pending,
-  isAr
+  isAr,
+  maxLength
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
   value: string;
@@ -67,6 +68,8 @@ export function ChatInput({
   placeholder: string;
   pending: boolean;
   isAr: boolean;
+  /** The longest message the panel's endpoint accepts, if it has a limit. */
+  maxLength?: number;
 }) {
   return (
     <div className="shrink-0 bg-canvas px-4 py-3">
@@ -79,6 +82,7 @@ export function ChatInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          maxLength={maxLength}
           disabled={pending}
           className="min-w-0 flex-1 border-0 bg-transparent text-base font-semibold ask-chat-font text-ink outline-none placeholder:text-(--ink-3) disabled:opacity-50 sm:text-sm"
         />

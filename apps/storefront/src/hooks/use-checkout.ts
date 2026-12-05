@@ -16,7 +16,7 @@ import { useCart } from "@/components/providers/cart-provider";
 import { fetchCollections, fetchOffers, fetchPaymobMethods, fetchProducts, submitCheckout, fetchCheckoutShipping, fetchCheckoutShippingQuote } from "@/lib/api/client";
 import { cartLineSizeLabel } from "@/lib/cart-line-size";
 import { clearPendingCheckout, getCheckoutIdempotencyKey, redirectToPaymob, rememberPendingCheckout } from "@/lib/paymob-browser-session";
-import { fillTemplate, promoRejectionMessage } from "@/lib/promo/promo-code";
+import { fillTemplate, loadPromoCode, promoRejectionMessage } from "@/lib/promo/promo-code";
 import { useCartPromo } from "./use-cart-promo";
 import type { PromoAppliedDto, PromoRejectionDto } from "@capella/shared";
 import type {
@@ -254,6 +254,8 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
     }
     placingRef.current = true;
     setPlacing(true);
+    // Kept outside the try so a refusal can tell whether the code still saved is the one this order sent.
+    let sentCode: string | undefined;
 
     try {
       const payload: CheckoutRequestDto = {
@@ -278,6 +280,7 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
         } : {}),
         items
       };
+      sentCode = payload.promoCode?.trim().toUpperCase();
 
       const data = await submitCheckout(payload, accessToken, {
         requireAuthentication: user != null,
@@ -296,7 +299,8 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
     } catch (error) {
       const code = (error as { code?: string })?.code;
       const rejected = code === "PROMO_REJECTED" ? (error as { body?: { promo?: PromoRejectionDto } }).body?.promo : undefined;
-      if (code === "PROMO_REJECTED") cartPromo.saveCode(null);
+      // Only the code this order sent is dropped: another tab may have saved a different one meanwhile.
+      if (code === "PROMO_REJECTED" && sentCode && loadPromoCode().trim().toUpperCase() === sentCode) cartPromo.saveCode(null);
       const message = rejected
         ? fillTemplate(dict.promo.removedAtCheckout, { code: rejected.code, reason: promoRejectionMessage(rejected, dict, lang) })
         : code === "PROMO_CONFIRMATION_REQUIRED" ? dict.promo.confirmNeeded

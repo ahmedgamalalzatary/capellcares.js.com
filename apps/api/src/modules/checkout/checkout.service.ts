@@ -1,5 +1,5 @@
 import { EG_PHONE_REGEX, GOVERNORATES } from "@capella/shared/constants";
-import { createOrderFromCheckout, priceCheckout, requireConfirmedPromo } from "../orders/orders.service.js";
+import { createOrderFromCheckout, findCheckoutOrder, priceCheckout, priceOrReplayCheckout } from "../orders/orders.service.js";
 import type { CheckoutPayload } from "../../types/domain.js";
 import { resolvePaymobConfig } from "../payments/paymob/paymob-config.js";
 import { initiatePaymobCheckout, replayPaymobCheckout } from "./paymob-checkout.service.js";
@@ -57,9 +57,14 @@ export async function submitCheckout(payload: CheckoutPayload, options: { idempo
   if (payload.paymentMethod === "paymob") {
     const replay = await replayPaymobCheckout(payload, options.idempotencyKey.trim());
     if (replay) return replay;
-    const priced = await priceCheckout(payload, { idempotencyKey: options.idempotencyKey.trim() });
+    // A free online checkout became an order straight away: repeating it returns that order, even if its code is used up or paused now.
+    const freeOrder = await findCheckoutOrder(payload, options.idempotencyKey.trim());
+    if (freeOrder) return { kind: "cod_order" as const, ...freeOrder };
     // A code that no longer applies is the first thing the customer hears about, before delivery or amount checks.
-    requireConfirmedPromo(priced, payload.promoAcceptedSales);
+    const checked = await priceOrReplayCheckout(payload, options.idempotencyKey.trim(),
+      () => priceCheckout(payload, { idempotencyKey: options.idempotencyKey!.trim() }));
+    if (checked.replay) return { kind: "cod_order" as const, ...checked.replay };
+    const { priced } = checked;
     const shipping = await resolveShippingForCheckout(payload, priced);
     if (priced.totalAmount === 0 && (shipping?.shippingAmountCents ?? 0) === 0) {
       return { kind: "cod_order" as const, ...await createOrderFromCheckout(payload, {

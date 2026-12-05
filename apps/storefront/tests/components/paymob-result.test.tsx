@@ -20,6 +20,7 @@ beforeEach(() => {
   fetchCheckoutStatus.mockReset();
   replace.mockReset();
   sessionStorage.clear();
+  localStorage.clear();
   // history.replaceState persists on the shared jsdom window, so a case that sets a checkoutId URL used to leak it into the locale-neutral redirect case.
   window.history.replaceState({}, "", "/");
 });
@@ -183,6 +184,22 @@ describe("PaymobResult", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("an expired checkout paid late keeps the cart even when the result page is opened again later", async () => {
+    fetchCheckoutStatus.mockResolvedValue({ checkoutId: "checkout_late", status: "expired",
+      expiresAt: new Date(Date.now() - 300000).toISOString(), attemptsUsed: 1, latestAttemptStatus: "expired", canRetry: false, order: null });
+    const first = render(<PaymobResult lang="en" dict={getDict("en")} returnCheckoutId="checkout_late" />);
+    expect(await screen.findByText("Checkout expired")).toBeInTheDocument();
+    first.unmount();
+
+    // The customer left, built a new cart, then came back to this checkout's result page after the late payment created its order.
+    fetchCheckoutStatus.mockResolvedValue({ checkoutId: "checkout_late", status: "completed",
+      expiresAt: new Date(Date.now() - 300000).toISOString(), attemptsUsed: 1, latestAttemptStatus: "succeeded", canRetry: false,
+      order: { id: 8, orderCode: "CAP-8", promo: null } });
+    render(<PaymobResult lang="en" dict={getDict("en")} returnCheckoutId="checkout_late" />);
+    expect(await screen.findByText("CAP-8")).toBeInTheDocument();
+    expect(clear).not.toHaveBeenCalled();
   });
 
   it("shows the code the paid order used and what it saved", async () => {

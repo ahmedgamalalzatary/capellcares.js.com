@@ -177,6 +177,11 @@ describe("Ask AI panel", () => {
     expect(screen.queryByText("Here's what I found for you 🌿")).not.toBeInTheDocument();
   });
 
+  it("the question field stops at 1000 characters, the most the AI chat accepts", () => {
+    renderOverlay();
+    expect(openAiTab()).toHaveAttribute("maxLength", "1000");
+  });
+
   it("disables the field while the AI answers", async () => {
     let release!: (value: Awaited<ReturnType<typeof askCapellaAi>>) => void;
     vi.mocked(askCapellaAi).mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));

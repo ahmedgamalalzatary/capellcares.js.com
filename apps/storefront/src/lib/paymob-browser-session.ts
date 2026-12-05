@@ -3,6 +3,9 @@ import type { CheckoutRequestDto } from "@capella/shared";
 const PENDING_CHECKOUT_KEY = "capella:pending-paymob-checkout";
 const PENDING_LANG_KEY = "capella:paymob-checkout-lang";
 const REQUEST_KEY = "capella:paymob-checkout-request";
+// Checkouts this browser saw expire, kept past the tab's life: a late payment's order must not empty the cart built since.
+const EXPIRED_KEY = "capella:paymob-expired-checkouts";
+const MAX_EXPIRED = 20;
 
 export async function getCheckoutIdempotencyKey(payload: CheckoutRequestDto): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -30,6 +33,26 @@ export function getPendingCheckoutLang(): "ar" | "en" | null {
 
 export function getPendingCheckoutId(): string | null {
   return sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+}
+
+function readExpired(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(EXPIRED_KEY) ?? "[]") as unknown;
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberExpiredCheckout(checkoutId: string): void {
+  const list = readExpired().filter((id) => id !== checkoutId);
+  try {
+    localStorage.setItem(EXPIRED_KEY, JSON.stringify([...list, checkoutId].slice(-MAX_EXPIRED)));
+  } catch { /* Storage blocked: only this visit remembers it. */ }
+}
+
+export function wasCheckoutExpired(checkoutId: string): boolean {
+  return readExpired().includes(checkoutId);
 }
 
 export function clearPendingCheckout(): void {

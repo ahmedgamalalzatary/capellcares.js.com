@@ -5,6 +5,8 @@
 import { useSyncExternalStore } from "react";
 import { ErpStore } from "./core";
 
+export { ShopLayoutReloadError } from "./core";
+
 let _instance: ErpStore | null = null;
 export function getStore(): ErpStore {
   if (!_instance) _instance = new ErpStore();

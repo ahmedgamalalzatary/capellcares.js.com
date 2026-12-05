@@ -6,6 +6,9 @@ import { AskCapellaResultSections, hasAskCapellaResults } from "./ask-capella-re
 import { CapellaBubble, ChatInput, TypingBubble, UserBubble } from "./ask-capella-chat-parts";
 import { RevealText } from "./ask-capella-reveal";
 
+/** The AI chat endpoint refuses a question longer than this. */
+const MAX_QUESTION_LENGTH = 1000;
+
 /** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. The chat state lives in the overlay, whose header holds New chat. */
 export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; chat: ReturnType<typeof useCapellaAi>; onClose: () => void }) {
   const { ask, bottomRef, dict, freshIndex, input, inputRef, isAr, messages, pending, progress, send, setInput } = chat;
@@ -56,7 +59,7 @@ export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; cha
         <div ref={bottomRef} />
       </div>
 
-      <ChatInput inputRef={inputRef} value={input} onChange={setInput} onSend={send} placeholder={dict.ask.ai.typeMessage} pending={pending} isAr={isAr} />
+      <ChatInput inputRef={inputRef} value={input} onChange={setInput} onSend={send} placeholder={dict.ask.ai.typeMessage} pending={pending} isAr={isAr} maxLength={MAX_QUESTION_LENGTH} />
     </>
   );
 }

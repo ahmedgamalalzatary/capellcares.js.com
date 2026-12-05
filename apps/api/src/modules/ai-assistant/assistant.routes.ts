@@ -6,18 +6,20 @@ import { rateLimit } from "../../middlewares/rate-limit.middleware.js";
 import { AiProviderError, createChatCompletion, readAiProviderConfig, type AiProviderConfig } from "./ai-provider.js";
 import { buildAssistantCards } from "./assistant-cards.js";
 import { getAssistantCatalog } from "./assistant-catalog.repository.js";
-import { AssistantChatError, runAssistantChat, type AssistantProgress } from "./assistant-chat.service.js";
+import { AssistantChatError, MAX_REPLY_LENGTH, runAssistantChat, type AssistantProgress } from "./assistant-chat.service.js";
 
 const STREAM_TYPE = "application/x-ndjson";
 
 /** Only the latest turns go to the provider: enough context for a follow-up, without a long thread growing every request. */
 const MAX_TURNS_SENT = 10;
+const MAX_QUESTION_LENGTH = 1000;
 
+// A question is capped at 1000 characters; the assistant's own replies (sent back as history) may be as long as it is allowed to write.
 const chatRequest = z.object({
-  messages: z.array(z.object({
-    role: z.enum(["user", "assistant"]),
-    text: z.string().trim().min(1).max(1000)
-  })).min(1).max(20)
+  messages: z.array(z.discriminatedUnion("role", [
+    z.object({ role: z.literal("user"), text: z.string().trim().min(1).max(MAX_QUESTION_LENGTH) }),
+    z.object({ role: z.literal("assistant"), text: z.string().trim().min(1).max(MAX_REPLY_LENGTH) })
+  ])).min(1).max(20)
 }).refine((body) => body.messages.at(-1)?.role === "user", { message: "The last message must be the customer's" });
 
 type AssistantRouterOptions = {

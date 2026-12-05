@@ -153,6 +153,33 @@ test("if that JSON follow-up fails, the plain-text reply is still shown, without
   assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
 });
 
+test("if the JSON follow-up request itself fails, the plain-text reply is still shown", async () => {
+  const replies: AiCompletion[] = [toolReply(call("search_catalog", { query: "dandruff" })), textReply("Try our Anti-Dandruff Shampoo.")];
+  const complete = async () => {
+    const next = replies.shift();
+    if (!next) throw new AiProviderError("timed out");
+    return next;
+  };
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
+
+  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+});
+
+test("a catalog load that outlasts the time budget ends the question with an assistant error", async () => {
+  let clock = 0;
+  const { complete: scripted } = scriptedModel([toolReply(call("search_catalog", { query: "dandruff" }))]);
+  // The model's turn uses up all but 50ms of the 40s budget, then asks for a search while the catalog load hangs.
+  const complete: typeof scripted = async (...args) => { clock = 40_000 - 50; return scripted(...args); };
+  const stalled = () => new Promise<AssistantCatalog>(() => {});
+
+  await assert.rejects(
+    runAssistantChat({ lang: "en", history, complete, loadCatalog: stalled, now: () => clock }),
+    AssistantChatError
+  );
+});
+
 test("a model that replies in plain text instead of calling answer still gets its reply through, with no picks", async () => {
   const { complete } = scriptedModel([textReply("Hello! What does your skin need?")]);
   const { loadCatalog } = countingLoader();

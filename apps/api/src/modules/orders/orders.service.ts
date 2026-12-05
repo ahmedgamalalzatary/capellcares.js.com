@@ -352,24 +352,50 @@ export function requireConfirmedPromo(priced: Awaited<ReturnType<typeof priceChe
   return application;
 }
 
+const checkoutFingerprintOf = (payload: CheckoutPayload) => createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+
+/**
+ * The order this request key already created, returned as a replay; null when there is none. A key reused for another checkout is refused.
+ * Checked before pricing too: a code the order itself used up (or that was paused since) must not refuse its own replay.
+ */
+export async function findCheckoutOrder(payload: CheckoutPayload, idempotencyKey: string) {
+  const [existing] = await db.select({ id: orders.id, orderCode: orders.orderCode,
+    paymentStatus: orders.paymentStatus, checkoutFingerprint: orders.checkoutFingerprint })
+    .from(orders).where(eq(orders.idempotencyKey, idempotencyKey)).limit(1);
+  if (!existing) return null;
+  if (existing.checkoutFingerprint !== checkoutFingerprintOf(payload)) throw new Error("Idempotency key belongs to a different checkout");
+  return { id: existing.id, orderCode: existing.orderCode, paymentStatus: existing.paymentStatus, replayed: true as const };
+}
+
+/** Prices and checks the code; when a twin submission with the same key committed meanwhile and used the code, its order is the answer. */
+export async function priceOrReplayCheckout(payload: CheckoutPayload, idempotencyKey: string,
+  price: () => Promise<Awaited<ReturnType<typeof priceCheckout>>>) {
+  try {
+    const priced = await price();
+    return { priced, promo: requireConfirmedPromo(priced, payload.promoAcceptedSales), replay: null };
+  } catch (error) {
+    if (!(error instanceof PromoRejectedError)) throw error;
+    const twin = await findCheckoutOrder(payload, idempotencyKey);
+    if (!twin) throw error;
+    return { priced: null, promo: null, replay: twin };
+  }
+}
+
 export async function createOrderFromCheckout(
   payload: CheckoutPayload,
   options: { idempotencyKey: string; now?: Date; shippingService?: CheckoutShippingService; allowFreePrepaid?: boolean } = { idempotencyKey: randomUUID() }
 ): Promise<Pick<Order, "id" | "orderCode" | "paymentStatus"> & { replayed: boolean }> {
   if (payload.paymentMethod !== "cod" && !options.allowFreePrepaid) throw new Error("Online checkout cannot create an order before payment succeeds");
-  const checkoutFingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  const checkoutFingerprint = checkoutFingerprintOf(payload);
   const findExisting = () => db.select({ id: orders.id, orderCode: orders.orderCode,
     paymentStatus: orders.paymentStatus, checkoutFingerprint: orders.checkoutFingerprint })
     .from(orders).where(eq(orders.idempotencyKey, options.idempotencyKey)).limit(1).then((rows) => rows[0]);
-  const existing = await findExisting();
-  if (existing) {
-    if (existing.checkoutFingerprint !== checkoutFingerprint) {
-      throw new Error("Idempotency key belongs to a different checkout");
-    }
-    return { id: existing.id, orderCode: existing.orderCode, paymentStatus: existing.paymentStatus, replayed: true };
-  }
-  const priced = await priceCheckout(payload, { now: options.now, ...(options.shippingService ? { shippingAvailable: true } : {}) });
-  const promo = requireConfirmedPromo(priced, payload.promoAcceptedSales);
+  const existing = await findCheckoutOrder(payload, options.idempotencyKey);
+  if (existing) return existing;
+  const checked = await priceOrReplayCheckout(payload, options.idempotencyKey,
+    () => priceCheckout(payload, { now: options.now, ...(options.shippingService ? { shippingAvailable: true } : {}) }));
+  if (checked.replay) return checked.replay;
+  const { priced, promo } = checked;
   const shipping = await resolveShippingForCheckout(payload, priced, options.shippingService);
   const pricedItems = priced.items;
   const totalAmount = addMoney(priced.totalAmount, (shipping?.shippingAmountCents ?? 0) / 100);

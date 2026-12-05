@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Wand2, X } from "lucide-react";
 import { generatePromoCode, type PromoTargetInput } from "@capella/shared";
@@ -94,16 +94,24 @@ function CustomerPicker({ customers, onChange }: { customers: PromoCustomer[]; o
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PromoCustomer[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  // Only the latest search may show its answer: an older one finishing last must not replace newer results.
+  const latestSearch = useRef(0);
   const search = async () => {
     if (query.trim().length < 2) return;
+    const id = ++latestSearch.current;
     setSearching(true);
+    setSearchFailed(false);
     try {
       const response = await api.get<{ items: PromoCustomer[] }>(`/api/erp/promo-codes/customers?q=${encodeURIComponent(query.trim())}`);
-      setResults(response.items);
+      if (id === latestSearch.current) setResults(response.items);
     } catch {
-      setResults([]);
+      if (id === latestSearch.current) {
+        setResults(null);
+        setSearchFailed(true);
+      }
     } finally {
-      setSearching(false);
+      if (id === latestSearch.current) setSearching(false);
     }
   };
 
@@ -112,11 +120,12 @@ function CustomerPicker({ customers, onChange }: { customers: PromoCustomer[]; o
       <div className="flex flex-wrap items-end gap-3">
         <Field label="بحث عن عميل" htmlFor="promo-customer-search" className="min-w-56 flex-1">
           <Input id="promo-customer-search" value={query} placeholder="الاسم أو البريد الإلكتروني"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setSearchFailed(false); }}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void search(); } }} />
         </Field>
         <Button type="button" variant="secondary" disabled={searching || query.trim().length < 2} onClick={() => void search()}>بحث</Button>
       </div>
+      {searchFailed ? <p role="alert" className="text-sm text-danger">تعذر البحث عن العملاء. حاولي مرة أخرى.</p> : null}
       {results ? (
         results.length === 0 ? <p className="text-sm text-text-muted">لا يوجد عملاء مطابقون.</p> : (
           <ul className="grid gap-1">
@@ -165,7 +174,11 @@ export function PromoCodeForm({ catalog, initial }: { catalog: PromoCatalog; ini
   const [saving, setSaving] = useState(false);
   const [saveErrors, setSaveErrors] = useState<string[]>([]);
   const { payload, errors } = useMemo(() => validatePromoForm(form), [form]);
-  const set = <K extends keyof PromoFormState>(key: K, value: PromoFormState[K]) => setForm((current) => ({ ...current, [key]: value }));
+  // Editing the form clears the last save's errors, which were about what it held then.
+  const set = <K extends keyof PromoFormState>(key: K, value: PromoFormState[K]) => {
+    setSaveErrors([]);
+    setForm((current) => ({ ...current, [key]: value }));
+  };
   const input = (key: keyof PromoFormState) => ({
     value: form[key] as string,
     onChange: (event: { target: { value: string } }) => set(key, event.target.value as never)
@@ -228,7 +241,7 @@ export function PromoCodeForm({ catalog, initial }: { catalog: PromoCatalog; ini
         {form.giftEnabled ? (
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-[12rem_1fr_8rem]">
             <Field label="نوع الهدية" htmlFor="promo-gift-type">
-              <Select id="promo-gift-type" value={form.giftItemType} onChange={(event) => setForm((current) => ({ ...current, giftItemType: event.target.value as PromoGiftType, giftItemId: "" }))}>
+              <Select id="promo-gift-type" value={form.giftItemType} onChange={(event) => { setSaveErrors([]); setForm((current) => ({ ...current, giftItemType: event.target.value as PromoGiftType, giftItemId: "" })); }}>
                 {(Object.keys(GIFT_TYPE_LABELS) as PromoGiftType[]).map((key) => <option key={key} value={key}>{GIFT_TYPE_LABELS[key]}</option>)}
               </Select>
             </Field>

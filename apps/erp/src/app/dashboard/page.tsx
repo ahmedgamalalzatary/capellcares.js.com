@@ -47,18 +47,22 @@ export default function DashboardPage() {
   const canReadSales = canReadErpModule(user, "sales");
   const canReadPromos = hasErpPermission(user, "promos.read");
   const [promoAttention, setPromoAttention] = useState<PromoAttention | null>(null);
+  // A failed load is shown as a failure with a retry, never as "nothing needs attention".
+  const [promoFailed, setPromoFailed] = useState(false);
+  const [promoAttempt, setPromoAttempt] = useState(0);
   useEffect(() => {
     if (!canReadPromos) return;
     let cancelled = false;
+    setPromoFailed(false);
     api.get<PromoAttention>("/api/erp/promo-codes/attention")
       // Only well-formed lists are shown, so an unexpected answer can never break the dashboard.
       .then((next) => { if (!cancelled) setPromoAttention({
         freeOrderReviews: Array.isArray(next?.freeOrderReviews) ? next.freeOrderReviews : [],
         endingSoon: Array.isArray(next?.endingSoon) ? next.endingSoon : []
       }); })
-      .catch(() => { if (!cancelled) setPromoAttention({ freeOrderReviews: [], endingSoon: [] }); });
+      .catch(() => { if (!cancelled) { setPromoAttention(null); setPromoFailed(true); } });
     return () => { cancelled = true; };
-  }, [canReadPromos]);
+  }, [canReadPromos, promoAttempt]);
   const clock = now ?? new Date(0);
   const period = rangeWindow(range, clock);
   const allTimePayments = usePaymentSummary(null, canReadOrders);
@@ -138,7 +142,7 @@ export default function DashboardPage() {
           </>
         ) : null}
 
-        {canReadPromos ? <PromoAttentionCard attention={promoAttention} loaded={promoAttention !== null} /> : null}
+        {canReadPromos ? <PromoAttentionCard attention={promoAttention} loaded={promoAttention !== null} failed={promoFailed} onRetry={() => setPromoAttempt((n) => n + 1)} /> : null}
       </div>
     </AdminShell>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Language, getDict } from "@capella/shared";
 import { AskCapellaOverlay } from "./ask-capella-overlay";
 
@@ -24,6 +24,15 @@ interface Props {
 export function AskCapellaButton({ lang }: Props) {
   const [open, setOpen] = useState(false);
   const dict = getDict(lang);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // Set when the customer closes the panel, so focus returns to the button that opened it (not on first load or a refresh).
+  const returnFocus = useRef(false);
+
+  useEffect(() => {
+    if (open || !returnFocus.current) return;
+    returnFocus.current = false;
+    buttonRef.current?.focus();
+  }, [open]);
 
   // Starts closed and reopens after mount: the server can't see sessionStorage, so reading it while rendering would trip hydration.
   useEffect(() => {
@@ -35,6 +44,7 @@ export function AskCapellaButton({ lang }: Props) {
   }, []);
 
   function changeOpen(next: boolean) {
+    if (!next) returnFocus.current = true;
     setOpen(next);
     saveOpen(next);
   }
@@ -43,6 +53,7 @@ export function AskCapellaButton({ lang }: Props) {
     <>
       {!open && (
         <button
+          ref={buttonRef}
           onClick={() => changeOpen(true)}
           aria-label={dict.ask.button}
           className="fixed bottom-4 inset-e-4 z-50 flex items-center gap-2.5 rounded-(--radius-pill) bg-white px-3 py-3 text-brown shadow-[0_4px_20px_color-mix(in_oklch,var(--accent)_45%,transparent)] transition-all duration-200 animate-[ask-fab-in_500ms_600ms_cubic-bezier(0.16,1,0.3,1)_both] hover:-translate-y-0.5 hover:bg-[#f1f0ed] hover:shadow-[0_8px_28px_color-mix(in_oklch,var(--accent)_50%,transparent)] sm:bottom-6 sm:inset-e-6 sm:px-5"

@@ -102,6 +102,20 @@ it("drops the code and explains when checkout refuses it, so the customer can re
   expect(loadPromoCode()).toBe("");
 });
 
+it("keeps a different code saved meanwhile (in another tab) when checkout refuses the one it sent", async () => {
+  state.submit.mockImplementation(async () => {
+    savePromoCode("other20");
+    throw Object.assign(new Error("Promo code rejected"), { code: "PROMO_REJECTED",
+      body: { code: "PROMO_REJECTED", promo: { status: "rejected", code: "SAVE10", reason: "usage_limit" } } });
+  });
+  const { result } = renderHook(() => useCheckout({ lang: "en", dict: getDict("en") }));
+  await waitFor(() => expect(result.current.promo.productsTotal).toBe(90));
+  await fill(result);
+  await waitFor(() => expect(result.current.shipping.quote?.quoteId).toBe("quote_promo"));
+  await act(async () => result.current.placeOrder());
+  expect(loadPromoCode()).toBe("other20");
+});
+
 it("blocks checkout with a clear message when the code could not be priced, instead of charging without it", async () => {
   state.price.mockRejectedValue(new Error("network"));
   const { result } = renderHook(() => useCheckout({ lang: "en", dict: getDict("en") }));
