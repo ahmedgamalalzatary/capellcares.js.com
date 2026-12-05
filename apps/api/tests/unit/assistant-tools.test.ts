@@ -106,3 +106,17 @@ test("a query over 200 characters is rejected instead of being searched", () => 
   assert.equal(result.ok, false);
   assert.match(!result.ok ? result.error : "", /Invalid arguments/);
 });
+
+test("search_catalog takes onSale as a boolean, also when a model quotes it", () => {
+  const search = assistantToolDefinitions.find((tool) => tool.function.name === "search_catalog")!;
+  const properties = (search.function.parameters as { properties: Record<string, { type?: string }> }).properties;
+  assert.equal(properties.onSale?.type, "boolean");
+
+  for (const raw of ["{\"query\":\"\",\"onSale\":true}", "{\"query\":\"\",\"onSale\":\"true\"}"]) {
+    const result = runAssistantTool(catalog, "search_catalog", raw);
+    assert.equal(result.ok, true, raw);
+    assert.deepEqual(result.ok && result.data, [], raw);
+  }
+  const notOnSale = runAssistantTool(catalog, "search_catalog", "{\"query\":\"dandruff\",\"onSale\":\"false\"}");
+  assert.equal(notOnSale.ok && (notOnSale.data as unknown[]).length, 1);
+});

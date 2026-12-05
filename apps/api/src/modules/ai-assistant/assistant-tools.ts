@@ -17,13 +17,14 @@ export const assistantToolDefinitions: AiToolDefinition[] = [
     type: "function",
     function: {
       name: "search_catalog",
-      description: "Search the products, offers and collections the shop sells right now, by words in their names, keywords, categories, descriptions and ingredients. Product data is mixed Arabic and English, so try words in both languages. Returns short rows with type, slug, name, category, price (EGP) and stock.",
+      description: "Search the products, offers and collections the shop sells right now, by words in their names, keywords, categories, descriptions and ingredients. Product data is mixed Arabic and English, so try words in both languages. Returns short rows with type, slug, name, category, price (EGP), originalPrice (the price before the discount, only when on sale) and stock.",
       parameters: {
         type: "object",
         properties: {
           query: { type: "string", description: "Words to look for, for example \"dandruff shampoo\" or \"قشرة\". May be empty when categoryId is given." },
           kind: { type: "string", enum: ["product", "offer", "collection", "any"], description: "Which type of item to return. Defaults to any." },
           categoryId: { type: "integer", description: "Only items in this category or below it (ids from list_categories)." },
+          onSale: { type: "boolean", description: "Only items on sale. Use it, even with an empty query, when the customer asks for deals or discounts." },
           limit: { type: "integer", minimum: 1, maximum: 20, description: "Most rows to return. Defaults to 8." }
         },
         required: ["query"],
@@ -54,6 +55,8 @@ const searchArgs = z.object({
   kind: z.enum(["product", "offer", "collection", "any"]).optional(),
   // Coerced: some models quote numbers ("categoryId": "26").
   categoryId: z.coerce.number().int().positive().optional(),
+  // Not z.coerce: Boolean("false") is true.
+  onSale: z.union([z.boolean(), z.enum(["true", "false"]).transform((value) => value === "true")]).optional(),
   limit: z.coerce.number().int().min(1).optional()
 });
 
@@ -66,7 +69,7 @@ const listCategoriesArgs = z.object({});
 
 export type AssistantToolResult = { ok: true; data: unknown } | { ok: false; error: string };
 
-function parseArguments<T>(schema: z.ZodType<T>, rawArguments: string): { ok: true; value: T } | { ok: false; error: string } {
+function parseArguments<S extends z.ZodTypeAny>(schema: S, rawArguments: string): { ok: true; value: z.output<S> } | { ok: false; error: string } {
   let json: unknown;
   try {
     json = rawArguments.trim() === "" ? {} : JSON.parse(rawArguments);

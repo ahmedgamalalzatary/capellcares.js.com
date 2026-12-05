@@ -41,3 +41,9 @@ test("the last-turn and cards instructions ask for a JSON object with the answer
 test("for painful or lasting symptoms the instructions send the customer to a dermatologist without suggesting products for it", () => {
   assert.match(buildSystemPrompt("en"), /do not suggest products for that symptom/i);
 });
+
+test("the instructions explain sale prices and how to find deals", () => {
+  const prompt = buildSystemPrompt("en");
+  assert.match(prompt, /originalPrice/);
+  assert.match(prompt, /onSale/);
+});

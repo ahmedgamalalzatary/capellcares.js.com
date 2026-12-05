@@ -37,7 +37,10 @@ test("the catalog holds buyable products with their texts, keywords, category an
   assert.deepEqual(productOne.ingredients, { ar: "", en: "Shea butter" });
   assert.deepEqual(productOne.howToUse, { ar: "", en: "Apply daily." });
   assert.deepEqual(productOne.warnings, { ar: "", en: "External use only." });
-  assert.deepEqual(productOne.variants, [{ id: ids.firstVariantId, size: "100ml", price: 17.5, stock: 10 }]);
+  // The price before the discount is kept, so the assistant can point out the sale.
+  assert.deepEqual(productOne.variants, [{ id: ids.firstVariantId, size: "100ml", price: 17.5, originalPrice: 35, stock: 10 }]);
+  const productTwo = catalog.products.find((product) => product.slug !== "test-product-baseline-1");
+  assert.equal(productTwo?.variants.some((variant) => "originalPrice" in variant), false);
 });
 
 test("inactive and soft-deleted products are left out", async () => {
@@ -66,7 +69,10 @@ test("offers and collections carry their live price, stock, category and items",
 
   const catalog = await loadAssistantCatalog();
 
-  assert.deepEqual(catalog.offers, [{
+  const [offer] = catalog.offers;
+  // A bundle always costs less than its items bought separately (the ERP enforces it); that total is its price before the deal.
+  assert.ok(offer?.originalPrice && offer.originalPrice > 70);
+  assert.deepEqual(catalog.offers.map(({ originalPrice: _originalPrice, ...rest }) => rest), [{
     slug: "test-offer-baseline",
     name: { ar: "عرض تجريبي", en: "Baseline Offer" },
     description: { ar: "", en: "" },

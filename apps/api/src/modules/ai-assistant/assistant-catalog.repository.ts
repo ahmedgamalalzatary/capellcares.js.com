@@ -46,6 +46,7 @@ function toBundle(bundle: {
   description: LocalizedText;
   categoryId: number | null;
   price: number;
+  originalTotal: number;
   stock: number;
   items: Array<{ variantId: number; qty: number }>;
 }): AssistantBundle {
@@ -55,6 +56,7 @@ function toBundle(bundle: {
     description: bundle.description,
     categoryId: bundle.categoryId,
     price: bundle.price,
+    ...(bundle.originalTotal > bundle.price ? { originalPrice: bundle.originalTotal } : {}),
     stock: bundle.stock,
     items: bundle.items.map((item) => ({ variantId: item.variantId, qty: item.qty }))
   };
@@ -97,12 +99,16 @@ export async function loadAssistantCatalog(): Promise<AssistantCatalog> {
         ingredients: texts?.ingredients ?? emptyText,
         howToUse: texts?.howToUse ?? emptyText,
         warnings: texts?.warnings ?? emptyText,
-        variants: product.variants.map((variant) => ({
-          id: variant.id,
-          size: variant.size,
-          price: getEffectiveVariantPrice({ price: variant.price, discount: variant.discount }),
-          stock: variant.stock
-        }))
+        variants: product.variants.map((variant) => {
+          const price = getEffectiveVariantPrice({ price: variant.price, discount: variant.discount });
+          return {
+            id: variant.id,
+            size: variant.size,
+            price,
+            ...(variant.price > price ? { originalPrice: variant.price } : {}),
+            stock: variant.stock
+          };
+        })
       };
     }),
     offers,

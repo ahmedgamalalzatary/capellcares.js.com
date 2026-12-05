@@ -246,3 +246,48 @@ test("getCatalogItem returns null for an unknown slug or the wrong type", () => 
 test("listCatalogCategories gives the tree as id, parent and both names", () => {
   assert.deepEqual(listCatalogCategories(catalog()), catalog().categories);
 });
+
+function withSale(): AssistantCatalog {
+  const sale = catalog();
+  const lotion = sale.products.find((row) => row.slug === "aloe-body-lotion")!;
+  lotion.variants = [
+    { id: 32, size: "400ml", price: 250, stock: 5 },
+    { id: 31, size: "200ml", price: 120, originalPrice: 150, stock: 3 }
+  ];
+  sale.offers[0]!.originalPrice = 500;
+  return sale;
+}
+
+test("a row on sale shows the price before the discount; a full-price row doesn't", () => {
+  const [lotion] = searchCatalog(withSale(), { query: "aloe" });
+  assert.equal(lotion?.price, 120);
+  assert.equal(lotion?.originalPrice, 150);
+
+  const [offer] = searchCatalog(withSale(), { query: "", kind: "offer" });
+  assert.equal(offer?.originalPrice, 500);
+
+  const [shampoo] = searchCatalog(withSale(), { query: "dandruff" });
+  assert.equal(shampoo && "originalPrice" in shampoo, false);
+});
+
+test("onSale keeps only discounted items, and works with no query for \"what's on sale\"", () => {
+  assert.deepEqual(
+    new Set(slugs(searchCatalog(withSale(), { query: "", onSale: true }))),
+    new Set(["aloe-body-lotion", "hair-care-offer"])
+  );
+  assert.deepEqual(slugs(searchCatalog(withSale(), { query: "hair", onSale: true })), ["hair-care-offer"]);
+  assert.deepEqual(searchCatalog(catalog(), { query: "", onSale: true }), []);
+});
+
+test("getCatalogItem shows the price before the discount for sizes and bundles on sale", () => {
+  const lotion = getCatalogItem(withSale(), { type: "product", slug: "aloe-body-lotion" });
+  assert.ok(lotion && lotion.type === "product");
+  assert.deepEqual(lotion.sizes, [
+    { size: "400ml", price: 250, inStock: true },
+    { size: "200ml", price: 120, originalPrice: 150, inStock: true }
+  ]);
+  assert.equal(lotion.originalPrice, 150);
+
+  const offer = getCatalogItem(withSale(), { type: "offer", slug: "hair-care-offer" });
+  assert.equal(offer?.originalPrice, 500);
+});

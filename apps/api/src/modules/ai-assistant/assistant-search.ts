@@ -17,6 +17,8 @@ export type CatalogSearchRow = {
   name: LocalizedText;
   category: LocalizedText | null;
   price: number;
+  /** The price before the discount; only present while the item is on sale. */
+  originalPrice?: number;
   inStock: boolean;
 };
 
@@ -24,6 +26,8 @@ export type CatalogSearchInput = {
   query: string;
   kind?: CatalogItemType | "any";
   categoryId?: number;
+  /** Only items on sale (a discounted size, or a bundle priced below its items). */
+  onSale?: boolean;
   limit?: number;
 };
 
@@ -80,26 +84,37 @@ function categoryLineageNames(catalog: AssistantCatalog, categoryId: number | nu
   return buildLineage(categoryId, catalog.categories).map((category) => category.name);
 }
 
-function lowestPrice(product: AssistantProduct): number {
-  return product.variants.length > 0 ? Math.min(...product.variants.map((variant) => variant.price)) : 0;
+/** The cheapest size: its price, and its price before the discount when it is on sale. */
+function lowestPrice(product: AssistantProduct): { price: number; originalPrice?: number } {
+  const cheapest = product.variants.reduce<AssistantProduct["variants"][number] | null>(
+    (best, variant) => (best == null || variant.price < best.price ? variant : best),
+    null
+  );
+  if (!cheapest) return { price: 0 };
+  return { price: cheapest.price, ...withOriginal(cheapest.price, cheapest.originalPrice) };
+}
+
+function withOriginal(price: number, originalPrice: number | undefined): { originalPrice?: number } {
+  return originalPrice != null && originalPrice > price ? { originalPrice } : {};
 }
 
 function productInStock(product: AssistantProduct): boolean {
   return product.variants.some((variant) => variant.stock > 0);
 }
 
-type Candidate = { row: CatalogSearchRow; fields: WeightedField[]; categoryId: number | null; order: number };
+type Candidate = { row: CatalogSearchRow; fields: WeightedField[]; categoryId: number | null; order: number; onSale: boolean };
 
 function productCandidates(catalog: AssistantCatalog): Candidate[] {
   return catalog.products.map((product, order) => ({
     order,
     categoryId: product.categoryId,
+    onSale: product.variants.some((variant) => withOriginal(variant.price, variant.originalPrice).originalPrice != null),
     row: {
       type: "product",
       slug: product.slug,
       name: product.name,
       category: categoryOf(catalog, product.categoryId),
-      price: lowestPrice(product),
+      ...lowestPrice(product),
       inStock: productInStock(product)
     },
     fields: [
@@ -115,12 +130,14 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
   return bundles.map((bundle, index) => ({
     order: offset + index,
     categoryId: bundle.categoryId,
+    onSale: withOriginal(bundle.price, bundle.originalPrice).originalPrice != null,
     row: {
       type,
       slug: bundle.slug,
       name: bundle.name,
       category: categoryOf(catalog, bundle.categoryId),
       price: bundle.price,
+      ...withOriginal(bundle.price, bundle.originalPrice),
       inStock: bundle.stock > 0
     },
     fields: [
@@ -138,8 +155,8 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
 export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInput): CatalogSearchRow[] {
   const terms = queryTerms(input.query);
   const kind = input.kind ?? "any";
-  // An empty query lists a category or one kind ("what offers do you have"), but never the whole catalog at once.
-  if (terms.length === 0 && input.categoryId == null && kind === "any") return [];
+  // An empty query lists a category, one kind ("what offers do you have") or what is on sale, but never the whole catalog at once.
+  if (terms.length === 0 && input.categoryId == null && kind === "any" && !input.onSale) return [];
 
   const limit = Math.min(Math.max(1, input.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
   const branch = input.categoryId == null ? null : new Set(collectBranchIds(input.categoryId, catalog.categories));
@@ -150,7 +167,9 @@ export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInp
     ...(kind === "any" || kind === "collection"
       ? bundleCandidates(catalog, "collection", catalog.collections, catalog.products.length + catalog.offers.length)
       : [])
-  ].filter((candidate) => branch == null || (candidate.categoryId != null && branch.has(candidate.categoryId)));
+  ]
+    .filter((candidate) => branch == null || (candidate.categoryId != null && branch.has(candidate.categoryId)))
+    .filter((candidate) => !input.onSale || candidate.onSale);
 
   const scored = candidates.map((candidate) => ({ candidate, ...scoreFields(terms, candidate.fields) }));
   const matched = terms.length === 0 ? scored : scored.filter((entry) => entry.covered > 0);
@@ -177,7 +196,7 @@ export type CatalogProductDetails = CatalogSearchRow & {
   ingredients: LocalizedText;
   howToUse: LocalizedText;
   precautions: LocalizedText;
-  sizes: Array<{ size: string; price: number; inStock: boolean }>;
+  sizes: Array<{ size: string; price: number; originalPrice?: number; inStock: boolean }>;
 };
 
 export type CatalogBundleDetails = CatalogSearchRow & {
@@ -210,13 +229,18 @@ export function getCatalogItem(
       slug: product.slug,
       name: product.name,
       category: categoryOf(catalog, product.categoryId),
-      price: lowestPrice(product),
+      ...lowestPrice(product),
       inStock: productInStock(product),
       description: trimLocalized(product.description),
       ingredients: trimLocalized(product.ingredients),
       howToUse: trimLocalized(product.howToUse),
       precautions: trimLocalized(product.warnings),
-      sizes: product.variants.map((variant) => ({ size: variant.size, price: variant.price, inStock: variant.stock > 0 }))
+      sizes: product.variants.map((variant) => ({
+        size: variant.size,
+        price: variant.price,
+        ...withOriginal(variant.price, variant.originalPrice),
+        inStock: variant.stock > 0
+      }))
     };
   }
 
@@ -229,6 +253,7 @@ export function getCatalogItem(
     name: bundle.name,
     category: categoryOf(catalog, bundle.categoryId),
     price: bundle.price,
+    ...withOriginal(bundle.price, bundle.originalPrice),
     inStock: bundle.stock > 0,
     description: trimLocalized(bundle.description),
     items: bundleItems(catalog, bundle)

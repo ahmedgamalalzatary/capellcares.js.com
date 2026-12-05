@@ -13,6 +13,8 @@ export type AssistantVariant = {
   size: string;
   /** The selling price after any live discount. */
   price: number;
+  /** The price before a live discount; only present while the size is on sale. */
+  originalPrice?: number;
   stock: number;
 };
 
@@ -36,6 +38,8 @@ export type AssistantBundle = {
   categoryId: number | null;
   /** The selling price after any live discount. */
   price: number;
+  /** What its items cost bought separately, when that is more than its price. */
+  originalPrice?: number;
   /** How many whole bundles the stock of its items allows. */
   stock: number;
   items: Array<{ variantId: number; qty: number }>;
