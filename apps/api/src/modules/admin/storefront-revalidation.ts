@@ -1,4 +1,5 @@
 import { resolveSecret } from "../../config/secrets.js";
+import { clearAssistantCatalogCache } from "../ai-assistant/assistant-catalog.repository.js";
 
 const DEFAULT_STOREFRONT_BASE_URL = "http://localhost:3000";
 const DEFAULT_REVALIDATE_SECRET = "dev-revalidate-secret";
@@ -38,6 +39,9 @@ export async function triggerStorefrontRevalidation(
   payload: StorefrontRevalidatePayload,
   options: TriggerStorefrontRevalidationOptions = {}
 ) {
+  // Every catalog change in the ERP passes through here, so the AI chat's cached catalog is dropped too (also in tests, where the storefront call is skipped).
+  clearAssistantCatalogCache();
+
   if (shouldSkipStorefrontRevalidation()) {
     return;
   }

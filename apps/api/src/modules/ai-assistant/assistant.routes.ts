@@ -5,7 +5,7 @@ import type { LocalizedRequest } from "../../middlewares/locale.middleware.js";
 import { rateLimit } from "../../middlewares/rate-limit.middleware.js";
 import { AiProviderError, createChatCompletion, readAiProviderConfig, type AiProviderConfig } from "./ai-provider.js";
 import { buildAssistantCards } from "./assistant-cards.js";
-import { loadAssistantCatalog } from "./assistant-catalog.repository.js";
+import { getAssistantCatalog } from "./assistant-catalog.repository.js";
 import { AssistantChatError, runAssistantChat } from "./assistant-chat.service.js";
 
 /** Only the latest turns go to the provider: enough context for a follow-up, without a long thread growing every request. */
@@ -50,8 +50,15 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
           lang,
           history: parsed.data.messages.slice(-MAX_TURNS_SENT),
           complete: (messages, tools, callOptions) =>
-            createChatCompletion({ config, messages, tools, json: callOptions?.json, fetchImpl: options.fetchImpl }),
-          loadCatalog: loadAssistantCatalog
+            createChatCompletion({
+              config,
+              messages,
+              tools,
+              json: callOptions?.json,
+              timeoutMs: callOptions?.timeoutMs,
+              fetchImpl: options.fetchImpl
+            }),
+          loadCatalog: getAssistantCatalog
         });
         const cards = await buildAssistantCards(lang, answer.picks);
         return res.json({ reply: answer.reply, ...cards });

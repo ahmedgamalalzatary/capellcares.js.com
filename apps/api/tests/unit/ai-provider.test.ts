@@ -214,6 +214,17 @@ test("a network failure is a provider error", async () => {
   );
 });
 
+test("a call's own time limit wins when it is shorter than the configured one", async () => {
+  const fetchImpl: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+  });
+
+  await assert.rejects(
+    createChatCompletion({ config: { ...config, timeoutMs: 30_000 }, timeoutMs: 20, fetchImpl, messages: [{ role: "user", content: "hi" }] }),
+    (error: unknown) => error instanceof AiProviderError && /timed out/i.test(error.message)
+  );
+});
+
 test("a provider that does not answer in time is aborted with a timeout error", async () => {
   const fetchImpl: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
     init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));

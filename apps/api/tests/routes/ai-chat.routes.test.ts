@@ -3,6 +3,7 @@ import test, { beforeEach } from "node:test";
 import express from "express";
 
 import { localeMiddleware } from "../../src/middlewares/locale.middleware.js";
+import { clearAssistantCatalogCache } from "../../src/modules/ai-assistant/assistant-catalog.repository.js";
 import { createAssistantRouter } from "../../src/modules/ai-assistant/assistant.routes.js";
 import type { AiProviderConfig } from "../../src/modules/ai-assistant/ai-provider.js";
 import { resetApiTestDatabase } from "../helpers/database.js";
@@ -10,6 +11,7 @@ import { withTestServer } from "../helpers/request.js";
 
 beforeEach(async () => {
   await resetApiTestDatabase();
+  clearAssistantCatalogCache();
 });
 
 const config: AiProviderConfig = { baseUrl: "https://ai.example.test/v1", apiKey: "sk-route-test", model: "route-model", timeoutMs: 5_000 };

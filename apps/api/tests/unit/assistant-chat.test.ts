@@ -271,6 +271,49 @@ test("when the time budget runs low, the model gets the final JSON turn so the c
   assert.equal(requests[3]!.json, true);
 });
 
+test("the default budget is 40s: with 15s left the model must answer", async () => {
+  let clock = 0;
+  const searches = Array.from({ length: 10 }, (_, index) => toolReply(call("search_catalog", { query: `q${index}` })));
+  const { complete, requests } = scriptedModel([...searches]);
+  const timedComplete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => {
+    if (options?.json) {
+      requests.push({ messages: structuredClone(messages), tools: [], json: true });
+      return textReply("{\"reply\":\"Answered at 30s.\"}");
+    }
+    const reply = await complete(messages, tools, options);
+    clock += 10_000;
+    return reply;
+  };
+  const { loadCatalog } = countingLoader();
+
+  // Searches at 0s, 10s and 20s; at 30s only 10s of the 40s budget is left, so that turn must answer.
+  const result = await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, now: () => clock });
+
+  assert.equal(result.reply, "Answered at 30s.");
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3]!.json, true);
+});
+
+test("each model call may only use the time left in the budget", async () => {
+  let clock = 0;
+  const limits: Array<number | undefined> = [];
+  const { complete } = scriptedModel([
+    toolReply(call("search_catalog", { query: "dandruff" })),
+    toolReply(call("answer", { reply: "Done." }))
+  ]);
+  const timedComplete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean; timeoutMs?: number }) => {
+    limits.push(options?.timeoutMs);
+    const reply = await complete(messages, tools, options);
+    clock += 12_000;
+    return reply;
+  };
+  const { loadCatalog } = countingLoader();
+
+  await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, now: () => clock });
+
+  assert.deepEqual(limits, [40_000, 28_000]);
+});
+
 test("a JSON answer wrapped in a Markdown code fence is still read", async () => {
   const { complete } = scriptedModel([textReply("```json\n{\"reply\":\"Fenced.\",\"offers\":[\"hair-care-offer\"]}\n```")]);
   const { loadCatalog } = countingLoader();

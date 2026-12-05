@@ -27,7 +27,7 @@ export class AssistantChatError extends Error {
 
 /** No round limit by default: the model decides how many search turns it needs. The time budget is the stop. */
 const DEFAULT_MAX_ROUNDS = Number.POSITIVE_INFINITY;
-const DEFAULT_DEADLINE_MS = 60_000;
+const DEFAULT_DEADLINE_MS = 40_000;
 /** With this little of the budget left, the next turn must answer, so a model still searching doesn't run out the clock. */
 const FINAL_TURN_RESERVE_MS = 15_000;
 
@@ -111,7 +111,7 @@ function readTextReply(content: string | null, finalRound: boolean): AssistantCh
 export async function runAssistantChat(input: {
   lang: Language;
   history: AssistantTurn[];
-  complete: (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => Promise<AiCompletion>;
+  complete: (messages: AiChatMessage[], tools: AiToolDefinition[], options: { json?: boolean; timeoutMs: number }) => Promise<AiCompletion>;
   loadCatalog: () => Promise<AssistantCatalog>;
   maxRounds?: number;
   deadlineMs?: number;
@@ -120,6 +120,8 @@ export async function runAssistantChat(input: {
   const now = input.now ?? Date.now;
   const deadline = now() + (input.deadlineMs ?? DEFAULT_DEADLINE_MS);
   const maxRounds = input.maxRounds ?? DEFAULT_MAX_ROUNDS;
+  // Every model call is cut off when the question's budget ends, so the whole question never runs past it.
+  const timeLeft = () => Math.max(1, deadline - now());
 
   let catalog: Promise<AssistantCatalog> | null = null;
   const getCatalog = () => (catalog ??= input.loadCatalog());
@@ -139,8 +141,8 @@ export async function runAssistantChat(input: {
     const finalRound = round === maxRounds || deadline - now() <= FINAL_TURN_RESERVE_MS;
     if (finalRound) messages.push({ role: "system", content: ANSWER_NOW_INSTRUCTION });
     const completion = finalRound
-      ? await input.complete(messages, [], { json: true })
-      : await input.complete(messages, [...assistantToolDefinitions, answerToolDefinition]);
+      ? await input.complete(messages, [], { json: true, timeoutMs: timeLeft() })
+      : await input.complete(messages, [...assistantToolDefinitions, answerToolDefinition], { timeoutMs: timeLeft() });
 
     if (completion.toolCalls.length === 0) {
       const result = readTextReply(completion.content, finalRound);
@@ -149,7 +151,7 @@ export async function runAssistantChat(input: {
       // A plain-text reply after searching usually names items but gives no slugs, so it would show no cards: ask once for the same answer as JSON.
       if (finalRound || !searched || hasPicks || now() > deadline) return result;
       messages.push({ role: "assistant", content: result.reply }, { role: "system", content: CARDS_AS_JSON_INSTRUCTION });
-      const withCards = await input.complete(messages, [], { json: true });
+      const withCards = await input.complete(messages, [], { json: true, timeoutMs: timeLeft() });
       const answer = withCards.content ? parseAnswer(withCards.content) : null;
       return answer?.ok ? answer.result : result;
     }

@@ -4,11 +4,13 @@ import test, { beforeEach } from "node:test";
 import { eq } from "drizzle-orm";
 import { bundleDiscounts, categories, collections, offers, productVariants, products, variantDiscounts } from "@capella/database/drizzle/schema";
 import { db } from "@capella/database/src/db";
-import { loadAssistantCatalog } from "../../../src/modules/ai-assistant/assistant-catalog.repository.js";
+import { clearAssistantCatalogCache, getAssistantCatalog, loadAssistantCatalog } from "../../../src/modules/ai-assistant/assistant-catalog.repository.js";
+import { triggerStorefrontRevalidation } from "../../../src/modules/admin/storefront-revalidation.js";
 import { getBaselineIds, resetApiTestDatabase } from "../../helpers/database.js";
 
 beforeEach(async () => {
   await resetApiTestDatabase();
+  clearAssistantCatalogCache();
 });
 
 const live = { startsAt: new Date("2000-01-01"), endsAt: new Date("2999-01-01"), status: "active" as const };
@@ -111,4 +113,17 @@ test("categories with something to buy are listed with their parent; empty and d
   assert.equal(listedIds.includes(deletedCategory!.id), false);
   const leaf = catalog.categories.find((category) => category.id === ids.leafCategoryId);
   assert.deepEqual(leaf, { id: ids.leafCategoryId, parentId: ids.rootCategoryId, name: { ar: "لوشن الجسم", en: "Body Lotion" } });
+});
+
+test("the chat reuses one loaded catalog until the ERP changes the catalog", async () => {
+  const ids = await getBaselineIds();
+  const before = await getAssistantCatalog();
+  await db.update(products).set({ enName: "Renamed Product" }).where(eq(products.id, ids.productOneId));
+
+  const cached = await getAssistantCatalog();
+  assert.equal(cached, before);
+
+  await triggerStorefrontRevalidation({ entity: "product", slug: "test-product-baseline-1" });
+  const fresh = await getAssistantCatalog();
+  assert.equal(fresh.products.find((product) => product.slug === "test-product-baseline-1")?.name.en, "Renamed Product");
 });

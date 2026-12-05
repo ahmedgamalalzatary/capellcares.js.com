@@ -159,6 +159,8 @@ export async function createChatCompletion(input: {
   tools?: AiToolDefinition[];
   /** Ask for a JSON object reply (`response_format: json_object`). */
   json?: boolean;
+  /** This call's own limit, such as the time left for the whole question; the configured limit still applies when it is shorter. */
+  timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }): Promise<AiCompletion> {
   const { config } = input;
@@ -166,7 +168,8 @@ export async function createChatCompletion(input: {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (config.apiKey) headers.authorization = `Bearer ${config.apiKey}`;
 
-  const signal = AbortSignal.timeout(config.timeoutMs);
+  const timeoutMs = Math.max(1, Math.min(config.timeoutMs, input.timeoutMs ?? config.timeoutMs));
+  const signal = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
     response = await (input.fetchImpl ?? fetch)(`${config.baseUrl}/chat/completions`, {

@@ -7,7 +7,11 @@ import { listCategoriesRepo, listVisibleProductCategoryIdsRepo } from "../catalo
 import { listStorefrontCollections } from "../catalog/collections/collections.service.js";
 import { listStorefrontOffers } from "../catalog/offers/offers.service.js";
 import { findVisibleProducts } from "../catalog/products/product.repository.js";
+import { createCatalogCache } from "./assistant-catalog.cache.js";
 import type { AssistantBundle, AssistantCatalog, LocalizedText } from "./assistant-catalog.types.js";
+
+/** Stock sold through orders doesn't clear the cache, so this is how stale a search row's "in stock" can be. Cards are always built fresh. */
+const CATALOG_CACHE_TTL_MS = 60_000;
 
 /** The storefront listing leaves product texts out, so they are read separately for the assistant to search and describe. */
 async function loadProductTextsRepo(productIds: number[]) {
@@ -105,3 +109,11 @@ export async function loadAssistantCatalog(): Promise<AssistantCatalog> {
     collections
   };
 }
+
+const catalogCache = createCatalogCache({ load: loadAssistantCatalog, ttlMs: CATALOG_CACHE_TTL_MS });
+
+/** The catalog for the chat: loaded at most once a minute, and again right after the ERP changes it. */
+export const getAssistantCatalog = () => catalogCache.get();
+
+/** Called whenever the ERP changes products, offers, collections or discounts. */
+export const clearAssistantCatalogCache = () => catalogCache.clear();
