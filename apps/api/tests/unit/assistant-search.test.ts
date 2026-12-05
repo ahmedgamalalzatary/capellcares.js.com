@@ -116,6 +116,41 @@ test("Arabic spelling variants still match: hamza, ta marbuta", () => {
   assert.deepEqual(slugs(searchCatalog(catalog(), { query: "قشره" })), ["shampoo-anti-dandruff"]);
 });
 
+test("Arabic words with the article or a joined preposition still match: الشامبو، للشعر", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "الشامبو", kind: "product" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "سيروم للشعر", kind: "product" })), ["hair-growth-serum"]);
+});
+
+test("Arabic word endings still match: بشرتي finds skin items, شعري finds hair items", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "بشرتي جافه", kind: "product" })), ["aloe-body-lotion"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "شعري", kind: "offer" })), ["hair-care-offer"]);
+});
+
+test("English plurals match the singular: shampoos, lotions", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "shampoos", kind: "product" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "lotions" })), ["aloe-body-lotion"]);
+});
+
+test("words written together still match words written apart: antidandruff, hairgrowth", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "antidandruff" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "hairgrowth" })), ["hair-growth-serum"]);
+});
+
+test("words with the same meaning meet across both languages: hair loss, flakes, pimples", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "hair loss", kind: "product" })), ["hair-growth-serum"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "flakes" })), ["shampoo-anti-dandruff"]);
+
+  const withAcne = catalog();
+  withAcne.products.push(product({ slug: "acne-gel", name: { ar: "جل حب الشباب", en: "Clear Gel" }, categoryId: 3 }));
+  assert.deepEqual(slugs(searchCatalog(withAcne, { query: "pimples" })), ["acne-gel"]);
+  assert.deepEqual(slugs(searchCatalog(withAcne, { query: "acne" })), ["acne-gel"]);
+});
+
+test("filler words in a question don't pull in unrelated items", () => {
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "I want something for dandruff" })), ["shampoo-anti-dandruff"]);
+  assert.deepEqual(slugs(searchCatalog(catalog(), { query: "عايزة حاجة للقشرة" })), ["shampoo-anti-dandruff"]);
+});
+
 test("descriptions and ingredients are searched, not only names", () => {
   assert.deepEqual(slugs(searchCatalog(catalog(), { query: "itchy scalp" })), ["shampoo-anti-dandruff"]);
   assert.deepEqual(slugs(searchCatalog(catalog(), { query: "tea tree" })), ["shampoo-anti-dandruff"]);

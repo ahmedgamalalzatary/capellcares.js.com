@@ -6,6 +6,8 @@ import type {
   AssistantProduct,
   LocalizedText
 } from "./assistant-catalog.types.js";
+import { queryTerms } from "./assistant-search-terms.js";
+import { normalizeSearchText } from "./assistant-search-text.js";
 
 export type CatalogItemType = "product" | "offer" | "collection";
 
@@ -35,34 +37,32 @@ const NAME_WEIGHT = 3;
 const CATEGORY_WEIGHT = 2;
 const TEXT_WEIGHT = 1;
 
-/** Folds the spellings shoppers mix up so they still meet: case, Arabic diacritics and tatweel, hamza forms of alef, ta marbuta and alef maqsura. */
-export function normalizeSearchText(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[ً-ْٰـ]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { normalizeSearchText };
 
-function tokenize(query: string): string[] {
-  return [...new Set(normalizeSearchText(query).split(/[\s,.;:!?()/\\"'،؛؟]+/).filter((token) => token.length >= 2))];
-}
+/** `compact` is the text with spaces and hyphens removed, so "hairfall" meets "hair fall" and "antidandruff" meets "anti-dandruff". */
+type WeightedField = { text: string; compact: string; weight: number };
 
-type WeightedField = { text: string; weight: number };
+const compact = (text: string) => text.replace(/[\s-]+/g, "");
+
+function field(text: string, weight: number): WeightedField {
+  const normalized = normalizeSearchText(text);
+  return { text: normalized, compact: compact(normalized), weight };
+}
 
 function localizedFields(texts: LocalizedText[], weight: number): WeightedField[] {
-  return texts.flatMap((text) => [text.ar, text.en]).filter(Boolean).map((text) => ({ text: normalizeSearchText(text), weight }));
+  return texts.flatMap((text) => [text.ar, text.en]).filter(Boolean).map((text) => field(text, weight));
 }
 
-/** How many query words the item covers, and how strongly. */
-function scoreFields(tokens: string[], fields: WeightedField[]) {
+function fieldMatches(field: WeightedField, alternatives: string[]): boolean {
+  return alternatives.some((alternative) => field.text.includes(alternative) || field.compact.includes(compact(alternative)));
+}
+
+/** How many query terms the item covers, and how strongly. */
+function scoreFields(terms: string[][], fields: WeightedField[]) {
   let covered = 0;
   let score = 0;
-  for (const token of tokens) {
-    const best = fields.reduce((max, field) => (field.text.includes(token) && field.weight > max ? field.weight : max), 0);
+  for (const alternatives of terms) {
+    const best = fields.reduce((max, field) => (field.weight > max && fieldMatches(field, alternatives) ? field.weight : max), 0);
     if (best > 0) {
       covered += 1;
       score += best;
@@ -104,7 +104,7 @@ function productCandidates(catalog: AssistantCatalog): Candidate[] {
     },
     fields: [
       ...localizedFields([product.name], NAME_WEIGHT),
-      ...product.keywords.map((keyword) => ({ text: normalizeSearchText(keyword), weight: NAME_WEIGHT })),
+      ...product.keywords.map((keyword) => field(keyword, NAME_WEIGHT)),
       ...localizedFields(categoryLineageNames(catalog, product.categoryId), CATEGORY_WEIGHT),
       ...localizedFields([product.description, product.ingredients], TEXT_WEIGHT)
     ]
@@ -136,10 +136,10 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
  * Only items covering the most query words are kept, ranked by how strongly they match, then by storefront order — so "hair care" returns hair items, not every item that merely says "care".
  */
 export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInput): CatalogSearchRow[] {
-  const tokens = tokenize(input.query);
+  const terms = queryTerms(input.query);
   const kind = input.kind ?? "any";
   // An empty query lists a category or one kind ("what offers do you have"), but never the whole catalog at once.
-  if (tokens.length === 0 && input.categoryId == null && kind === "any") return [];
+  if (terms.length === 0 && input.categoryId == null && kind === "any") return [];
 
   const limit = Math.min(Math.max(1, input.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
   const branch = input.categoryId == null ? null : new Set(collectBranchIds(input.categoryId, catalog.categories));
@@ -152,8 +152,8 @@ export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInp
       : [])
   ].filter((candidate) => branch == null || (candidate.categoryId != null && branch.has(candidate.categoryId)));
 
-  const scored = candidates.map((candidate) => ({ candidate, ...scoreFields(tokens, candidate.fields) }));
-  const matched = tokens.length === 0 ? scored : scored.filter((entry) => entry.covered > 0);
+  const scored = candidates.map((candidate) => ({ candidate, ...scoreFields(terms, candidate.fields) }));
+  const matched = terms.length === 0 ? scored : scored.filter((entry) => entry.covered > 0);
   const bestCoverage = Math.max(0, ...matched.map((entry) => entry.covered));
 
   return matched
