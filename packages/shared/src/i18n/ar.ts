@@ -473,7 +473,11 @@ export const ar = {
     branches: "الفروع",
     contact: "تواصلي معنا",
     connectWhatsapp: "خدمة العملاء",
+    /** Customer service on WhatsApp; the footer and the AI assistant both link here. */
+    connectWhatsappHref: "https://wa.me/201034668590",
     helpcenter: "مركز المساعدة",
+    /** The help center page, after the language (/ar/contact). */
+    helpcenterHref: "/contact",
     storeLocator: "موقع المتجر",
     rights: "كل الحقوق محفوظة.",
     currency: "العملة: ج.م.",

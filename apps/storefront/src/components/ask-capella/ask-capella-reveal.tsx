@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 const MS_PER_WORD = 30;
 
@@ -13,8 +13,15 @@ function prefersReducedMotion() {
 /**
  * The assistant's reply, written out word by word when it has just arrived (`animate`), and shown whole otherwise.
  * The answer arrives complete; the reveal is only how it is shown. Screen readers get the whole text at once.
+ * `children`, when given, is what shows once the reveal is done (the same text with its links); `dir` is the text's own direction.
  */
-export function RevealText({ text, animate, className }: { text: string; animate: boolean; className?: string }) {
+export function RevealText({ text, animate, className, dir, children }: {
+  text: string;
+  animate: boolean;
+  className?: string;
+  dir?: "rtl" | "ltr";
+  children?: ReactNode;
+}) {
   // Split on spaces but keep them, so line breaks and spacing come out exactly as written.
   const words = text.split(/(\s+)/);
   const [shown, setShown] = useState(() => (animate && !prefersReducedMotion() ? 1 : words.length));
@@ -27,8 +34,8 @@ export function RevealText({ text, animate, className }: { text: string; animate
 
   const done = shown >= words.length;
   return (
-    <p className={className}>
-      <span data-testid="reveal-text" aria-hidden={done ? undefined : true}>{done ? text : words.slice(0, shown).join("")}</span>
+    <p className={className} dir={dir}>
+      <span data-testid="reveal-text" aria-hidden={done ? undefined : true}>{done ? children ?? text : words.slice(0, shown).join("")}</span>
       {!done && <span className="sr-only">{text}</span>}
     </p>
   );

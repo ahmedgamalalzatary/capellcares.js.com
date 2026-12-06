@@ -7,6 +7,7 @@ import { MIN_DOCK_WIDTH, maxDockWidth, useAskDockWidth } from "../../hooks/use-a
 import { useCapellaAi } from "../../hooks/use-capella-ai";
 import { useFocusTrap } from "../../hooks/use-focus-trap";
 import { useMediaQuery } from "../../hooks/use-media-query";
+import { usePageScrollLock } from "../../hooks/use-page-scroll-lock";
 import type { AskCapellaOverlayProps, AskCapellaTab } from "../../types/ask-capella.types";
 import { AskCapellaAiPanel } from "./ask-capella-ai-panel";
 import { AskCapellaSearchPanel } from "./ask-capella-search-panel";
@@ -56,14 +57,7 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
   }, [onClose]);
 
   // On phones the panel covers the whole screen, so the page behind it must not scroll under the finger.
-  useEffect(() => {
-    if (!window.matchMedia?.("(max-width: 639px)").matches) return;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = overflow;
-    };
-  }, []);
+  usePageScrollLock(fullScreen);
 
   // On wide screens the panel docks beside the page instead of floating over it: the page narrows to make room (see `data-ask-docked` in globals.css), and gets it back on close.
   useEffect(() => {
@@ -93,7 +87,7 @@ export function AskCapellaOverlay({ lang, onClose }: AskCapellaOverlayProps) {
       <div
         ref={panelRef}
         {...(fullScreen ? { role: "dialog", "aria-modal": true, "aria-label": dict.ask.assistant } : {})}
-        className="pointer-events-auto relative flex h-dvh w-full flex-col overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2) xl:h-dvh xl:max-h-none xl:w-(--ask-dock-width,25rem) xl:animate-[ask-dock-in_260ms_cubic-bezier(0.16,1,0.3,1)_both] xl:rounded-none xl:border-y-0 xl:border-e-0 xl:shadow-none"
+        className="pointer-events-auto relative flex h-full w-full flex-col overscroll-contain overflow-hidden bg-surface pb-[env(safe-area-inset-bottom)] animate-[ask-slide-up_260ms_cubic-bezier(0.16,1,0.3,1)_both] sm:h-144 sm:max-h-[calc(100dvh-3rem)] sm:w-96 sm:rounded-lg sm:border sm:border-(--hairline) sm:pb-0 sm:shadow-(--shadow-2) xl:h-dvh xl:max-h-none xl:w-(--ask-dock-width,25rem) xl:animate-[ask-dock-in_260ms_cubic-bezier(0.16,1,0.3,1)_both] xl:rounded-none xl:border-y-0 xl:border-e-0 xl:shadow-none"
       >
         {/* Drag handle on the docked panel's inner edge (wide screens only): drag, or use the arrow keys, to make the chat wider or narrower. */}
         <div

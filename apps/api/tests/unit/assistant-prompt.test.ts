@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getDict } from "@capella/shared";
 
 import { ANSWER_NOW_INSTRUCTION, CARDS_AS_JSON_INSTRUCTION, answerToolDefinition, buildSystemPrompt } from "../../src/modules/ai-assistant/assistant-prompt.js";
 import { assistantToolDefinitions, cartToolDefinition } from "../../src/modules/ai-assistant/assistant-tools.js";
@@ -78,4 +79,27 @@ test("a signed-in customer's instructions describe get_cart; a guest's never men
   assert.match(signedIn, /bag/i);
   assert.equal(buildSystemPrompt("en").includes("get_cart"), false);
   assert.equal(buildSystemPrompt("en", { signedIn: false }).includes("get_cart"), false);
+});
+
+test("the instructions never let the model guess how to use an item", () => {
+  const prompt = buildSystemPrompt("en");
+  assert.match(prompt, /never guess how to use/i);
+  assert.match(prompt, /howToUse is empty/i);
+});
+
+test("precautions are always called precautions (احتياطات), never warnings, and none listed means safe to use", () => {
+  const prompt = buildSystemPrompt("en");
+  assert.match(prompt, /احتياطات/);
+  assert.match(prompt, /never call them "warnings"/i);
+  assert.match(prompt, /never say "تحذيرات"/);
+  assert.match(prompt, /precautions is empty.*safe to use/i);
+});
+
+test("for customer service the instructions give both footer links, WhatsApp and the help center page in the page's language", () => {
+  const ar = buildSystemPrompt("ar");
+  const footer = getDict("ar").footer;
+  assert.ok(ar.includes(footer.connectWhatsappHref));
+  assert.ok(ar.includes(`/ar${footer.helpcenterHref}`));
+  assert.ok(buildSystemPrompt("en").includes(`/en${getDict("en").footer.helpcenterHref}`));
+  assert.match(ar, /customer service/i);
 });

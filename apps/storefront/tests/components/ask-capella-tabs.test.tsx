@@ -184,18 +184,67 @@ describe("Ask AI panel", () => {
     expect(openAiTab()).toHaveAttribute("maxLength", "1000");
   });
 
-  it("disables the field while the AI answers", async () => {
+  it("while the AI answers, the field stays writable but the next question can't be sent until the answer lands", async () => {
     let release!: (value: Awaited<ReturnType<typeof askCapellaAi>>) => void;
-    vi.mocked(askCapellaAi).mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));
+    vi.mocked(askCapellaAi)
+      .mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }))
+      .mockResolvedValueOnce({ reply: "Second answer.", products: [], offers: [], collections: [], followUps: [] });
     renderOverlay();
     const input = openAiTab();
 
     ask(input, "Dandruff");
-
     await screen.findByText("Dandruff");
-    expect(input).toBeDisabled();
+    expect(input).not.toBeDisabled();
+
+    ask(input, "And for dry hair?");
+    expect(input).toHaveValue("And for dry hair?");
+    expect(askCapellaAi).toHaveBeenCalledTimes(1);
+    const sendButton = input.closest("form")!.querySelector("button")!;
+    expect(sendButton).toBeDisabled();
+
     release({ reply: "Done.", products: [], offers: [], collections: [], followUps: [] });
-    await waitFor(() => expect(input).not.toBeDisabled());
+    await screen.findByText("Done.");
+    // What was typed meanwhile is kept, ready to send.
+    expect(input).toHaveValue("And for dry hair?");
+    await waitFor(() => expect(sendButton).not.toBeDisabled());
+    fireEvent.submit(input.closest("form")!);
+    expect(await screen.findByText("Second answer.")).toBeInTheDocument();
+    expect(askCapellaAi).toHaveBeenCalledTimes(2);
+  });
+
+  it("each message reads in its own language's direction: Arabic right-to-left, English left-to-right", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "جربي شامبو ضد القشرة.", products: [], offers: [], collections: [], followUps: [] });
+    renderOverlay("en");
+
+    ask(openAiTab(), "عندي قشرة");
+
+    expect((await screen.findByText("جربي شامبو ضد القشرة.")).closest("p")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByText("عندي قشرة")).toHaveAttribute("dir", "rtl");
+  });
+
+  it("an English reply on the Arabic page reads left-to-right", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try the shampoo.", products: [], offers: [], collections: [], followUps: [] });
+    renderOverlay("ar");
+
+    ask(screen.getByPlaceholderText("اسألي عن شعرك أو بشرتك…") as HTMLInputElement, "dandruff");
+
+    expect((await screen.findByText("Try the shampoo.")).closest("p")).toHaveAttribute("dir", "ltr");
+  });
+
+  it("customer service links in a reply open: WhatsApp in a new tab, the help center in the shop", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({
+      reply: "Our team can help on https://wa.me/201034668590 or at /en/contact.",
+      products: [], offers: [], collections: [], followUps: []
+    });
+    renderOverlay("en");
+
+    ask(openAiTab(), "I need customer service");
+
+    const whatsapp = await screen.findByRole("link", { name: "Customer Service" });
+    expect(whatsapp).toHaveAttribute("href", "https://wa.me/201034668590");
+    expect(whatsapp).toHaveAttribute("target", "_blank");
+    expect(whatsapp).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    expect(screen.getByRole("link", { name: "Help Center" })).toHaveAttribute("href", "/en/contact");
   });
 
   it("a follow-up sends the earlier question and reply too", async () => {

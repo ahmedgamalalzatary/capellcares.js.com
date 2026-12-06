@@ -2,6 +2,7 @@
 
 import type { ReactNode, RefObject } from "react";
 import Image from "next/image";
+import { replyDirection } from "@/lib/ask-capella-reply";
 
 // One class per dot so each keeps its own stagger delay (0s / 0.2s / 0.4s).
 const DOT_ANIMATIONS = [
@@ -13,7 +14,7 @@ const DOT_ANIMATIONS = [
 export function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end animate-[ask-bubble-in_180ms_ease_both]">
-      <div className="max-w-[75%] rounded-[18px] rounded-ee-[4px] bg-accent px-4 py-2.5 text-sm font-semibold ask-chat-font leading-[1.6] text-white">
+      <div dir={replyDirection(text)} className="max-w-[75%] rounded-[18px] rounded-ee-[4px] bg-accent px-4 py-2.5 text-sm font-semibold ask-chat-font leading-[1.6] text-white">
         {text}
       </div>
     </div>
@@ -83,7 +84,8 @@ export function ChatInput({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           maxLength={maxLength}
-          disabled={pending}
+          // Typing follows the language typed (Arabic right-to-left, English left-to-right). The field stays writable while an answer is awaited; only sending waits.
+          dir="auto"
           className="min-w-0 flex-1 border-0 bg-transparent text-base font-semibold ask-chat-font text-ink outline-none placeholder:text-(--ink-3) disabled:opacity-50 sm:text-sm"
         />
         <button

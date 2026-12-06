@@ -1,13 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import type { Language } from "@capella/shared";
 import type { useCapellaAi } from "../../hooks/use-capella-ai";
+import { replyDirection, replyParts } from "@/lib/ask-capella-reply";
 import { AskCapellaResultSections, hasAskCapellaResults } from "./ask-capella-results";
 import { CapellaBubble, ChatInput, TypingBubble, UserBubble } from "./ask-capella-chat-parts";
 import { RevealText } from "./ask-capella-reveal";
 
 /** The AI chat endpoint refuses a question longer than this. */
 const MAX_QUESTION_LENGTH = 1000;
+
+const LINK_CLASS = "font-bold text-accent underline underline-offset-2";
+
+/** A reply with its customer service links made clickable: WhatsApp opens in a new tab, a shop page opens here (and closes the panel, as the cards do). */
+function ReplyWithLinks({ text, lang, onClose }: { text: string; lang: Language; onClose: () => void }) {
+  return (
+    <>
+      {replyParts(text, lang).map((part, i) => {
+        if (part.type === "text") return part.text;
+        return part.external ? (
+          <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>{part.label}</a>
+        ) : (
+          <Link key={i} href={part.href} onClick={onClose} className={LINK_CLASS}>{part.label}</Link>
+        );
+      })}
+    </>
+  );
+}
 
 /** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. The chat state lives in the overlay, whose header holds New chat. */
 export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; chat: ReturnType<typeof useCapellaAi>; onClose: () => void }) {
@@ -19,7 +39,7 @@ export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; cha
 
   return (
     <>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
         <CapellaBubble>
           <p className="text-sm leading-[1.65] text-(--ink-2)">{dict.ask.ai.welcome}</p>
           <p className="mt-1.5 text-xs text-(--ink-3)">{dict.ask.ai.note}</p>
@@ -31,7 +51,9 @@ export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; cha
           ) : (
             <CapellaBubble key={i}>
               <div className="flex flex-col gap-3 text-sm">
-                <RevealText text={msg.text} animate={i === freshIndex && !msg.error} className="whitespace-pre-line leading-[1.6] text-(--ink-2)" />
+                <RevealText text={msg.text} animate={i === freshIndex && !msg.error} dir={replyDirection(msg.text)} className="whitespace-pre-line leading-[1.6] text-(--ink-2)">
+                  {msg.error ? undefined : <ReplyWithLinks text={msg.text} lang={lang} onClose={onClose} />}
+                </RevealText>
                 {!msg.error && hasAskCapellaResults(msg.results) && (
                   <AskCapellaResultSections results={msg.results} lang={lang} dict={dict} onClose={onClose} withAddToCart />
                 )}
@@ -46,6 +68,7 @@ export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; cha
               <button
                 key={question}
                 type="button"
+                dir={replyDirection(question)}
                 onClick={() => ask(question)}
                 className="rounded-(--radius-pill) border border-(--hairline) bg-white px-3 py-1.5 text-start text-xs leading-normal text-accent transition-colors hover:border-accent"
               >

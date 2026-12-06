@@ -471,7 +471,11 @@ export const en = {
     branches: "Branches",
     contact: "Contact",
     connectWhatsapp: "Customer Service",
+    /** Customer service on WhatsApp; the footer and the AI assistant both link here. */
+    connectWhatsappHref: "https://wa.me/201034668590",
     helpcenter: "Help Center",
+    /** The help center page, after the language (/en/contact). */
+    helpcenterHref: "/contact",
     storeLocator: "Stores Locator",
     rights: "All rights reserved.",
     currency: "EGP",
