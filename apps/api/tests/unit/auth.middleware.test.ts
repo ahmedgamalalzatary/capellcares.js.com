@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import jwt from "jsonwebtoken";
 
-import { authMiddleware, createAuthMiddleware, optionalAuthMiddleware } from "../../src/middlewares/auth.middleware.js";
+import { authMiddleware, createAuthMiddleware, createSoftAuthMiddleware, optionalAuthMiddleware } from "../../src/middlewares/auth.middleware.js";
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET ?? "dev-access-secret";
 
@@ -263,4 +263,40 @@ test("authMiddleware accepts a token whose active session matches its subject", 
   assert.deepEqual(req.user, { id: 42, role: "customer" });
   assert.equal(nextCalled, true);
   assert.equal(res.statusCode, 200);
+});
+
+test("softAuthMiddleware sets the customer for a valid token, and lets everyone else through as a guest", async () => {
+  const soft = createSoftAuthMiddleware(async () => ({ customerId: 42 }));
+  const cases: Array<{ authorization?: string; user: unknown }> = [
+    { authorization: `Bearer ${createToken({ sub: 42, role: "customer", sid: 7 })}`, user: { id: 42, role: "customer" } },
+    { authorization: undefined, user: undefined },
+    { authorization: "Bearer invalid-token", user: undefined },
+    { authorization: `Bearer ${createToken({ sub: 1, role: "admin" })}`, user: undefined }
+  ];
+  for (const { authorization, user } of cases) {
+    const req = createRequest(authorization) as { headers: object; user?: unknown };
+    const res = createResponse();
+    let nextCalled = false;
+    await soft(req as never, res as never, () => { nextCalled = true; });
+    assert.equal(nextCalled, true);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(req.user, user);
+  }
+});
+
+test("softAuthMiddleware continues as a guest when the session check fails, instead of a 503", async () => {
+  const soft = createSoftAuthMiddleware(async () => { throw new Error("db down"); });
+  const req = createRequest(`Bearer ${createToken({ sub: 42, role: "customer", sid: 7 })}`) as { headers: object; user?: unknown };
+  const res = createResponse();
+  let nextCalled = false;
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await soft(req as never, res as never, () => { nextCalled = true; });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(nextCalled, true);
+  assert.equal(res.statusCode, 200);
+  assert.equal(req.user, undefined);
 });

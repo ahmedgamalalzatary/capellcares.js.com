@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { wrapAsync } from "../../lib/async-route.js";
+import { softAuthMiddleware, type AuthenticatedRequest } from "../../middlewares/auth.middleware.js";
 import type { LocalizedRequest } from "../../middlewares/locale.middleware.js";
+import { getCart } from "../cart/cart.service.js";
 import { rateLimit } from "../../middlewares/rate-limit.middleware.js";
 import { AiProviderError, createChatCompletion, readAiProviderConfig, type AiProviderConfig } from "./ai-provider.js";
 import { buildAssistantCards } from "./assistant-cards.js";
@@ -35,6 +37,8 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
   router.post(
     "/ai-chat",
     rateLimit(options.rateLimit ?? { max: 20, windowMs: 10 * 60 * 1000, keyPrefix: "ai-chat" }),
+    // A signed-in customer's assistant may read their saved bag; a guest, or a token that has expired, is answered without it.
+    softAuthMiddleware,
     wrapAsync(async (req, res) => {
       res.set("Cache-Control", "no-store");
 
@@ -49,6 +53,7 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
       }
 
       const lang = (req as LocalizedRequest).locale ?? "ar";
+      const customerId = (req as AuthenticatedRequest).user?.id;
       // A client that asks for a stream gets one JSON object per line: progress steps while the assistant works, then the answer or an error.
       // Refusals above stay plain JSON with their status, since nothing has been sent yet.
       const stream = (req.get("accept") ?? "").includes(STREAM_TYPE);
@@ -75,6 +80,7 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
               fetchImpl: options.fetchImpl
             }),
           loadCatalog: getAssistantCatalog,
+          loadCart: customerId == null ? undefined : () => getCart(customerId),
           onProgress: stream ? (progress: AssistantProgress) => writeLine({ type: "progress", ...progress }) : undefined
         });
         const cards = await buildAssistantCards(lang, answer.picks);

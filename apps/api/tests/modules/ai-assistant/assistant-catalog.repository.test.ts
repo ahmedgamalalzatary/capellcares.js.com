@@ -73,6 +73,7 @@ test("offers and collections carry their live price, stock, category and items",
   // A bundle always costs less than its items bought separately (the ERP enforces it); that total is its price before the deal.
   assert.ok(offer?.originalPrice && offer.originalPrice > 70);
   assert.deepEqual(catalog.offers.map(({ originalPrice: _originalPrice, ...rest }) => rest), [{
+    id: ids.offerId,
     slug: "test-offer-baseline",
     name: { ar: "عرض تجريبي", en: "Baseline Offer" },
     description: { ar: "", en: "" },
@@ -132,4 +133,18 @@ test("the chat reuses one loaded catalog until the ERP changes the catalog", asy
   await triggerStorefrontRevalidation({ entity: "product", slug: "test-product-baseline-1" });
   const fresh = await getAssistantCatalog();
   assert.equal(fresh.products.find((product) => product.slug === "test-product-baseline-1")?.name.en, "Renamed Product");
+});
+
+test("products, offers and collections carry their ids (to read a bag) and products their New and Bestseller marks", async () => {
+  const ids = await getBaselineIds();
+  await db.update(products).set({ isBestseller: true, isNew: false }).where(eq(products.id, ids.productOneId));
+
+  const catalog = await loadAssistantCatalog();
+
+  const productOne = catalog.products.find((product) => product.slug === "test-product-baseline-1");
+  assert.equal(productOne?.id, ids.productOneId);
+  assert.equal(productOne?.isBestseller, true);
+  assert.equal(productOne?.isNew, false);
+  assert.equal(catalog.offers.find((offer) => offer.slug === "test-offer-baseline")?.id, ids.offerId);
+  assert.equal(catalog.collections.find((collection) => collection.slug === "test-collection-baseline")?.id, ids.collectionId);
 });

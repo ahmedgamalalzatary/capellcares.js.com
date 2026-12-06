@@ -1,9 +1,11 @@
 import { z } from "zod";
+import type { StoredCartLine } from "@capella/database/drizzle/schema";
 import type { AiToolDefinition } from "./ai-provider.js";
+import { describeCart } from "./assistant-cart.js";
 import type { AssistantCatalog } from "./assistant-catalog.types.js";
 import { getCatalogItem, listCatalogCategories, searchCatalog } from "./assistant-search.js";
 
-/** The model only asks; these run here, read-only, over the buyable catalog. Nothing reaches carts, orders or customers. */
+/** The model only asks; these run here, read-only, over the buyable catalog. Nothing changes carts, orders or customers. */
 export const assistantToolDefinitions: AiToolDefinition[] = [
   {
     type: "function",
@@ -36,7 +38,7 @@ export const assistantToolDefinitions: AiToolDefinition[] = [
     type: "function",
     function: {
       name: "get_item",
-      description: "Get one item's full details: description, ingredients, how to use, precautions, sizes and prices, or for an offer or collection the products inside it. Use a type and slug returned by search_catalog.",
+      description: "Get everything about one item. A product: description, ingredients, howToUse, precautions, every size with its price and stock, saving while on sale, isNew, isBestseller, and includedIn (the offers and collections that contain it). An offer or collection: description, price, saving against its items bought separately, and items (each product inside it with its slug, size, quantity, own price, description, ingredients, howToUse and precautions). Use a type and slug returned by search_catalog.",
       parameters: {
         type: "object",
         properties: {
@@ -49,6 +51,16 @@ export const assistantToolDefinitions: AiToolDefinition[] = [
     }
   }
 ];
+
+/** Offered only when a signed-in customer is asking: their saved bag, read-only. */
+export const cartToolDefinition: AiToolDefinition = {
+  type: "function",
+  function: {
+    name: "get_cart",
+    description: "Read the customer's shopping bag: each line's type, slug, name, size, quantity, price now, lineTotal and whether the stock covers it (lines the shop no longer sells are marked unavailable), plus itemCount and total in EGP before shipping and promo codes. Read-only: you cannot change the bag.",
+    parameters: { type: "object", properties: {}, additionalProperties: false }
+  }
+};
 
 const searchArgs = z.object({
   query: z.string().max(200),
@@ -66,6 +78,10 @@ const getItemArgs = z.object({
 });
 
 const listCategoriesArgs = z.object({});
+const getCartArgs = z.object({});
+
+/** What a tool may read besides the catalog: the signed-in customer's saved bag (undefined for a guest). */
+export type AssistantToolContext = { cart?: StoredCartLine[] };
 
 export type AssistantToolResult = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -85,8 +101,13 @@ function parseArguments<S extends z.ZodTypeAny>(schema: S, rawArguments: string)
 }
 
 /** Runs one tool call from the model. Every failure comes back as an error result the model can read and correct, never as an exception that would end the chat. */
-export function runAssistantTool(catalog: AssistantCatalog, name: string, rawArguments: string): AssistantToolResult {
+export function runAssistantTool(catalog: AssistantCatalog, name: string, rawArguments: string, context: AssistantToolContext = {}): AssistantToolResult {
   switch (name) {
+    case "get_cart": {
+      if (!context.cart) return { ok: false, error: "The customer is not signed in, so their bag can't be read." };
+      const args = parseArguments(getCartArgs, rawArguments);
+      return args.ok ? { ok: true, data: describeCart(catalog, context.cart) } : args;
+    }
     case "list_categories": {
       const args = parseArguments(listCategoriesArgs, rawArguments);
       return args.ok ? { ok: true, data: listCatalogCategories(catalog) } : args;

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 import express from "express";
+import jwt from "jsonwebtoken";
 
 import { localeMiddleware } from "../../src/middlewares/locale.middleware.js";
 import { clearAssistantCatalogCache } from "../../src/modules/ai-assistant/assistant-catalog.repository.js";
 import { createAssistantRouter } from "../../src/modules/ai-assistant/assistant.routes.js";
 import type { AiProviderConfig } from "../../src/modules/ai-assistant/ai-provider.js";
-import { resetApiTestDatabase } from "../helpers/database.js";
+import { saveCartLinesForCustomer } from "../../src/modules/cart/cart.repository.js";
+import { getBaselineIds, resetApiTestDatabase } from "../helpers/database.js";
 import { withTestServer } from "../helpers/request.js";
 
 beforeEach(async () => {
@@ -276,4 +278,61 @@ test("before a stream starts, refusals stay plain JSON with their status: not co
   const bad = await streamRequest(buildApp({ readConfig: () => config }), { messages: [] });
   assert.equal(bad.status, 400);
   assert.equal(JSON.parse(bad.text).code, "INVALID_REQUEST");
+});
+
+function signCustomerToken(customerId: number) {
+  return jwt.sign({ sub: customerId, role: "customer" }, process.env.JWT_ACCESS_SECRET ?? "dev-access-secret", { expiresIn: "15m" });
+}
+
+const toolNames = (body: { tools?: Array<{ function: { name: string } }> }) => (body.tools ?? []).map((tool) => tool.function.name);
+
+test("a signed-in customer's assistant can read their saved bag; nothing about it reaches a guest's", async () => {
+  const ids = await getBaselineIds();
+  await saveCartLinesForCustomer(ids.customerId, [
+    { type: "product", productId: ids.productOneId, variantId: ids.firstVariantId, qty: 2 },
+    { type: "offer", offerId: ids.offerId, qty: 1 }
+  ]);
+  const provider = scriptedProvider([
+    { body: completion({ tool_calls: [toolCall("c1", "get_cart", {})] }) },
+    { body: completion({ tool_calls: [toolCall("c2", "answer", { reply: "Your bag has two items." })] }) }
+  ]);
+  const app = buildApp({ readConfig: () => config, fetchImpl: provider.fetchImpl });
+
+  await withTestServer(app, async (request) => {
+    const signedIn = post(question);
+    signedIn.headers = { ...signedIn.headers, authorization: `Bearer ${signCustomerToken(ids.customerId)}` } as typeof signedIn.headers;
+    const response = await request("/ai-chat", signedIn);
+    assert.equal(response.status, 200);
+    assert.equal(response.json.reply, "Your bag has two items.");
+  });
+
+  assert.ok(toolNames(provider.requests[0]!.body).includes("get_cart"));
+  const toolResult = provider.requests[1]!.body.messages.find((message: { role: string }) => message.role === "tool");
+  const cart = JSON.parse(toolResult.content);
+  assert.deepEqual(cart.lines.map((line: { type: string; slug: string; qty: number }) => [line.type, line.slug, line.qty]), [
+    ["product", "test-product-baseline-1", 2],
+    ["offer", "test-offer-baseline", 1]
+  ]);
+
+  const guestProvider = scriptedProvider([{ body: completion({ content: "Hello!" }) }]);
+  const guestApp = buildApp({ readConfig: () => config, fetchImpl: guestProvider.fetchImpl });
+  await withTestServer(guestApp, async (request) => {
+    const response = await request("/ai-chat", post(question));
+    assert.equal(response.status, 200);
+  });
+  assert.equal(toolNames(guestProvider.requests[0]!.body).includes("get_cart"), false);
+});
+
+test("an expired or broken login token never blocks the chat: the customer is answered as a guest", async () => {
+  const provider = scriptedProvider([{ body: completion({ content: "Hello!" }) }]);
+  const app = buildApp({ readConfig: () => config, fetchImpl: provider.fetchImpl });
+
+  await withTestServer(app, async (request) => {
+    const broken = post(question);
+    broken.headers = { ...broken.headers, authorization: "Bearer not-a-real-token" } as typeof broken.headers;
+    const response = await request("/ai-chat", broken);
+    assert.equal(response.status, 200);
+    assert.equal(response.json.reply, "Hello!");
+  });
+  assert.equal(toolNames(provider.requests[0]!.body).includes("get_cart"), false);
 });

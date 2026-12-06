@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Language } from "@capella/shared";
+import type { StoredCartLine } from "@capella/database/drizzle/schema";
 import type { AiChatMessage, AiCompletion, AiToolCall, AiToolDefinition } from "./ai-provider.js";
 import type { AssistantCatalog } from "./assistant-catalog.types.js";
 import {
@@ -11,7 +12,7 @@ import {
   answerToolDefinition,
   buildSystemPrompt
 } from "./assistant-prompt.js";
-import { assistantToolDefinitions, runAssistantTool, type AssistantToolResult } from "./assistant-tools.js";
+import { assistantToolDefinitions, cartToolDefinition, runAssistantTool, type AssistantToolResult } from "./assistant-tools.js";
 
 export type AssistantTurn = { role: "user" | "assistant"; text: string };
 
@@ -24,7 +25,8 @@ export type AssistantProgress =
   | { step: "search"; query: string }
   | { step: "browse" }
   | { step: "details"; name: string }
-  | { step: "categories" };
+  | { step: "categories" }
+  | { step: "cart" };
 
 const MAX_PROGRESS_QUERY_LENGTH = 80;
 
@@ -38,6 +40,7 @@ function progressOf(catalog: AssistantCatalog, lang: Language, name: string, raw
     return null;
   }
   if (name === "list_categories") return { step: "categories" };
+  if (name === "get_cart") return { step: "cart" };
   if (name === "search_catalog") {
     const query = typeof args.query === "string" ? args.query.trim().slice(0, MAX_PROGRESS_QUERY_LENGTH) : "";
     return query ? { step: "search", query } : { step: "browse" };
@@ -162,6 +165,8 @@ export async function runAssistantChat(input: {
   history: AssistantTurn[];
   complete: (messages: AiChatMessage[], tools: AiToolDefinition[], options: { json?: boolean; timeoutMs: number }) => Promise<AiCompletion>;
   loadCatalog: () => Promise<AssistantCatalog>;
+  /** Given only for a signed-in customer: their saved bag, read on the first get_cart call. */
+  loadCart?: () => Promise<StoredCartLine[]>;
   maxRounds?: number;
   deadlineMs?: number;
   now?: () => number;
@@ -176,17 +181,23 @@ export async function runAssistantChat(input: {
 
   let catalog: Promise<AssistantCatalog> | null = null;
   const getCatalog = () => (catalog ??= input.loadCatalog());
-  // The load is shared by every tool call, so it is never cancelled; this question just stops waiting for it when its budget ends.
-  const catalogWithinBudget = () => {
+  // A failed read is kept as null, so the model is told once per call that the bag can't be read, without retrying the database every time.
+  let cart: Promise<StoredCartLine[] | null> | null = null;
+  const loadCart = input.loadCart;
+  const getCart = () => (cart ??= loadCart ? loadCart().catch(() => null) : Promise.resolve(null));
+  // Loads are shared by every tool call, so they are never cancelled; this question just stops waiting for them when its budget ends.
+  const withinBudget = <T>(load: Promise<T>) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const expired = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new AssistantChatError("The assistant ran out of time")), timeLeft());
     });
-    return Promise.race([getCatalog(), expired]).finally(() => clearTimeout(timer));
+    return Promise.race([load, expired]).finally(() => clearTimeout(timer));
   };
+  const signedIn = loadCart !== undefined;
+  const tools = [...assistantToolDefinitions, ...(signedIn ? [cartToolDefinition] : []), answerToolDefinition];
 
   const messages: AiChatMessage[] = [
-    { role: "system", content: buildSystemPrompt(input.lang) },
+    { role: "system", content: buildSystemPrompt(input.lang, { signedIn }) },
     ...input.history.map((turn): AiChatMessage => ({ role: turn.role, content: turn.text }))
   ];
   // Models drift into the language of the catalog data (mostly Arabic), so the reply language is stated right before they answer.
@@ -205,7 +216,7 @@ export async function runAssistantChat(input: {
     if (finalRound) messages.push({ role: "system", content: ANSWER_NOW_INSTRUCTION });
     const completion = finalRound
       ? await input.complete(messages, [], { json: true, timeoutMs: timeLeft() })
-      : await input.complete(messages, [...assistantToolDefinitions, answerToolDefinition], { timeoutMs: timeLeft() });
+      : await input.complete(messages, tools, { timeoutMs: timeLeft() });
 
     if (completion.toolCalls.length === 0) {
       const result = readTextReply(completion.content, finalRound);
@@ -232,9 +243,18 @@ export async function runAssistantChat(input: {
       } else if (finalRound) {
         messages.push(toolMessage(call, { ok: false, error: "No more searches. Call answer." }));
       } else {
-        const loaded = await catalogWithinBudget();
+        const loaded = await withinBudget(getCatalog());
         const progress = input.onProgress ? progressOf(loaded, input.lang, call.function.name, call.function.arguments) : null;
         if (progress) input.onProgress?.(progress);
+        if (call.function.name === "get_cart" && signedIn) {
+          const lines = await withinBudget(getCart());
+          if (!lines) {
+            messages.push(toolMessage(call, { ok: false, error: "The bag could not be read right now." }));
+            continue;
+          }
+          messages.push(toolMessage(call, runAssistantTool(loaded, call.function.name, call.function.arguments, { cart: lines })));
+          continue;
+        }
         messages.push(toolMessage(call, runAssistantTool(loaded, call.function.name, call.function.arguments)));
       }
     }

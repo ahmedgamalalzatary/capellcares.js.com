@@ -418,7 +418,8 @@ export const en = {
         search: "Searching for “{query}”…",
         browse: "Looking through the shop…",
         details: "Reading about {name}…",
-        categories: "Checking the categories…"
+        categories: "Checking the categories…",
+        cart: "Checking your bag…"
       }
     }
   },

@@ -90,5 +90,23 @@ export function createOptionalAuthMiddleware(resolveSession: SessionResolver = f
   };
 }
 
+/**
+ * For routes that only read extra context for a signed-in customer and work the same for guests (the AI chat):
+ * a valid customer token sets `req.user`; a missing, expired or broken one, or a session check that fails, just continues as a guest, never a 401 or 503.
+ */
+export function createSoftAuthMiddleware(resolveSession: SessionResolver = findActiveAuthSessionById) {
+  const parseAuthUser = createParseAuthUser(resolveSession);
+  return async function softAuthMiddleware(req: Request, _res: Response, next: NextFunction) {
+    try {
+      const user = await parseAuthUser(req);
+      if (user) (req as AuthenticatedRequest).user = user;
+    } catch (error) {
+      console.warn("Customer session check failed; continuing as a guest", error);
+    }
+    return next();
+  };
+}
+
 export const authMiddleware = createAuthMiddleware();
+export const softAuthMiddleware = createSoftAuthMiddleware();
 export const optionalAuthMiddleware = createOptionalAuthMiddleware();

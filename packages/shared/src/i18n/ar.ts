@@ -420,7 +420,8 @@ export const ar = {
         search: "أبحث عن «{query}»…",
         browse: "أتصفح المتجر…",
         details: "أقرأ عن {name}…",
-        categories: "أراجع الأقسام…"
+        categories: "أراجع الأقسام…",
+        cart: "أراجع سلتك…"
       }
     }
   },

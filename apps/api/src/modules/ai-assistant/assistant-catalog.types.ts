@@ -19,6 +19,7 @@ export type AssistantVariant = {
 };
 
 export type AssistantProduct = {
+  id: number;
   slug: string;
   name: LocalizedText;
   categoryId: number;
@@ -28,10 +29,15 @@ export type AssistantProduct = {
   howToUse: LocalizedText;
   /** Shown to shoppers as Precautions (احتياطات). */
   warnings: LocalizedText;
+  /** Marked New in the shop. */
+  isNew?: boolean;
+  /** Marked Bestseller in the shop. */
+  isBestseller?: boolean;
   variants: AssistantVariant[];
 };
 
 export type AssistantBundle = {
+  id: number;
   slug: string;
   name: LocalizedText;
   description: LocalizedText;

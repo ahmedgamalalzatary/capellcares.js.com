@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { getDict, type Language } from "@capella/shared";
+import { useAuth } from "@/components/providers/auth-provider";
 import { AskCapellaAiError, askCapellaAi, type AskCapellaAiProgress, type AskCapellaAiTurn } from "@/lib/api/ask-capella-ai";
 import { EMPTY_STOREFRONT_SEARCH_RESULTS } from "@/lib/storefront-search";
 import type { AskCapellaAiMessage } from "../types/ask-capella.types";
@@ -22,6 +23,8 @@ function progressText(progress: AskCapellaAiProgress, dict: ReturnType<typeof ge
       return words.details.replace("{name}", progress.name);
     case "categories":
       return words.categories;
+    case "cart":
+      return words.cart;
     default:
       return words.browse;
   }
@@ -37,6 +40,8 @@ function errorText(error: unknown, dict: ReturnType<typeof getDict>) {
 export function useCapellaAi({ lang, active }: { lang: Language; active: boolean }) {
   const dict = getDict(lang);
   const isAr = lang === "ar";
+  // A signed-in customer's login goes with each question, so the assistant can read their saved bag.
+  const { accessToken } = useAuth();
   const [messages, setMessages] = useStoredConversation<AskCapellaAiMessage>(CONVERSATION_KEY, MAX_STORED_MESSAGES);
   const [input, setInput] = useState("");
   const [requestPending, setRequestPending] = useState(false);
@@ -84,7 +89,7 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
 
     void (async () => {
       try {
-        const answer = await askCapellaAi(history, lang, { onProgress: (step) => setProgress(progressText(step, dict)) });
+        const answer = await askCapellaAi(history, lang, { onProgress: (step) => setProgress(progressText(step, dict)), accessToken });
         startTransition(() => {
           // The thread can't change while a question is open (the field is disabled and New chat waits), so the answer lands right after the question.
           setFreshIndex(answerIndex);

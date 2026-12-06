@@ -9,6 +9,7 @@ import type { AssistantCatalog } from "../../src/modules/ai-assistant/assistant-
 const catalog: AssistantCatalog = {
   categories: [{ id: 1, parentId: null, name: { ar: "العناية بالشعر", en: "Hair Care" } }],
   products: [{
+    id: 7,
     slug: "shampoo-anti-dandruff",
     name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" },
     categoryId: 1,
@@ -481,4 +482,59 @@ test("in a follow-up the model is told not to greet again; the first reply may g
   });
   const notes = followUp.requests[0]!.messages.filter((message) => message.role === "system").map((message) => message.content);
   assert.ok(notes.some((note) => /do not greet/i.test(note)));
+});
+
+test("a signed-in customer's assistant is offered get_cart and told about it; a guest's is not", async () => {
+  const signedIn = scriptedModel([toolReply(call("answer", { reply: "Hi!" }))]);
+  await runAssistantChat({ lang: "en", history, complete: signedIn.complete, loadCatalog: countingLoader().loadCatalog, loadCart: async () => [] });
+  assert.deepEqual(signedIn.requests[0]!.tools, ["list_categories", "search_catalog", "get_item", "get_cart", "answer"]);
+  assert.ok(String(signedIn.requests[0]!.messages[0]!.content).includes("get_cart"));
+
+  const guest = scriptedModel([toolReply(call("answer", { reply: "Hi!" }))]);
+  await runAssistantChat({ lang: "en", history, complete: guest.complete, loadCatalog: countingLoader().loadCatalog });
+  assert.equal(guest.requests[0]!.tools.includes("get_cart"), false);
+  assert.equal(String(guest.requests[0]!.messages[0]!.content).includes("get_cart"), false);
+});
+
+test("get_cart reads the bag once, describes it from the live catalog and reports the step", async () => {
+  const first = call("get_cart", {});
+  const { complete, requests } = scriptedModel([
+    toolReply(first, call("get_cart", {})),
+    toolReply(call("answer", { reply: "You have two shampoos in your bag." }))
+  ]);
+  let cartLoads = 0;
+  const loadCart = async () => {
+    cartLoads += 1;
+    return [{ type: "product" as const, productId: 7, variantId: 11, qty: 2 }];
+  };
+  const steps: unknown[] = [];
+
+  const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog: countingLoader().loadCatalog, loadCart, onProgress: (step) => steps.push(step) });
+
+  assert.equal(result.reply, "You have two shampoos in your bag.");
+  assert.equal(cartLoads, 1);
+  assert.deepEqual(steps, [{ step: "cart" }, { step: "cart" }]);
+  const toolMessage = requests[1]!.messages.find((message) => message.role === "tool" && message.tool_call_id === first.id);
+  assert.ok(toolMessage && toolMessage.role === "tool");
+  assert.deepEqual(JSON.parse(toolMessage.content), {
+    lines: [{ type: "product", slug: "shampoo-anti-dandruff", name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" }, size: "250ml", qty: 2, price: 200, lineTotal: 400, inStock: true }],
+    itemCount: 2,
+    total: 400
+  });
+});
+
+test("a bag that can't be read is an error the model can read, not the end of the chat", async () => {
+  const { complete, requests } = scriptedModel([
+    toolReply(call("get_cart", {})),
+    toolReply(call("answer", { reply: "I couldn't open your bag right now." }))
+  ]);
+
+  const result = await runAssistantChat({
+    lang: "en", history, complete, loadCatalog: countingLoader().loadCatalog, loadCart: async () => { throw new Error("db down"); }
+  });
+
+  assert.equal(result.reply, "I couldn't open your bag right now.");
+  const toolMessage = requests[1]!.messages.find((message) => message.role === "tool");
+  assert.ok(toolMessage && toolMessage.role === "tool");
+  assert.deepEqual(JSON.parse(toolMessage.content), { error: "The bag could not be read right now." });
 });

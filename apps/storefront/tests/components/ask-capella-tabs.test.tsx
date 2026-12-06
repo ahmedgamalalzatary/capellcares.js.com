@@ -14,8 +14,10 @@ vi.mock("@/lib/api/client", () => ({
   fetchCollections: vi.fn(async () => [])
 }));
 
+const auth = vi.hoisted(() => ({ accessToken: null as string | null }));
+
 vi.mock("@/components/providers/auth-provider", () => ({
-  useAuth: () => ({ user: null, accessToken: null })
+  useAuth: () => ({ user: null, accessToken: auth.accessToken })
 }));
 
 vi.mock("@/lib/api/ask-capella-ai", async (importOriginal) => {
@@ -382,8 +384,31 @@ describe("Ask AI panel", () => {
     expect(screen.getByText("أراجع الأقسام…")).toBeInTheDocument();
     act(() => report({ step: "browse" }));
     expect(screen.getByText("أتصفح المتجر…")).toBeInTheDocument();
+    act(() => report({ step: "cart" }));
+    expect(screen.getByText("أراجع سلتك…")).toBeInTheDocument();
     release({ reply: "تم.", products: [], offers: [], collections: [], followUps: [] });
     await screen.findByText("تم.");
+  });
+
+  it("a signed-in customer's question carries their login, so the assistant can read their bag", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValue({ reply: "Done.", products: [], offers: [], collections: [], followUps: [] });
+    auth.accessToken = "customer-token";
+    try {
+      renderOverlay();
+      ask(openAiTab(), "What's in my bag?");
+      await screen.findByText("Done.");
+      expect(askCapellaAi).toHaveBeenLastCalledWith(expect.any(Array), "en", expect.objectContaining({ accessToken: "customer-token" }));
+    } finally {
+      auth.accessToken = null;
+    }
+  });
+
+  it("a guest's question is sent without a login", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Done.", products: [], offers: [], collections: [], followUps: [] });
+    renderOverlay();
+    ask(openAiTab(), "Hi");
+    await screen.findByText("Done.");
+    expect(vi.mocked(askCapellaAi).mock.calls[0]![2]?.accessToken ?? null).toBeNull();
   });
 
   it("keeps its own conversation across reopening, separate from Search", async () => {

@@ -19,7 +19,8 @@ export type AskCapellaAiProgress =
   | { step: "search"; query: string }
   | { step: "browse" }
   | { step: "details"; name: string }
-  | { step: "categories" };
+  | { step: "categories" }
+  | { step: "cart" };
 
 const STREAM_TYPE = "application/x-ndjson";
 
@@ -38,7 +39,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readProgress(event: Record<string, unknown>): AskCapellaAiProgress | null {
   if (event.step === "search" && typeof event.query === "string") return { step: "search", query: event.query };
   if (event.step === "details" && typeof event.name === "string") return { step: "details", name: event.name };
-  if (event.step === "browse" || event.step === "categories") return { step: event.step };
+  if (event.step === "browse" || event.step === "categories" || event.step === "cart") return { step: event.step };
   return null;
 }
 
@@ -92,14 +93,16 @@ async function readStream(response: Response, onProgress: (progress: AskCapellaA
 /**
  * Asks the shop's AI assistant; always fresh (no-store), in the page's language.
  * With `onProgress`, the answer is streamed and each step the assistant takes (a search, reading an item) is reported as it happens.
+ * With `accessToken` (a signed-in customer), the assistant may read their saved bag.
  */
 export async function askCapellaAi(
   messages: AskCapellaAiTurn[],
   lang: Language,
-  options: { onProgress?: (progress: AskCapellaAiProgress) => void } = {}
+  options: { onProgress?: (progress: AskCapellaAiProgress) => void; accessToken?: string | null } = {}
 ): Promise<AskCapellaAiAnswer> {
   const headers: Record<string, string> = { "content-type": "application/json", "x-lang": lang };
   if (options.onProgress) headers.accept = `${STREAM_TYPE}, application/json`;
+  if (options.accessToken) headers.authorization = `Bearer ${options.accessToken}`;
 
   let response: Response;
   try {

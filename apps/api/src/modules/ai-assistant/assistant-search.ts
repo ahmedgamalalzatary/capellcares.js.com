@@ -33,8 +33,9 @@ export type CatalogSearchInput = {
 
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 20;
-/** Long free text is cut so one item can't flood the model's context. */
-const MAX_TEXT_LENGTH = 800;
+/** Long free text is cut so one item can't flood the model's context: a product's own texts are given almost whole, the texts of each product inside an offer or collection shorter. */
+const MAX_TEXT_LENGTH = 2000;
+const MAX_BUNDLE_ITEM_TEXT_LENGTH = 400;
 
 // Field weights: a word found in the name or keywords says more about an item than one found in its category, and much more than one buried in its description.
 const NAME_WEIGHT = 3;
@@ -104,6 +105,20 @@ function productInStock(product: AssistantProduct): boolean {
 
 type Candidate = { row: CatalogSearchRow; fields: WeightedField[]; categoryId: number | null; order: number; onSale: boolean };
 
+type VariantMatch = { product: AssistantProduct; variant: AssistantProduct["variants"][number] };
+
+function variantIndex(catalog: AssistantCatalog): Map<number, VariantMatch> {
+  return new Map(catalog.products.flatMap((product) => product.variants.map((variant) => [variant.id, { product, variant }] as const)));
+}
+
+/** The products an offer or collection holds that are still on sale; the bundle's own stock already accounts for the rest. */
+function bundleProducts(bundle: AssistantBundle, variants: Map<number, VariantMatch>): VariantMatch[] {
+  return bundle.items.flatMap((item) => {
+    const match = variants.get(item.variantId);
+    return match ? [match] : [];
+  });
+}
+
 function productCandidates(catalog: AssistantCatalog): Candidate[] {
   return catalog.products.map((product, order) => ({
     order,
@@ -121,12 +136,19 @@ function productCandidates(catalog: AssistantCatalog): Candidate[] {
       ...localizedFields([product.name], NAME_WEIGHT),
       ...product.keywords.map((keyword) => field(keyword, NAME_WEIGHT)),
       ...localizedFields(categoryLineageNames(catalog, product.categoryId), CATEGORY_WEIGHT),
-      ...localizedFields([product.description, product.ingredients], TEXT_WEIGHT)
+      ...localizedFields([product.description, product.ingredients, product.howToUse, product.warnings], TEXT_WEIGHT)
     ]
   }));
 }
 
-function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection", bundles: AssistantBundle[], offset: number): Candidate[] {
+/** An offer or collection is also found by the names and keywords of the products inside it, as strongly as those products themselves. */
+function bundleCandidates(
+  catalog: AssistantCatalog,
+  variants: Map<number, VariantMatch>,
+  type: "offer" | "collection",
+  bundles: AssistantBundle[],
+  offset: number
+): Candidate[] {
   return bundles.map((bundle, index) => ({
     order: offset + index,
     categoryId: bundle.categoryId,
@@ -142,6 +164,10 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
     },
     fields: [
       ...localizedFields([bundle.name], NAME_WEIGHT),
+      ...bundleProducts(bundle, variants).flatMap(({ product }) => [
+        ...localizedFields([product.name], NAME_WEIGHT),
+        ...product.keywords.map((keyword) => field(keyword, NAME_WEIGHT))
+      ]),
       ...localizedFields(categoryLineageNames(catalog, bundle.categoryId), CATEGORY_WEIGHT),
       ...localizedFields([bundle.description], TEXT_WEIGHT)
     ]
@@ -151,6 +177,7 @@ function bundleCandidates(catalog: AssistantCatalog, type: "offer" | "collection
 /**
  * Word search over names, keywords, category names (with their parents), descriptions and ingredients, in both languages.
  * Only items covering the most query words are kept, ranked by how strongly they match, then by storefront order — so "hair care" returns hair items, not every item that merely says "care".
+ * On an equal match, offers and collections come before products: the shop would rather sell the bundle.
  */
 export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInput): CatalogSearchRow[] {
   const terms = queryTerms(input.query);
@@ -160,12 +187,13 @@ export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInp
 
   const limit = Math.min(Math.max(1, input.limit ?? DEFAULT_LIMIT), MAX_LIMIT);
   const branch = input.categoryId == null ? null : new Set(collectBranchIds(input.categoryId, catalog.categories));
+  const variants = variantIndex(catalog);
 
   const candidates = [
     ...(kind === "any" || kind === "product" ? productCandidates(catalog) : []),
-    ...(kind === "any" || kind === "offer" ? bundleCandidates(catalog, "offer", catalog.offers, catalog.products.length) : []),
+    ...(kind === "any" || kind === "offer" ? bundleCandidates(catalog, variants, "offer", catalog.offers, catalog.products.length) : []),
     ...(kind === "any" || kind === "collection"
-      ? bundleCandidates(catalog, "collection", catalog.collections, catalog.products.length + catalog.offers.length)
+      ? bundleCandidates(catalog, variants, "collection", catalog.collections, catalog.products.length + catalog.offers.length)
       : [])
   ]
     .filter((candidate) => branch == null || (candidate.categoryId != null && branch.has(candidate.categoryId)))
@@ -177,43 +205,98 @@ export function searchCatalog(catalog: AssistantCatalog, input: CatalogSearchInp
 
   return matched
     .filter((entry) => entry.covered === bestCoverage)
-    .sort((a, b) => b.score - a.score || a.candidate.order - b.candidate.order)
+    .sort((a, b) => b.score - a.score || typeRank(a.candidate) - typeRank(b.candidate) || a.candidate.order - b.candidate.order)
     .slice(0, limit)
     .map((entry) => entry.candidate.row);
 }
 
-function trimText(value: string): string {
-  return value.length > MAX_TEXT_LENGTH ? `${value.slice(0, MAX_TEXT_LENGTH)}…` : value;
+const typeRank = (candidate: Candidate) => (candidate.row.type === "product" ? 1 : 0);
+
+function trimText(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
-function trimLocalized(text: LocalizedText): LocalizedText {
-  return { ar: trimText(text.ar), en: trimText(text.en) };
+function trimLocalized(text: LocalizedText, max = MAX_TEXT_LENGTH): LocalizedText {
+  return { ar: trimText(text.ar, max), en: trimText(text.en, max) };
 }
+
+/** What the customer saves against the price before the discount, worked out here so a small model never has to. */
+function savingOf(price: number, originalPrice: number | undefined): { saving?: number } {
+  return originalPrice != null && originalPrice > price ? { saving: Math.round((originalPrice - price) * 100) / 100 } : {};
+}
+
+/** An offer or collection a product is part of, so the assistant can suggest the bundle. */
+export type CatalogBundleRef = Pick<CatalogSearchRow, "type" | "slug" | "name" | "price" | "originalPrice" | "inStock">;
 
 export type CatalogProductDetails = CatalogSearchRow & {
   type: "product";
+  /** How much cheaper than before, while on sale. */
+  saving?: number;
+  isNew: boolean;
+  isBestseller: boolean;
   description: LocalizedText;
   ingredients: LocalizedText;
   howToUse: LocalizedText;
   precautions: LocalizedText;
   sizes: Array<{ size: string; price: number; originalPrice?: number; inStock: boolean }>;
+  /** Offers and collections that include this product. */
+  includedIn: CatalogBundleRef[];
+};
+
+export type CatalogBundleItem = {
+  slug: string;
+  name: LocalizedText;
+  size: string;
+  qty: number;
+  /** That size's own price now, bought on its own. */
+  price: number;
+  description: LocalizedText;
+  ingredients: LocalizedText;
+  howToUse: LocalizedText;
+  precautions: LocalizedText;
 };
 
 export type CatalogBundleDetails = CatalogSearchRow & {
   type: "offer" | "collection";
+  /** How much cheaper than its items bought separately. */
+  saving?: number;
   description: LocalizedText;
-  items: Array<{ name: LocalizedText; size: string; qty: number }>;
+  items: CatalogBundleItem[];
 };
 
-function bundleItems(catalog: AssistantCatalog, bundle: AssistantBundle) {
-  const variants = new Map(
-    catalog.products.flatMap((product) => product.variants.map((variant) => [variant.id, { product, variant }] as const))
-  );
+function bundleItems(bundle: AssistantBundle, variants: Map<number, VariantMatch>): CatalogBundleItem[] {
   return bundle.items.flatMap((item) => {
     const match = variants.get(item.variantId);
     // An item whose product is no longer on sale can't be described; the bundle's own stock already accounts for it.
-    return match ? [{ name: match.product.name, size: match.variant.size, qty: item.qty }] : [];
+    if (!match) return [];
+    const { product, variant } = match;
+    return [{
+      slug: product.slug,
+      name: product.name,
+      size: variant.size,
+      qty: item.qty,
+      price: variant.price,
+      description: trimLocalized(product.description, MAX_BUNDLE_ITEM_TEXT_LENGTH),
+      ingredients: trimLocalized(product.ingredients, MAX_BUNDLE_ITEM_TEXT_LENGTH),
+      howToUse: trimLocalized(product.howToUse, MAX_BUNDLE_ITEM_TEXT_LENGTH),
+      precautions: trimLocalized(product.warnings, MAX_BUNDLE_ITEM_TEXT_LENGTH)
+    }];
   });
+}
+
+function bundlesIncluding(catalog: AssistantCatalog, product: AssistantProduct): CatalogBundleRef[] {
+  const variantIds = new Set(product.variants.map((variant) => variant.id));
+  const refs = (type: "offer" | "collection", bundles: AssistantBundle[]) => bundles
+    .filter((bundle) => bundle.items.some((item) => variantIds.has(item.variantId)))
+    .map((bundle): CatalogBundleRef => ({
+      type,
+      slug: bundle.slug,
+      name: bundle.name,
+      price: bundle.price,
+      ...withOriginal(bundle.price, bundle.originalPrice),
+      inStock: bundle.stock > 0
+    }));
+  return [...refs("offer", catalog.offers), ...refs("collection", catalog.collections)];
 }
 
 /** One item's full details, or null when the shop doesn't sell that slug as that type. */
@@ -224,13 +307,17 @@ export function getCatalogItem(
   if (input.type === "product") {
     const product = catalog.products.find((row) => row.slug === input.slug);
     if (!product) return null;
+    const price = lowestPrice(product);
     return {
       type: "product",
       slug: product.slug,
       name: product.name,
       category: categoryOf(catalog, product.categoryId),
-      ...lowestPrice(product),
+      ...price,
+      ...savingOf(price.price, price.originalPrice),
       inStock: productInStock(product),
+      isNew: product.isNew ?? false,
+      isBestseller: product.isBestseller ?? false,
       description: trimLocalized(product.description),
       ingredients: trimLocalized(product.ingredients),
       howToUse: trimLocalized(product.howToUse),
@@ -240,7 +327,8 @@ export function getCatalogItem(
         price: variant.price,
         ...withOriginal(variant.price, variant.originalPrice),
         inStock: variant.stock > 0
-      }))
+      })),
+      includedIn: bundlesIncluding(catalog, product)
     };
   }
 
@@ -254,9 +342,10 @@ export function getCatalogItem(
     category: categoryOf(catalog, bundle.categoryId),
     price: bundle.price,
     ...withOriginal(bundle.price, bundle.originalPrice),
+    ...savingOf(bundle.price, bundle.originalPrice),
     inStock: bundle.stock > 0,
     description: trimLocalized(bundle.description),
-    items: bundleItems(catalog, bundle)
+    items: bundleItems(bundle, variantIndex(catalog))
   };
 }
 

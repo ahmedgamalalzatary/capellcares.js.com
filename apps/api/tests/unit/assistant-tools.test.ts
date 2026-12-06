@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assistantToolDefinitions, runAssistantTool } from "../../src/modules/ai-assistant/assistant-tools.js";
+import { assistantToolDefinitions, cartToolDefinition, runAssistantTool } from "../../src/modules/ai-assistant/assistant-tools.js";
 import type { AssistantCatalog } from "../../src/modules/ai-assistant/assistant-catalog.types.js";
 
 const catalog: AssistantCatalog = {
   categories: [{ id: 1, parentId: null, name: { ar: "العناية بالشعر", en: "Hair Care" } }],
   products: [{
+    id: 7,
     slug: "shampoo-anti-dandruff",
     name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" },
     categoryId: 1,
@@ -119,4 +120,25 @@ test("search_catalog takes onSale as a boolean, also when a model quotes it", ()
   }
   const notOnSale = runAssistantTool(catalog, "search_catalog", "{\"query\":\"dandruff\",\"onSale\":\"false\"}");
   assert.equal(notOnSale.ok && (notOnSale.data as unknown[]).length, 1);
+});
+
+test("get_cart is a separate read-only tool with no arguments, only offered to signed-in customers", () => {
+  assert.equal(cartToolDefinition.function.name, "get_cart");
+  assert.ok(cartToolDefinition.function.description.length > 20);
+  assert.deepEqual(Object.keys((cartToolDefinition.function.parameters as { properties: object }).properties), []);
+  assert.equal(assistantToolDefinitions.some((tool) => tool.function.name === "get_cart"), false);
+});
+
+test("get_cart reads the signed-in customer's bag against the live catalog", () => {
+  const result = runAssistantTool(catalog, "get_cart", "{}", { cart: [{ type: "product", productId: 7, variantId: 11, qty: 2 }] });
+  assert.ok(result.ok);
+  assert.deepEqual(result.data, {
+    lines: [{ type: "product", slug: "shampoo-anti-dandruff", name: { ar: "شامبو ضد القشرة", en: "Anti-Dandruff Shampoo" }, size: "250ml", qty: 2, price: 200, lineTotal: 400, inStock: true }],
+    itemCount: 2,
+    total: 400
+  });
+});
+
+test("get_cart without a signed-in customer is an error the model can read", () => {
+  assert.deepEqual(runAssistantTool(catalog, "get_cart", "{}"), { ok: false, error: "The customer is not signed in, so their bag can't be read." });
 });

@@ -37,6 +37,18 @@ describe("askCapellaAi", () => {
     expect(JSON.parse(String(init.body))).toEqual({ messages: [{ role: "user", text: "dry skin" }] });
   });
 
+  it("sends the signed-in customer's login so the assistant can read their bag, and no login for a guest", async () => {
+    const fetchMock = stubFetch(200, { reply: "Hi" });
+
+    await askCapellaAi([{ role: "user", text: "my bag" }], "en", { accessToken: "customer-token" });
+    await askCapellaAi([{ role: "user", text: "my bag" }], "en");
+
+    const [, signedIn] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [, guest] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(new Headers(signedIn.headers).get("authorization")).toBe("Bearer customer-token");
+    expect(new Headers(guest.headers).get("authorization")).toBeNull();
+  });
+
   it("returns the reply with its product, offer and collection cards", async () => {
     stubFetch(200, { reply: "Try this.", products: [product], offers: [{ id: 5, slug: "set" }], collections: [] });
 
@@ -111,7 +123,7 @@ describe("askCapellaAi", () => {
     it("asks for a stream, reports each progress step, and returns the answer", async () => {
       const fetchMock = stubStream([
         "{\"type\":\"progress\",\"step\":\"search\",\"query\":\"dandruff\"}\n{\"type\":\"progr",
-        "ess\",\"step\":\"details\",\"name\":\"Rose Serum\"}\n",
+        "ess\",\"step\":\"details\",\"name\":\"Rose Serum\"}\n{\"type\":\"progress\",\"step\":\"cart\"}\n",
         JSON.stringify({ type: "answer", reply: "Try this.", products: [product], offers: [], collections: [], followUps: ["How?"] }) + "\n"
       ]);
       const steps: unknown[] = [];
@@ -120,7 +132,7 @@ describe("askCapellaAi", () => {
 
       const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
       expect(new Headers(init.headers).get("accept")).toContain("application/x-ndjson");
-      expect(steps).toEqual([{ step: "search", query: "dandruff" }, { step: "details", name: "Rose Serum" }]);
+      expect(steps).toEqual([{ step: "search", query: "dandruff" }, { step: "details", name: "Rose Serum" }, { step: "cart" }]);
       expect(answer.reply).toBe("Try this.");
       expect(answer.products.map((item) => item.slug)).toEqual(["rose-serum"]);
       expect(answer.followUps).toEqual(["How?"]);

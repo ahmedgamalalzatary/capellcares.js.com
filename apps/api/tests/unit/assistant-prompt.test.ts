@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ANSWER_NOW_INSTRUCTION, CARDS_AS_JSON_INSTRUCTION, answerToolDefinition, buildSystemPrompt } from "../../src/modules/ai-assistant/assistant-prompt.js";
-import { assistantToolDefinitions } from "../../src/modules/ai-assistant/assistant-tools.js";
+import { assistantToolDefinitions, cartToolDefinition } from "../../src/modules/ai-assistant/assistant-tools.js";
 
 const allTools = [...assistantToolDefinitions, answerToolDefinition];
 
@@ -50,4 +50,32 @@ test("the instructions explain sale prices and how to find deals", () => {
 
 test("the instructions keep greetings to the first reply only", () => {
   assert.match(buildSystemPrompt("en"), /greet only in your first reply/i);
+});
+
+test("the instructions allow a light touch of humour, but never rude words, unsafe advice or leaving the shop's topic", () => {
+  const prompt = buildSystemPrompt("en");
+  assert.match(prompt, /light touch of humour/i);
+  assert.match(prompt, /never .*rude|never .*offensive/i);
+  assert.match(prompt, /never joke about health/i);
+  assert.match(prompt, /steer the chat back/i);
+});
+
+test("the instructions tell the model to read an item with get_item before answering about it, and what each field means", () => {
+  const prompt = buildSystemPrompt("en");
+  assert.match(prompt, /always call get_item/i);
+  for (const fieldName of ["howToUse", "ingredients", "precautions", "sizes", "includedIn", "saving", "items", "isBestseller"]) {
+    assert.ok(prompt.includes(fieldName), `${fieldName} is explained`);
+  }
+});
+
+test("the instructions put offers and collections first when they cover the need", () => {
+  assert.match(buildSystemPrompt("en"), /offers and collections first/i);
+});
+
+test("a signed-in customer's instructions describe get_cart; a guest's never mention it", () => {
+  const signedIn = buildSystemPrompt("en", { signedIn: true });
+  assert.ok(signedIn.includes(cartToolDefinition.function.name));
+  assert.match(signedIn, /bag/i);
+  assert.equal(buildSystemPrompt("en").includes("get_cart"), false);
+  assert.equal(buildSystemPrompt("en", { signedIn: false }).includes("get_cart"), false);
 });

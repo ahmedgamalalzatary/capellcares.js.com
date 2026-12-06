@@ -13,6 +13,11 @@ vi.mock("@/lib/api/client", () => ({
   fetchCollections: vi.fn(async () => [])
 }));
 
+// On the site the panel sits inside AuthProvider (its login lets the assistant read a signed-in customer's bag); here the visitor is a guest.
+vi.mock("@/components/providers/auth-provider", () => ({
+  useAuth: () => ({ user: null, accessToken: null })
+}));
+
 import { fetchProducts } from "@/lib/api/client";
 import { AskCapellaOverlay } from "@/components/ask-capella/ask-capella-overlay";
 import { AskCapellaButton } from "@/components/ask-capella/ask-capella-button";

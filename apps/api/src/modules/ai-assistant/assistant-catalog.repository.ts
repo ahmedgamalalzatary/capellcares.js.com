@@ -41,6 +41,7 @@ async function loadProductTextsRepo(productIds: number[]) {
 const emptyText: LocalizedText = { ar: "", en: "" };
 
 function toBundle(bundle: {
+  id: number;
   slug: string;
   name: LocalizedText;
   description: LocalizedText;
@@ -51,6 +52,7 @@ function toBundle(bundle: {
   items: Array<{ variantId: number; qty: number }>;
 }): AssistantBundle {
   return {
+    id: bundle.id,
     slug: bundle.slug,
     name: bundle.name,
     description: bundle.description,
@@ -91,6 +93,7 @@ export async function loadAssistantCatalog(): Promise<AssistantCatalog> {
     products: productRows.map((product) => {
       const texts = textsByProductId.get(product.id);
       return {
+        id: product.id,
         slug: product.slug,
         name: product.name,
         categoryId: product.categoryId,
@@ -99,6 +102,8 @@ export async function loadAssistantCatalog(): Promise<AssistantCatalog> {
         ingredients: texts?.ingredients ?? emptyText,
         howToUse: texts?.howToUse ?? emptyText,
         warnings: texts?.warnings ?? emptyText,
+        isNew: product.isNew,
+        isBestseller: product.isBestseller,
         variants: product.variants.map((variant) => {
           const price = getEffectiveVariantPrice({ price: variant.price, discount: variant.discount });
           return {
