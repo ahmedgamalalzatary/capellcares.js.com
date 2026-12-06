@@ -17,21 +17,24 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\
 const siteOrigin = escapeRegExp(new URL(FALLBACK_SITE_URL).host.replace(/^www\./, ""));
 
 /**
- * Only links into the shop are ever made clickable: a WhatsApp chat (wa.me), and the shop's own pages written as /ar/... or /en/... (with or without the shop's address).
- * Anything else the model writes stays plain text. A trailing full stop or comma is not part of the link.
+ * Only the footer's two customer service links are ever made clickable: its WhatsApp chat, and the help center page as /ar/... or /en/... (with or without the shop's address).
+ * Anything else the model writes, a wrong path or another number included, stays plain text. A trailing full stop or comma is not part of the link.
  */
-const SHOP_PATH = String.raw`(\/(?:ar|en)(?:\/[\w-]+)*\/?)(?![\w-])`;
-const LINK_PATTERN = new RegExp(
-  String.raw`(https?:\/\/wa\.me\/\d+)|https?:\/\/(?:www\.)?${siteOrigin}${SHOP_PATH}|(?<![\w./:])${SHOP_PATH}`,
-  "g"
-);
+function linkPattern(lang: Language) {
+  const footer = getDict(lang).footer;
+  const helpCenter = String.raw`(\/(?:ar|en)${escapeRegExp(footer.helpcenterHref)})\/?(?![\w-])`;
+  return new RegExp(
+    String.raw`(${escapeRegExp(footer.connectWhatsappHref)})(?!\d)|https?:\/\/(?:www\.)?${siteOrigin}${helpCenter}|(?<![\w./:])${helpCenter}`,
+    "g"
+  );
+}
 
 /** The assistant's reply split into text and links, with the footer's names for the customer service links (WhatsApp and the help center). */
 export function replyParts(text: string, lang: Language): ReplyPart[] {
   const footer = getDict(lang).footer;
   const parts: ReplyPart[] = [];
   let last = 0;
-  for (const match of text.matchAll(LINK_PATTERN)) {
+  for (const match of text.matchAll(linkPattern(lang))) {
     const [whole, whatsapp, fullAddressPath, barePath] = match;
     const path = fullAddressPath ?? barePath;
     const start = match.index ?? 0;
@@ -39,9 +42,7 @@ export function replyParts(text: string, lang: Language): ReplyPart[] {
     if (whatsapp) {
       parts.push({ type: "link", href: whatsapp, label: footer.connectWhatsapp, external: true });
     } else if (path) {
-      const href = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
-      const isHelpCenter = href.replace(/^\/(ar|en)/, "") === footer.helpcenterHref;
-      parts.push({ type: "link", href, label: isHelpCenter ? footer.helpcenter : href, external: false });
+      parts.push({ type: "link", href: path, label: footer.helpcenter, external: false });
     }
     last = start + whole.length;
   }

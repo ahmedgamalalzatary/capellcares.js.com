@@ -97,7 +97,8 @@ export function useCapellaAi({ lang, active }: { lang: Language; active: boolean
             role: "capella",
             text: answer.reply,
             results: { products: answer.products, categories: [], offers: answer.offers, collections: answer.collections },
-            followUps: answer.followUps
+            followUps: answer.followUps,
+            customerService: answer.customerService
           }]);
         });
       } catch (error) {

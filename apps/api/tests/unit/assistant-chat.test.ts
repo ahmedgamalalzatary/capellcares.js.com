@@ -65,7 +65,8 @@ test("the model searches, reads the results, then answers with its reply and pic
   assert.deepEqual(result, {
     reply: "Try our anti-dandruff shampoo.",
     picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
-    followUps: []
+    followUps: [],
+    customerService: false
   });
   assert.deepEqual(requests[0]!.tools, ["list_categories", "search_catalog", "get_item", "answer"]);
 
@@ -131,7 +132,8 @@ test("a plain-text reply after searching is turned into cards by asking once for
   assert.deepEqual(result, {
     reply: "Try our Anti-Dandruff Shampoo.",
     picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
-    followUps: []
+    followUps: [],
+    customerService: false
   });
   assert.equal(requests.length, 3);
   assert.equal(requests[2]!.json, true);
@@ -151,7 +153,7 @@ test("if that JSON follow-up fails, the plain-text reply is still shown, without
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [], customerService: false });
 });
 
 test("if the JSON follow-up request itself fails, the plain-text reply is still shown", async () => {
@@ -165,7 +167,7 @@ test("if the JSON follow-up request itself fails, the plain-text reply is still 
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+  assert.deepEqual(result, { reply: "Try our Anti-Dandruff Shampoo.", picks: { products: [], offers: [], collections: [] }, followUps: [], customerService: false });
 });
 
 test("a catalog load that outlasts the time budget ends the question with an assistant error", async () => {
@@ -187,7 +189,7 @@ test("a model that replies in plain text instead of calling answer still gets it
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Hello! What does your skin need?", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+  assert.deepEqual(result, { reply: "Hello! What does your skin need?", picks: { products: [], offers: [], collections: [] }, followUps: [], customerService: false });
 });
 
 test("the catalog is loaded once for many tool calls, and not at all when no tool needs it", async () => {
@@ -257,7 +259,8 @@ test("after the search rounds run out the model gets no tools and must answer as
   assert.deepEqual(result, {
     reply: "Here is what I found.",
     picks: { products: ["shampoo-anti-dandruff"], offers: [], collections: [] },
-    followUps: []
+    followUps: [],
+    customerService: false
   });
   assert.equal(requests.length, 3);
   assert.deepEqual(requests[2]!.tools, []);
@@ -352,7 +355,7 @@ test("a JSON answer wrapped in a Markdown code fence is still read", async () =>
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Fenced.", picks: { products: [], offers: ["hair-care-offer"], collections: [] }, followUps: [] });
+  assert.deepEqual(result, { reply: "Fenced.", picks: { products: [], offers: ["hair-care-offer"], collections: [] }, followUps: [], customerService: false });
 });
 
 test("a final turn that still calls answer as a tool is accepted", async () => {
@@ -428,6 +431,21 @@ test("a provider failure is passed up unchanged for the endpoint to report", asy
   await assert.rejects(runAssistantChat({ lang: "en", history, complete, loadCatalog }), AiProviderError);
 });
 
+test("an answer pointing the customer to customer service says so, for the chat to show the support links; otherwise it doesn't", async () => {
+  const support = scriptedModel([toolReply(call("answer", { reply: "Our team can help.", customerService: true }))]);
+  const helped = await runAssistantChat({ lang: "en", history, complete: support.complete, loadCatalog: countingLoader().loadCatalog });
+  assert.equal(helped.customerService, true);
+
+  const plain = scriptedModel([toolReply(call("answer", { reply: "Try the shampoo." }))]);
+  const shopping = await runAssistantChat({ lang: "en", history, complete: plain.complete, loadCatalog: countingLoader().loadCatalog });
+  assert.equal(shopping.customerService, false);
+
+  // Read loosely, like follow-ups: a quoted or odd value never spoils the answer.
+  const quoted = scriptedModel([textReply("{\"reply\": \"Our team can help.\", \"customerService\": \"true\"}")]);
+  const fromJson = await runAssistantChat({ lang: "en", history, complete: quoted.complete, loadCatalog: countingLoader().loadCatalog });
+  assert.equal(fromJson.customerService, true);
+});
+
 test("the answer can suggest up to three follow-up questions; blank, overlong or non-text ones are dropped", async () => {
   const { complete } = scriptedModel([toolReply(call("answer", {
     reply: "Try the shampoo.",
@@ -446,7 +464,7 @@ test("follow-ups that are not a list don't spoil the answer", async () => {
 
   const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog });
 
-  assert.deepEqual(result, { reply: "Hi.", picks: { products: [], offers: [], collections: [] }, followUps: [] });
+  assert.deepEqual(result, { reply: "Hi.", picks: { products: [], offers: [], collections: [] }, followUps: [], customerService: false });
 });
 
 test("each catalog step is reported as it starts: a search with its words, an item by its name, the category list", async () => {

@@ -32,7 +32,7 @@ test("the instructions ask for plain text, since the chat does not render Markdo
 
 test("the last-turn and cards instructions ask for a JSON object with the answer fields", () => {
   for (const instruction of [ANSWER_NOW_INSTRUCTION, CARDS_AS_JSON_INSTRUCTION]) {
-    for (const field of ["reply", "products", "offers", "collections", "followUps"]) {
+    for (const field of ["reply", "products", "offers", "collections", "followUps", "customerService"]) {
       assert.ok(instruction.includes(`"${field}"`), field);
     }
     assert.match(instruction, /JSON/);
@@ -95,11 +95,15 @@ test("precautions are always called precautions (احتياطات), never warnin
   assert.match(prompt, /precautions is empty.*safe to use/i);
 });
 
-test("for customer service the instructions give both footer links, WhatsApp and the help center page in the page's language", () => {
+test("for customer service the model sets customerService, and the chat shows the footer's two links by their names", () => {
   const ar = buildSystemPrompt("ar");
   const footer = getDict("ar").footer;
-  assert.ok(ar.includes(footer.connectWhatsappHref));
-  assert.ok(ar.includes(`/ar${footer.helpcenterHref}`));
-  assert.ok(buildSystemPrompt("en").includes(`/en${getDict("en").footer.helpcenterHref}`));
   assert.match(ar, /customer service/i);
+  assert.match(ar, /customerService to true/);
+  assert.ok(ar.includes(footer.connectWhatsapp));
+  assert.ok(ar.includes(footer.helpcenter));
+  // The model never writes the links itself: a small model gets a path wrong (it wrote /ar/chat for /ar/contact).
+  assert.match(ar, /never write links/i);
+  const answerProperties = (answerToolDefinition.function.parameters as { properties: Record<string, { type: string }> }).properties;
+  assert.equal(answerProperties.customerService?.type, "boolean");
 });

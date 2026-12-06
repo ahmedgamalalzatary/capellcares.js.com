@@ -24,6 +24,10 @@ export const answerToolDefinition: AiToolDefinition = {
           items: { type: "string" },
           maxItems: MAX_FOLLOW_UPS,
           description: "Up to three short questions the customer might ask you next, written as the customer would type them, in their language."
+        },
+        customerService: {
+          type: "boolean",
+          description: "True when you point the customer to customer service; the chat then shows the WhatsApp and help center buttons under your reply."
         }
       },
       required: ["reply"],
@@ -89,8 +93,8 @@ export function buildSystemPrompt(lang: Language, options: { signedIn?: boolean 
     "- Any other empty text means the shop has not written it yet: say so, never guess it.",
     "",
     "Customer service:",
-    `- When the customer asks for customer service or support, help with an order, delivery, returns or a refund, or to talk to a person, give both links, written exactly as here: WhatsApp ${footer.connectWhatsappHref} and the help center page /${lang}${footer.helpcenterHref}. The chat shows them as buttons named "${footer.connectWhatsapp}" and "${footer.helpcenter}".`,
-    "- Never make up phone numbers, emails or any other link.",
+    `- When the customer asks for customer service or support, help with an order, delivery, returns or a refund, or to talk to a person, set customerService to true in answer. The chat then shows two buttons under your reply: "${footer.connectWhatsapp}" (WhatsApp) and "${footer.helpcenter}" (the help center page). In your reply, tell them to use those buttons.`,
+    "- Never write links, phone numbers or emails yourself; the buttons carry the right ones.",
     "",
     ...(signedIn
       ? [
@@ -123,13 +127,13 @@ export function buildSystemPrompt(lang: Language, options: { signedIn?: boolean 
 /** Sent after a plain-text reply that came after searching: the same answer again as JSON, so the items it mentions get cards. */
 export const CARDS_AS_JSON_INSTRUCTION = [
   "Now return that same reply as a JSON object, no other text:",
-  "{\"reply\": \"the same plain-text reply\", \"products\": [\"slug\"], \"offers\": [\"slug\"], \"collections\": [\"slug\"], \"followUps\": [\"a short question the customer might ask next\"]}",
+  "{\"reply\": \"the same plain-text reply\", \"products\": [\"slug\"], \"offers\": [\"slug\"], \"collections\": [\"slug\"], \"followUps\": [\"a short question the customer might ask next\"], \"customerService\": false}",
   "List the slugs of every item your reply mentions, as found with the tools; leave a list empty when it has none."
 ].join("\n");
 
 /** The last turn has no tools (some models call tools they were not offered), so the answer comes back as a JSON object instead. */
 export const ANSWER_NOW_INSTRUCTION = [
   "You have used all your searches. Reply now with only a JSON object, no other text:",
-  "{\"reply\": \"your short plain-text reply\", \"products\": [\"slug\"], \"offers\": [\"slug\"], \"collections\": [\"slug\"], \"followUps\": [\"a short question the customer might ask next\"]}",
+  "{\"reply\": \"your short plain-text reply\", \"products\": [\"slug\"], \"offers\": [\"slug\"], \"collections\": [\"slug\"], \"followUps\": [\"a short question the customer might ask next\"], \"customerService\": false}",
   "Use only slugs you already found; leave a list empty when you have none."
 ].join("\n");

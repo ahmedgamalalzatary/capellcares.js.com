@@ -84,7 +84,7 @@ export function createAssistantRouter(options: AssistantRouterOptions = {}) {
           onProgress: stream ? (progress: AssistantProgress) => writeLine({ type: "progress", ...progress }) : undefined
         });
         const cards = await buildAssistantCards(lang, answer.picks);
-        const body = { reply: answer.reply, ...cards, followUps: answer.followUps };
+        const body = { reply: answer.reply, ...cards, followUps: answer.followUps, customerService: answer.customerService };
         if (!stream) return res.json(body);
         writeLine({ type: "answer", ...body });
         return res.end();

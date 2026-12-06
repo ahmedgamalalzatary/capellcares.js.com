@@ -115,6 +115,7 @@ test("a question is searched, answered and returned with live storefront cards; 
     assert.deepEqual(response.json.offers.map((offer: { slug: string }) => offer.slug), ["test-offer-baseline"]);
     assert.deepEqual(response.json.collections, []);
     assert.deepEqual(response.json.followUps, ["Which one is cheaper?"]);
+    assert.equal(response.json.customerService, false);
   });
 
   assert.equal(provider.requests.length, 2);

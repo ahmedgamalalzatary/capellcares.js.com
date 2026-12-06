@@ -49,6 +49,14 @@ describe("askCapellaAi", () => {
     expect(new Headers(guest.headers).get("authorization")).toBeNull();
   });
 
+  it("says whether the reply points to customer service, false when the API leaves it out", async () => {
+    stubFetch(200, { reply: "Our team can help.", customerService: true });
+    expect((await askCapellaAi([{ role: "user", text: "help" }], "en")).customerService).toBe(true);
+
+    stubFetch(200, { reply: "Hi" });
+    expect((await askCapellaAi([{ role: "user", text: "hi" }], "en")).customerService).toBe(false);
+  });
+
   it("returns the reply with its product, offer and collection cards", async () => {
     stubFetch(200, { reply: "Try this.", products: [product], offers: [{ id: 5, slug: "set" }], collections: [] });
 

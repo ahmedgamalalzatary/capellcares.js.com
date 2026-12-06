@@ -12,6 +12,8 @@ export type AskCapellaAiAnswer = {
   collections: Collection[];
   /** Short questions the customer might ask next, shown as buttons under the reply. */
   followUps: string[];
+  /** The reply points to customer service: the chat shows the WhatsApp and help center buttons under it. */
+  customerService?: boolean;
 };
 
 /** What the assistant is doing while the customer waits (sent in a streamed answer). */
@@ -141,6 +143,7 @@ export async function askCapellaAi(
     }),
     offers: list(body.offers) as Offer[],
     collections: list(body.collections) as Collection[],
-    followUps: list(body.followUps).filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    followUps: list(body.followUps).filter((item): item is string => typeof item === "string" && item.trim().length > 0),
+    customerService: body.customerService === true
   };
 }

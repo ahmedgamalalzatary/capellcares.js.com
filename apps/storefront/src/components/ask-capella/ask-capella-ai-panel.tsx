@@ -29,6 +29,18 @@ function ReplyWithLinks({ text, lang, onClose }: { text: string; lang: Language;
   );
 }
 
+const SUPPORT_BUTTON_CLASS = "rounded-(--radius-pill) border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-white";
+
+/** Under a reply that points to customer service: the footer's own two links, WhatsApp (new tab) and the help center page. */
+function SupportLinks({ lang, dict, onClose }: { lang: Language; dict: ReturnType<typeof useCapellaAi>["dict"]; onClose: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <a href={dict.footer.connectWhatsappHref} target="_blank" rel="noopener noreferrer" className={SUPPORT_BUTTON_CLASS}>{dict.footer.connectWhatsapp}</a>
+      <Link href={`/${lang}${dict.footer.helpcenterHref}`} onClick={onClose} className={SUPPORT_BUTTON_CLASS}>{dict.footer.helpcenter}</Link>
+    </div>
+  );
+}
+
 /** The Ask AI tab: the shop's AI assistant replies in words, with cards for what it recommends. The chat state lives in the overlay, whose header holds New chat. */
 export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; chat: ReturnType<typeof useCapellaAi>; onClose: () => void }) {
   const { ask, bottomRef, dict, freshIndex, input, inputRef, isAr, messages, pending, progress, send, setInput } = chat;
@@ -54,6 +66,7 @@ export function AskCapellaAiPanel({ lang, chat, onClose }: { lang: Language; cha
                 <RevealText text={msg.text} animate={i === freshIndex && !msg.error} dir={replyDirection(msg.text)} className="whitespace-pre-line leading-[1.6] text-(--ink-2)">
                   {msg.error ? undefined : <ReplyWithLinks text={msg.text} lang={lang} onClose={onClose} />}
                 </RevealText>
+                {!msg.error && msg.customerService && <SupportLinks lang={lang} dict={dict} onClose={onClose} />}
                 {!msg.error && hasAskCapellaResults(msg.results) && (
                   <AskCapellaResultSections results={msg.results} lang={lang} dict={dict} onClose={onClose} withAddToCart />
                 )}

@@ -18,7 +18,8 @@ export type AssistantTurn = { role: "user" | "assistant"; text: string };
 
 export type AssistantPicks = { products: string[]; offers: string[]; collections: string[] };
 
-export type AssistantChatResult = { reply: string; picks: AssistantPicks; followUps: string[] };
+/** `customerService`: the reply points the customer to customer service, so the chat shows the support links under it. */
+export type AssistantChatResult = { reply: string; picks: AssistantPicks; followUps: string[]; customerService: boolean };
 
 /** What the assistant is doing right now, for the customer to see while they wait. */
 export type AssistantProgress =
@@ -78,7 +79,9 @@ const answerArgs = z.object({
   offers: slugList,
   collections: slugList,
   // Read loosely: a bad suggestion is dropped, it never spoils the answer.
-  followUps: z.unknown().optional()
+  followUps: z.unknown().optional(),
+  // Read loosely too: some models quote booleans ("true").
+  customerService: z.unknown().optional()
 });
 
 function readFollowUps(value: unknown): string[] {
@@ -120,7 +123,8 @@ function parseAnswer(rawArguments: string): { ok: true; result: AssistantChatRes
         offers: uniqueCapped(parsed.data.offers),
         collections: uniqueCapped(parsed.data.collections)
       },
-      followUps: readFollowUps(parsed.data.followUps)
+      followUps: readFollowUps(parsed.data.followUps),
+      customerService: parsed.data.customerService === true || parsed.data.customerService === "true"
     }
   };
 }
@@ -151,7 +155,7 @@ function readTextReply(content: string | null, finalRound: boolean): AssistantCh
     // Broken JSON must never reach the customer as their reply.
     if (looksLikeJson || finalRound) throw new AssistantChatError("The assistant's final answer was not valid JSON");
   }
-  return { reply: text, picks: noPicks(), followUps: [] };
+  return { reply: text, picks: noPicks(), followUps: [], customerService: false };
 }
 
 /**

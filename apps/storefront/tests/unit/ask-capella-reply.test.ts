@@ -44,6 +44,13 @@ describe("replyParts", () => {
     expect(replyParts("See https://evil.example/login now", "en")).toEqual([{ type: "text", text: "See https://evil.example/login now" }]);
   });
 
+  it("links only the two support links: a wrong path or another WhatsApp number stays plain text", () => {
+    // A small model wrote /ar/chat for the help center once; it must never become a link to a missing page.
+    expect(replyParts("visit /en/chat or https://wa.me/200000000000", "en")).toEqual([
+      { type: "text", text: "visit /en/chat or https://wa.me/200000000000" }
+    ]);
+  });
+
   it("a reply with no links is one text part", () => {
     expect(replyParts("Try the shampoo.", "en")).toEqual([{ type: "text", text: "Try the shampoo." }]);
   });

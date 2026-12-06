@@ -308,6 +308,24 @@ test("getCatalogItem shows the price before the discount for sizes and bundles o
   assert.equal(offer?.originalPrice, 500);
 });
 
+test("a product with no precautions in either language is given as safe to use, so the model never says none are listed", () => {
+  const shampoo = getCatalogItem(catalog(), { type: "product", slug: "shampoo-anti-dandruff" });
+  assert.ok(shampoo && shampoo.type === "product");
+  assert.deepEqual(shampoo.precautions, {
+    ar: "لا توجد احتياطات خاصة، آمن للاستخدام حسب الطريقة الموضحة.",
+    en: "No special precautions; safe to use as described."
+  });
+
+  const offer = getCatalogItem(catalog(), { type: "offer", slug: "hair-care-offer" });
+  assert.ok(offer && offer.type === "offer");
+  assert.deepEqual(offer.items[0]!.precautions, shampoo.precautions);
+
+  // Precautions written in one language are kept as written, never replaced.
+  const lotion = getCatalogItem(catalog(), { type: "product", slug: "aloe-body-lotion" });
+  assert.ok(lotion && lotion.type === "product");
+  assert.equal(lotion.precautions.ar, "للاستخدام الخارجي فقط");
+});
+
 test("getCatalogItem works out the saving on a sale, so a small model never does the sum", () => {
   const lotion = getCatalogItem(withSale(), { type: "product", slug: "aloe-body-lotion" });
   assert.equal(lotion?.saving, 30);

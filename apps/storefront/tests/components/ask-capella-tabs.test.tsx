@@ -231,6 +231,31 @@ describe("Ask AI panel", () => {
     expect((await screen.findByText("Try the shampoo.")).closest("p")).toHaveAttribute("dir", "ltr");
   });
 
+  it("a reply pointing to customer service shows the footer's WhatsApp and help center buttons under it", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({
+      reply: "Our team will sort out your order, just tap a button below.",
+      products: [], offers: [], collections: [], followUps: [], customerService: true
+    });
+    renderOverlay("ar");
+
+    ask(screen.getByPlaceholderText("اسألي عن شعرك أو بشرتك…") as HTMLInputElement, "طلبي اتأخر");
+
+    const whatsapp = await screen.findByRole("link", { name: "خدمة العملاء" });
+    expect(whatsapp).toHaveAttribute("href", "https://wa.me/201034668590");
+    expect(whatsapp).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "مركز المساعدة" })).toHaveAttribute("href", "/ar/contact");
+  });
+
+  it("a shopping reply shows no support buttons", async () => {
+    vi.mocked(askCapellaAi).mockResolvedValueOnce({ reply: "Try the shampoo.", products: [], offers: [], collections: [], followUps: [], customerService: false });
+    renderOverlay("en");
+
+    ask(openAiTab(), "dandruff");
+
+    await screen.findByText("Try the shampoo.");
+    expect(screen.queryByRole("link", { name: "Customer Service" })).not.toBeInTheDocument();
+  });
+
   it("customer service links in a reply open: WhatsApp in a new tab, the help center in the shop", async () => {
     vi.mocked(askCapellaAi).mockResolvedValueOnce({
       reply: "Our team can help on https://wa.me/201034668590 or at /en/contact.",

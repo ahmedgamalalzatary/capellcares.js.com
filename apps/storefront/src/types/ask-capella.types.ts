@@ -13,7 +13,7 @@ export type AskCapellaTab = "search" | "ai";
 /** The AI tab's thread; a failed answer is kept for display (error) but never sent back to the assistant. */
 export type AskCapellaAiMessage =
   | { role: "user"; text: string }
-  | { role: "capella"; text: string; results: AskCapellaResults; followUps?: string[]; error?: boolean };
+  | { role: "capella"; text: string; results: AskCapellaResults; followUps?: string[]; customerService?: boolean; error?: boolean };
 
 export type AskCapellaMessage =
   | { role: "user"; text: string }

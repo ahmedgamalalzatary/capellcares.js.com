@@ -220,6 +220,18 @@ function trimLocalized(text: LocalizedText, max = MAX_TEXT_LENGTH): LocalizedTex
   return { ar: trimText(text.ar, max), en: trimText(text.en, max) };
 }
 
+/** The shop's word for an item with nothing to take care of; given as data, since a small model told "empty means safe" still says none are listed. */
+const NO_PRECAUTIONS: LocalizedText = {
+  ar: "لا توجد احتياطات خاصة، آمن للاستخدام حسب الطريقة الموضحة.",
+  en: "No special precautions; safe to use as described."
+};
+
+/** A product's precautions, or the safe-to-use note when none are written in either language. */
+function precautionsOf(product: AssistantProduct, max = MAX_TEXT_LENGTH): LocalizedText {
+  const written = product.warnings.ar.trim() || product.warnings.en.trim();
+  return written ? trimLocalized(product.warnings, max) : NO_PRECAUTIONS;
+}
+
 /** What the customer saves against the price before the discount, worked out here so a small model never has to. */
 function savingOf(price: number, originalPrice: number | undefined): { saving?: number } {
   return originalPrice != null && originalPrice > price ? { saving: Math.round((originalPrice - price) * 100) / 100 } : {};
@@ -279,7 +291,7 @@ function bundleItems(bundle: AssistantBundle, variants: Map<number, VariantMatch
       description: trimLocalized(product.description, MAX_BUNDLE_ITEM_TEXT_LENGTH),
       ingredients: trimLocalized(product.ingredients, MAX_BUNDLE_ITEM_TEXT_LENGTH),
       howToUse: trimLocalized(product.howToUse, MAX_BUNDLE_ITEM_TEXT_LENGTH),
-      precautions: trimLocalized(product.warnings, MAX_BUNDLE_ITEM_TEXT_LENGTH)
+      precautions: precautionsOf(product, MAX_BUNDLE_ITEM_TEXT_LENGTH)
     }];
   });
 }
@@ -321,7 +333,7 @@ export function getCatalogItem(
       description: trimLocalized(product.description),
       ingredients: trimLocalized(product.ingredients),
       howToUse: trimLocalized(product.howToUse),
-      precautions: trimLocalized(product.warnings),
+      precautions: precautionsOf(product),
       sizes: product.variants.map((variant) => ({
         size: variant.size,
         price: variant.price,
