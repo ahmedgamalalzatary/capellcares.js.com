@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Language } from "@capella/shared";
+import { getDict, type Language } from "@capella/shared";
 import type { StoredCartLine } from "@capella/database/drizzle/schema";
 import type { AiChatMessage, AiCompletion, AiToolCall, AiToolDefinition } from "./ai-provider.js";
 import type { AssistantCatalog } from "./assistant-catalog.types.js";
@@ -84,6 +84,17 @@ const answerArgs = z.object({
   customerService: z.unknown().optional()
 });
 
+/** The support buttons' names in both languages (the footer's own words), plus WhatsApp. */
+const SUPPORT_WORDS = [getDict("ar"), getDict("en")]
+  .flatMap((dict) => [dict.footer.connectWhatsapp, dict.footer.helpcenter, dict.footer.whatsapp])
+  .map((word) => word.toLowerCase());
+
+/** A reply that sends the customer to the support buttons by name shows them, even when a small model forgot to set customerService. */
+function namesSupport(reply: string): boolean {
+  const text = reply.toLowerCase();
+  return SUPPORT_WORDS.some((word) => text.includes(word));
+}
+
 function readFollowUps(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const texts = value
@@ -124,7 +135,7 @@ function parseAnswer(rawArguments: string): { ok: true; result: AssistantChatRes
         collections: uniqueCapped(parsed.data.collections)
       },
       followUps: readFollowUps(parsed.data.followUps),
-      customerService: parsed.data.customerService === true || parsed.data.customerService === "true"
+      customerService: parsed.data.customerService === true || parsed.data.customerService === "true" || namesSupport(parsed.data.reply)
     }
   };
 }
@@ -155,7 +166,7 @@ function readTextReply(content: string | null, finalRound: boolean): AssistantCh
     // Broken JSON must never reach the customer as their reply.
     if (looksLikeJson || finalRound) throw new AssistantChatError("The assistant's final answer was not valid JSON");
   }
-  return { reply: text, picks: noPicks(), followUps: [], customerService: false };
+  return { reply: text, picks: noPicks(), followUps: [], customerService: namesSupport(text) };
 }
 
 /**

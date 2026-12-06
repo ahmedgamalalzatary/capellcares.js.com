@@ -446,6 +446,19 @@ test("an answer pointing the customer to customer service says so, for the chat 
   assert.equal(fromJson.customerService, true);
 });
 
+test("a reply that names the support buttons shows them, even when the model forgot to set customerService", async () => {
+  for (const reply of [
+    "Tap \"Customer Service\" below to reach our team.",
+    "تقدري تكلمي خدمة العملاء من الزرار اللي تحت.",
+    "Use the Help Center button below.",
+    "كلمينا على واتساب من الزرار اللي تحت"
+  ]) {
+    const { complete } = scriptedModel([toolReply(call("answer", { reply, customerService: false }))]);
+    const result = await runAssistantChat({ lang: "en", history, complete, loadCatalog: countingLoader().loadCatalog });
+    assert.equal(result.customerService, true, reply);
+  }
+});
+
 test("the answer can suggest up to three follow-up questions; blank, overlong or non-text ones are dropped", async () => {
   const { complete } = scriptedModel([toolReply(call("answer", {
     reply: "Try the shampoo.",
