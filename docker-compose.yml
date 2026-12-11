@@ -133,6 +133,8 @@ services:
         API_INTERNAL_URL: ${STOREFRONT_BUILD_API_URL:?set STOREFRONT_BUILD_API_URL in env file}
         STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:?set STOREFRONT_REVALIDATE_SECRET in env file}
     container_name: capella-storefront
+    volumes:
+      - storefront-images:/app/apps/storefront/.next/cache/images
     mem_limit: 1280m
     init: true
     stop_grace_period: 30s
@@ -218,6 +220,7 @@ services:
       start_period: 30s
 
 volumes:
+  storefront-images:
   mysql-data:
   api-uploads:
   openwa-data:

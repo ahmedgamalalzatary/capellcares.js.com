@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { HeaderMobileDrawer } from "@/components/layout/header/mobile-drawer";
 import type { HeaderMenuEntry } from "@/lib/header-menu";
 
+vi.unmock("next/image");
+
 const menuEntries: HeaderMenuEntry[] = [
   {
     type: "offers",
@@ -77,7 +79,7 @@ beforeAll(() => {
 
 describe("HeaderMobileDrawer", () => {
   it("shows Offers and Sets tabs before categories, and no New/Bestsellers tab", () => {
-    render(createElement(HeaderMobileDrawer, {
+    const props = {
       lang: "en",
       dict: {
         nav: {
@@ -93,13 +95,18 @@ describe("HeaderMobileDrawer", () => {
       },
       menuEntries,
       isAr: false,
-      mobileOpen: true,
+      mobileOpen: false,
       user: null,
       onClose: vi.fn(),
       onSwitchLang: vi.fn(),
       onOpenSearch: vi.fn()
-    }));
-
+    } as const;
+    const { rerender } = render(createElement(HeaderMobileDrawer, props));
+    expect(screen.queryByAltText("Duo Kit")).toBeNull();
+    rerender(createElement(HeaderMobileDrawer, { ...props, mobileOpen: true }));
+    const photo = screen.getByAltText("Duo Kit");
+    expect(photo.getAttribute("loading")).toBe("lazy");
+    expect(photo.getAttribute("srcset")).toContain("w=256");
     expect(screen.getAllByRole("button").slice(1, 5).map((item) => item.textContent?.trim())).toEqual([
       "Offers",
       "Sets",
@@ -136,7 +143,7 @@ describe("HeaderMobileDrawer", () => {
 
     expect(screen.getByRole("link", { name: "All Offers →" })).toHaveAttribute("href", "/en/offers");
     expect(screen.getByRole("link", { name: "Duo Kit" })).toHaveAttribute("href", "/en/offers/duo-kit");
-    expect(screen.getByAltText("Duo Kit")).toHaveAttribute("src", "/uploads/duo-kit.jpg");
+    expect(screen.getByAltText("Duo Kit")).toHaveAttribute("src", expect.stringContaining("%2Fuploads%2Fduo-kit.jpg"));
   });
 
   it("lists each set under the Sets tab behind an 'All Sets' card", () => {
@@ -417,7 +424,7 @@ describe("HeaderMobileDrawer", () => {
     }));
 
     fireEvent.click(screen.getByRole("button", { name: "العناية" }));
-    expect(screen.getByAltText("منظفات")).toHaveAttribute("src", "/uploads/cleansers.jpg");
+    expect(screen.getByAltText("منظفات")).toHaveAttribute("src", expect.stringContaining("%2Fuploads%2Fcleansers.jpg"));
     expect(screen.queryByAltText("سيروم")).toBeNull();
   });
 });

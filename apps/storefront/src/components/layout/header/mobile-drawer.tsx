@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { HeaderMenuEntry } from "@/lib/header-menu";
@@ -221,7 +222,7 @@ export function HeaderMobileDrawer({
 
             {/* Cards — subcategories of the active tab. The incoming group slides in
                 fully opaque so the previous tab's text never ghosts through. */}
-            {activeGroup && (
+            {mobileOpen && activeGroup && (
               <div className="relative -mx-4 mt-5 overflow-hidden px-4">
                 <div
                   key={activeTab}
@@ -329,7 +330,7 @@ function CategoryCard({
   onClick: () => void;
 }) {
   const visual = imagePath ? (
-    <img src={imagePath} alt={title} className="h-full w-full object-cover" />
+    <Image width={128} height={128} loading="lazy" src={imagePath} alt={title} className="h-full w-full object-cover" />
   ) : null;
 
   return (
