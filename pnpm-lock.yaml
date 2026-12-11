@@ -206,7 +206,7 @@ importers:
         version: 0.45.2(mysql2@3.22.3(@types/node@25.8.0))
       express:
         specifier: ^4.19.2
-        version: 4.22.2(supports-color@8.1.1)
+        version: 4.22.2
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
