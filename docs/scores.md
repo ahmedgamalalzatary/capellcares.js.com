@@ -264,7 +264,18 @@ The owner picked these to be built. The others (#4, #10–#17) are on hold.
 | 8 | Compress API JSON (nginx `gzip_proxied`/`gzip_types`, Capella server blocks only; optionally move HTML compression from Next to nginx) | — |
 | 9 | Stop sending the full product list in every page (lean header/menu data) | — |
 
-The details, evidence and expected gains for each are in its section below.
+### Local implementation and verification
+
+The sections below preserve the original investigation and projections. The following checks used a local machine and synthetic data. Production capacity, checkout failure rates and mobile transfer sizes still need a comparable run after deployment.
+
+| # | Implementation and evidence |
+|---|---|
+| 1, 9 | Public pages use on-demand ISR with a 10-second revalidation interval. Product edits invalidate the shared locale layout. Local Arabic and English listing requests returned MISS then HIT. A simulated ERP edit produced fresh data then a HIT. Filtered listings, search, cart, account and checkout routes stay dynamic. About made no catalogue request. Opening search requests up to 10 bestsellers. |
+| 2, 3 | The closed drawer omits the photos. Opening it requests lazy optimized images with 128px and 256px candidates. Only `.next/cache/images` is persisted, so deploys do not carry over page or fetch caches. Verify persistence across container replacement during deployment. |
+| 5 | Native asynchronous bcrypt at cost 10 accepts existing hashes. One hash and eight concurrent checks took 181 ms locally, compared with 654 ms using bcryptjs. The longest timer gap was 16 ms versus 569 ms. This single run does not establish VPS throughput. |
+| 6 | COD and online reservations combine quantities and lock variants by numeric ID. MySQL deadlock 1213 retries the database transaction once. A second deadlock returns a safe 503. Failure injection verified the retry count and response. With 110 concurrent local COD attempts alternating the order of two variants with 100 units each, 100 orders committed, 10 correctly failed for insufficient stock, and both stock counts reached zero. |
+| 7 | MySQL groups revenue and units, with 62 days of hourly dashboard data. The report returns 20 detail rows initially. Further pages and sorts use `/api/erp/sales/orders`. A local fixture with two standalone lines per accepted order took 182 ms for 6,173 orders and 2,371 ms for 100,000. Bundle and refund workloads require additional measurement. |
+| 8 | [API gzip snippet](../docker/storefront-api-gzip.conf) prepared for the store API only. Deployment still requires including it in the API server block, checking for existing directives, running `nginx -t` before reload and verifying a JSON GET with and without gzip. HTML compression stays in Next.js. |
 
 ---
 
@@ -512,13 +523,13 @@ Memory grows the same way. During the ERP ramp, the copy API went from ~120 MB t
 
 ---
 
-## 9. Every page carries the full product list
+## 9. The shared layout loads the product catalogue
 
 **Evidence:**
 - HTML (before gzip) is 206 KB for cart, 280 KB for product detail, 540 KB for shop and **1.3 MB for `/ar/products`**.
 - Mobile Chrome measured **1.1–1.3 s of blocking JavaScript** (TBT) on the products list.
 
-**Cause:** the `[lang]` layout loads all products and passes them to the header menu and search suggestions (`layout.tsx:40–50`), so every page serializes product data it mostly doesn't use.
+**Cause:** the original `[lang]` layout fetched all products, then passed menu links and up to ten full bestseller records to the header. The original measurements do not establish that the whole catalogue was serialized on every page. The products grid still requires its own product data.
 
 **Fix:** give the header and menu only what they show: names, slugs and one small image for a few items. Load search suggestions when the search opens.
 

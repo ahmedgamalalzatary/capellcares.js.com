@@ -14,7 +14,7 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { paymentStatusLabel, paymentStatusTone } from "@/lib/payment-status";
 import { useStore } from "@/lib/store";
 import { SmartPagination } from "@/components/admin/smart-pagination";
-import { useLocalList } from "@/hooks/use-paginated-list";
+import { useLocalList, usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
 import type { ListSchema } from "@/lib/pagination";
 import type { SalesAnalytics } from "@/lib/store/types";
 
@@ -28,16 +28,10 @@ const variantAccessors = {
   units: (item: SalesAnalytics["variantTotals"][number]) => item.unitsSold,
   revenue: (item: SalesAnalytics["variantTotals"][number]) => item.revenue
 };
-const orderAccessors = {
-  code: (item: SalesAnalytics["orders"][number]) => item.orderCode,
-  status: (item: SalesAnalytics["orders"][number]) => item.paymentStatus,
-  total: (item: SalesAnalytics["orders"][number]) => item.totalAmount,
-  units: (item: SalesAnalytics["orders"][number]) => item.unitsSold,
-  date: (item: SalesAnalytics["orders"][number]) => item.createdAt
-};
+type OrderSort = "code" | "status" | "total" | "units" | "date";
 
 const TOTALS_LIST = { filters: {}, sortKeys: ["name", "units", "revenue"] } satisfies ListSchema<never, keyof typeof productAccessors>;
-const ORDERS_LIST = { filters: {}, sortKeys: ["code", "status", "total", "units", "date"] } satisfies ListSchema<never, keyof typeof orderAccessors>;
+const ORDERS_LIST = { filters: {}, sortKeys: ["code", "status", "total", "units", "date"] } satisfies ListSchema<never, OrderSort>;
 
 
 export default function SalesPage() {
@@ -58,7 +52,13 @@ function SalesPageContent() {
 
   const products = useLocalList(sales.productTotals, productAccessors, { listId: "sales-products", schema: TOTALS_LIST, paramPrefix: "products_" });
   const variants = useLocalList(sales.variantTotals, variantAccessors, { listId: "sales-variants", schema: TOTALS_LIST, paramPrefix: "variants_" });
-  const orders = useLocalList(sales.orders, orderAccessors, { listId: "sales-orders", schema: ORDERS_LIST });
+  const list = usePaginatedList<never, OrderSort>({ listId: "sales-orders", schema: ORDERS_LIST });
+  const firstPage = list.state.page === 1 && !list.state.sort;
+  const remote = useServerPage<SalesAnalytics["orders"][number]>(
+    list.ready && !firstPage ? `/api/erp/sales/orders?${list.requestQuery}` : null
+  );
+  const orderRows = firstPage ? sales.orders : remote.items;
+  const orderLoading = !loaded || (!firstPage && remote.loading);
 
   return (
     <AdminShell
@@ -137,16 +137,16 @@ function SalesPageContent() {
         <Table>
           <THead>
             <tr>
-              <SortableTH direction={orders.sort?.key === "code" ? orders.sort.direction : null} onSort={() => orders.toggleSort("code")}>كود الطلب</SortableTH>
-              <SortableTH direction={orders.sort?.key === "status" ? orders.sort.direction : null} onSort={() => orders.toggleSort("status")}>الحالة</SortableTH>
-              <SortableTH direction={orders.sort?.key === "total" ? orders.sort.direction : null} onSort={() => orders.toggleSort("total")}>الإجمالي</SortableTH>
-              <SortableTH direction={orders.sort?.key === "units" ? orders.sort.direction : null} onSort={() => orders.toggleSort("units")}>الوحدات</SortableTH>
+              <SortableTH direction={list.state.sort?.key === "code" ? list.state.sort.direction : null} onSort={() => list.toggleSort("code")}>كود الطلب</SortableTH>
+              <SortableTH direction={list.state.sort?.key === "status" ? list.state.sort.direction : null} onSort={() => list.toggleSort("status")}>الحالة</SortableTH>
+              <SortableTH direction={list.state.sort?.key === "total" ? list.state.sort.direction : null} onSort={() => list.toggleSort("total")}>الإجمالي</SortableTH>
+              <SortableTH direction={list.state.sort?.key === "units" ? list.state.sort.direction : null} onSort={() => list.toggleSort("units")}>الوحدات</SortableTH>
               <TH>العناصر</TH>
-              <SortableTH direction={orders.sort?.key === "date" ? orders.sort.direction : null} onSort={() => orders.toggleSort("date")}>التاريخ</SortableTH>
+              <SortableTH direction={list.state.sort?.key === "date" ? list.state.sort.direction : null} onSort={() => list.toggleSort("date")}>التاريخ</SortableTH>
             </tr>
           </THead>
           <TBody>
-            {orders.sortedRows.map((order) => (
+            {orderRows.map((order) => (
               <TR key={order.orderId}>
                 <TD data-cell="lead" className="text-text-strong"><code className="mono text-sm">{order.orderCode}</code></TD>
                 <TD data-label="الحالة"><Badge tone={paymentStatusTone[order.paymentStatus]}>{paymentStatusLabel[order.paymentStatus]}</Badge></TD>
@@ -162,11 +162,12 @@ function SalesPageContent() {
                 <TD data-label="التاريخ" className="whitespace-nowrap text-text-2">{formatDate(order.createdAt)}</TD>
               </TR>
             ))}
-            {orders.sortedRows.length === 0 ? <TableState colSpan={6}><TableEmpty label="لا توجد طلبات بعد." /></TableState> : null}
+            {!firstPage && remote.error ? <TableState colSpan={6}><TableEmpty label="تعذّر تحميل الطلبات." /></TableState> :
+              !orderLoading && orderRows.length === 0 ? <TableState colSpan={6}><TableEmpty label="لا توجد طلبات بعد." /></TableState> : null}
           </TBody>
         </Table>
       </Card>
-      <SmartPagination {...orders.paginationProps(orders.total, !loaded)} />
+      <SmartPagination {...list.paginationProps(firstPage ? sales.summary.totalOrders : remote.total, orderLoading)} />
     </AdminShell>
   );
 }

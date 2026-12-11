@@ -1,9 +1,8 @@
 import type { Offer, Product, VariantDiscount } from "@capella/shared";
 import { LOW_STOCK_LIMIT } from "@/lib/stock";
-import type { SalesAnalytics } from "@/lib/store/types";
+import type { SalesBucket as SaleOrder } from "@/lib/store/types";
 
 export type DashboardRange = "today" | "7d" | "30d";
-type SaleOrder = SalesAnalytics["orders"][number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const rangeDays: Record<DashboardRange, number> = { today: 1, "7d": 7, "30d": 30 };
@@ -40,7 +39,7 @@ export function salesPulse(orders: SaleOrder[], range: DashboardRange, now: Date
       continue;
     }
     revenue += order.totalAmount;
-    orderCount += 1;
+    orderCount += order.orderCount ?? 1;
     units += order.unitsSold;
     // Rounding absorbs a daylight-saving hour between the two midnights.
     const index = range === "today" ? createdAt.getHours() : Math.round((startOfDay(createdAt).getTime() - start.getTime()) / DAY_MS);

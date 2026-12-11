@@ -35,7 +35,16 @@ export type PaymobReconciliationPayload = {
   callbackProblems: PaymobCallbackProblem[];
 };
 
+export type SalesBucket = {
+  orderCount?: number;
+  createdAt: string;
+  totalAmount: number;
+  unitsSold: number;
+  items: Array<{ label: string; productId: number; variantId: number; unitsSold: number }>;
+};
+
 export type SalesAnalytics = {
+  hourly?: SalesBucket[];
   summary: {
     totalOrders: number;
     totalUnitsSold: number;

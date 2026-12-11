@@ -1,7 +1,10 @@
 import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api/client";
 import { formatMoney } from "@/lib/format";
+
+vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn() } }));
 
 vi.mock("@/components/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
@@ -54,6 +57,9 @@ const exactly = (expected: string) => (_content: string, element: Element | null
 describe("SalesPage", () => {
   afterEach(() => {
     cleanup();
+    window.history.replaceState({}, "", "/sales");
+    sessionStorage.clear();
+    vi.mocked(api.get).mockReset();
     mockedUseAdminAuth.mockReset();
     mockedUseAdminAuth.mockReturnValue({ user: allowedUser, hydrated: true, logout: vi.fn() });
   });
@@ -86,6 +92,20 @@ describe("SalesPage", () => {
     expect(screen.getByText("مقبول")).toBeInTheDocument();
     expect(screen.queryByText("denied")).not.toBeInTheDocument();
     expect(screen.queryByText("accepted")).not.toBeInTheDocument();
+  });
+
+  it("restores the server order page without changing the summary", async () => {
+    window.history.replaceState({}, "", "/sales?page=2&sort=units&dir=desc");
+    vi.mocked(api.get).mockResolvedValueOnce({
+      items: [{ orderId: 21, orderCode: "SALE-021", paymentStatus: "accepted", totalAmount: 35,
+        unitsSold: 1, createdAt: "2026-05-18T00:00:00.000Z", items: [] }],
+      pagination: { total: 21 }
+    });
+    render(createElement(SalesPage));
+    expect(await screen.findByText("SALE-021")).toBeInTheDocument();
+    expect(screen.queryByText("SALE-001")).toBeNull();
+    expect(screen.getByText(money(140))).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith("/api/erp/sales/orders?page=2&sort=units&dir=desc");
   });
 
   it("renders summary metrics and per-order breakdown", () => {

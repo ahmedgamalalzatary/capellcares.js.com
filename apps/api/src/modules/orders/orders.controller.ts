@@ -1,3 +1,4 @@
+import { salesOrdersPage, salesQuery } from "./order/sales.js";
 import type { Response } from "express";
 import { z } from "zod";
 import {
@@ -64,6 +65,12 @@ export async function resolveAdminOrderReviewFlagController(req: AuthenticatedRe
     throw error;
   }
   return res.json({ ok: true });
+}
+
+export async function getSalesOrdersController(req: AuthenticatedRequest, res: Response) {
+  const query = salesQuery.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ message: "Invalid sales list query" });
+  return res.json(await salesOrdersPage(query.data));
 }
 
 export async function getAdminSalesController(_req: AuthenticatedRequest, res: Response) {

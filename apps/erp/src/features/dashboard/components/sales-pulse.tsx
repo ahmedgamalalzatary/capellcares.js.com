@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { daysPhrase, salesPulse, type DashboardRange } from "@/features/dashboard/lib/metrics";
 import { formatMoney, formatNumber } from "@/lib/format";
-import type { SalesAnalytics } from "@/lib/store/types";
+import type { SalesBucket } from "@/lib/store/types";
 import { cn } from "@/lib/utils";
 
 export const rangeLabels: Record<DashboardRange, string> = { today: "اليوم", "7d": "7 أيام", "30d": "30 يومًا" };
@@ -19,7 +19,7 @@ export function SalesPulse({
   loaded,
   payments,
 }: {
-  sales: SalesAnalytics["orders"];
+  sales: SalesBucket[];
   range: DashboardRange;
   now: Date;
   loaded: boolean;

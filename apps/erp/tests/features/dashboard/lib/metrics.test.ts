@@ -24,6 +24,11 @@ const sales = [
 ];
 
 describe("salesPulse", () => {
+  it("counts the orders inside each hourly total", () => {
+    const hour = { ...sale(1, at(9, 10), 240, 9), orderCount: 4 };
+    expect(salesPulse([hour], "today", now)).toMatchObject({ orderCount: 4, averageOrder: 60, units: 9 });
+  });
+
   it("sums today's sales hour by hour and compares them with yesterday", () => {
     const pulse = salesPulse(sales, "today", now);
 

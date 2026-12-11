@@ -297,7 +297,8 @@ export class ErpStore {
             summary: result.summary ?? emptySales.summary,
             productTotals: result.productTotals ?? emptySales.productTotals,
             variantTotals: result.variantTotals ?? emptySales.variantTotals,
-            orders: result.orders ?? emptySales.orders
+            orders: result.orders ?? emptySales.orders,
+            hourly: result.hourly
           };
         }
       }

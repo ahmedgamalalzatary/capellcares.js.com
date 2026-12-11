@@ -41,7 +41,7 @@ import { adminAnnouncementsRoutes } from "./announcements/admin-announcements.ro
 import { adminOrdersRoutes } from "../orders/admin-orders.routes.js";
 import { shippingOverviewRoutes } from "../shipping/shipping-overview.routes.js";
 import { shippingActionRoutes } from "../shipping/shipping-action.routes.js";
-import { getAdminSalesController } from "../orders/orders.controller.js";
+import { getAdminSalesController, getSalesOrdersController } from "../orders/orders.controller.js";
 import { adminStaffManagementRoutes } from "./staff-management/admin-staff-management.routes.js";
 import { adminReviewsRoutes } from "./reviews/admin-reviews.routes.js";
 import { adminBulkApplyDiscount } from "./discounts/admin-discounts.controller.js";
@@ -69,6 +69,7 @@ adminRoutes.post("/categories/reorder", requireErpPermission("categories.update"
 adminRoutes.delete("/categories/:id", requireErpPermission("categories.soft_delete"), wrapAsync(adminSoftDeleteCategory));
 adminRoutes.post("/categories/:id/restore", requireErpPermission("categories.restore"), wrapAsync(adminRestoreCategory));
 adminRoutes.delete("/categories/:id/permanent", requireErpPermission("categories.permanent_delete"), wrapAsync(adminHardDeleteCategory));
+adminRoutes.get("/sales/orders", requireErpPermission("sales.read"), wrapAsync(getSalesOrdersController));
 adminRoutes.get("/sales", requireErpPermission("sales.read"), wrapAsync(getAdminSalesController));
 
 adminRoutes.get("/offers", requireErpPermission("offers.read"), wrapAsync(adminListOffers));

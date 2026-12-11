@@ -36,6 +36,7 @@ export default function DashboardPage() {
   const offers = useStore((s) => s.offers);
   const collections = useStore((s) => s.collections);
   const sales = useStore((s) => s.sales);
+  const salesBuckets = sales.hourly ?? sales.orders;
   const loaded = useStore((s) => s.loaded);
   const [range, setRange] = useState<DashboardRange>("7d");
   // The clock is read after mount: the server renders in its own time zone, so a greeting or a "today" window from it would not match the browser's.
@@ -70,7 +71,7 @@ export default function DashboardPage() {
   const ready = loaded && now !== null;
   // The pending-payments count comes from its own request, so the attention strip waits for it too.
   const attentionReady = ready && (!canReadOrders || allTimePayments !== null);
-  const alerts = stockAlerts(products, sales.orders, clock, 30);
+  const alerts = stockAlerts(products, salesBuckets, clock, 30);
   const periodLabel = range === "today" ? "اليوم" : `آخر ${rangeLabels[range]}`;
 
   const greeting = now && user
@@ -117,15 +118,15 @@ export default function DashboardPage() {
         {canReadSales ? (
           <div className="grid gap-5 xl:grid-cols-2">
             <SalesPulse
-              sales={sales.orders}
+              sales={salesBuckets}
               range={range}
               now={clock}
               loaded={ready}
               payments={canReadOrders ? periodPayments : null}
             />
             <TopSellers
-              rows={topSellers(sales.orders, period.start, products, 5)}
-              slow={canReadProducts ? slowMovers(products, sales.orders, clock, 30) : null}
+              rows={topSellers(salesBuckets, period.start, products, 5)}
+              slow={canReadProducts ? slowMovers(products, salesBuckets, clock, 30) : null}
               periodLabel={periodLabel}
               loaded={ready}
             />

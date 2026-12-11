@@ -266,3 +266,39 @@ test("erp sales tags every order item with the product and variant it sold", asy
     ].sort());
   });
 });
+
+test("sales pages keep lifetime and hourly totals including partial refunds and shipping", async () => {
+  const ids = await getBaselineIds();
+  const inserted = await db.insert(orders).values(Array.from({ length: 21 }, (_, i) => ({
+    orderCode: `PAGE-${100 + i}`, customerType: "guest" as const, fullName: "Buyer",
+    phone: "01012345678", email: "buyer@example.com", governorate: "Cairo",
+    cityArea: "Nasr City", addressLine: "Street", buildingApartment: "1",
+    paymentMethod: "paymob" as const, paymentStatus: "accepted" as const,
+    providerPaymentStatus: "partially_refunded" as const, refundedAmountCents: 5000,
+    shippingAmountCents: 1000, totalAmount: "100.00"
+  }))).$returningId();
+  await db.insert(orderItems).values(inserted.map(({ id }) => ({
+    orderId: id, itemType: "product_variant" as const, variantId: ids.firstVariantId,
+    qty: 2, unitPrice: "45.00", lineTotal: "90.00"
+  })));
+  await withTestServer(app, async (request) => {
+    const headers = await getAdminAuthHeaders(request);
+    const report = await request("/api/erp/sales", { headers });
+    assert.equal(report.status, 200);
+    assert.deepEqual(report.json.summary, { totalOrders: 21, totalUnitsSold: 42, totalRevenue: 945 });
+    assert.equal(report.json.orders.length, 20);
+    assert.equal(report.json.variantTotals[0].revenue, 945);
+    assert.equal(report.json.hourly.reduce((sum: number, row: any) => sum + row.orderCount, 0), 21);
+    assert.equal(report.json.hourly.flatMap((row: any) => row.items)
+      .reduce((sum: number, item: any) => sum + item.unitsSold, 0), 42);
+    const second = await request("/api/erp/sales/orders?page=2&sort=code&dir=asc", { headers });
+    assert.equal(second.status, 200);
+    assert.equal(second.json.pagination.total, 21);
+    assert.deepEqual(second.json.items.map((row: any) => row.orderCode), ["PAGE-120"]);
+    assert.equal(second.json.items[0].totalAmount, 45);
+    const byUnits = await request("/api/erp/sales/orders?page=2&sort=units&dir=desc", { headers });
+    assert.equal(byUnits.status, 200);
+    assert.equal(byUnits.json.items[0].unitsSold, 2);
+    assert.equal((await request("/api/erp/sales/orders?sort=unknown", { headers })).status, 400);
+  });
+});
