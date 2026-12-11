@@ -1,3 +1,4 @@
+import { orderedStock, retryStockTransaction } from "./stock-transaction.js";
 import { and, eq, gt, gte, inArray, lte, notExists, or, sql } from "drizzle-orm";
 import { db } from "@capella/database/src/db";
 import { checkoutReservations, checkoutSessions, paymentAttempts, paymobCallbackInbox, productVariants } from "@capella/database/drizzle/schema";
@@ -37,7 +38,7 @@ interface ReservedCheckoutInput {
 }
 
 export async function createReservedCheckout(input: ReservedCheckoutInput) {
-  return db.transaction(async (tx) => {
+  return retryStockTransaction(() => db.transaction(async (tx) => {
     if (input.promo) await lockAndRecheckPromo(tx, input.promo, new Date(), input.idempotencyKey);
     const [session] = await tx.insert(checkoutSessions).values({
       publicId: input.publicId,
@@ -70,7 +71,7 @@ export async function createReservedCheckout(input: ReservedCheckoutInput) {
     }).$returningId();
     if (input.promo) await reservePromoUse(tx, input.promo, session.id, input.promoShippingWaivedCents ?? 0);
 
-    for (const reservation of input.reservations) {
+    for (const reservation of orderedStock(input.reservations)) {
       const result = await tx.update(productVariants)
         .set({ stockQty: sql`${productVariants.stockQty} - ${reservation.qty}` })
         .where(and(
@@ -103,7 +104,7 @@ export async function createReservedCheckout(input: ReservedCheckoutInput) {
     }
 
     return { id: session.id, publicId: input.publicId, paymentAttemptId };
-  });
+  }));
 }
 
 /** How many expired sessions one sweep may examine. Keeps lock hold time bounded. */

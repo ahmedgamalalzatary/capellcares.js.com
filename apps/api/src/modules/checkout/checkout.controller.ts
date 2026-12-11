@@ -1,3 +1,4 @@
+import { isDeadlock } from "./stock-transaction.js";
 import type { Response } from "express";
 import type { AuthenticatedRequest } from "../../middlewares/auth.middleware.js";
 import { PaymobMinimumError, PaymobUnavailableError, submitCheckout } from "./checkout.service.js";
@@ -53,6 +54,20 @@ export function checkoutController(req: AuthenticatedRequest, res: Response) {
         res.status(409).json({ code: "CHECKOUT_AMOUNT_CHANGED", message: error.message });
         return;
       }
-      res.status(400).json({ message: error.message });
+      if (isDeadlock(error)) {
+        res.status(503).json({ message: "Checkout is busy. Please try again." });
+        return;
+      }
+      const message = error instanceof Error ? error.message : "";
+      if ([
+        "Invalid Egyptian phone number", "Invalid governorate", "Unsupported payment method",
+        "At least one item is required", "Quantity must be positive", "Insufficient stock",
+        "Idempotency-Key header is required for checkout", "Idempotency key belongs to a different checkout",
+        "Checkout already completed", "Checkout is no longer payable", "Paymob checkout initiation is still in progress"
+      ].includes(message) || /^(Field is required: [a-zA-Z]+|(Variant|Offer|Collection) not found: [0-9]+)$/.test(message)) {
+        res.status(400).json({ message });
+        return;
+      }
+      res.status(500).json({ message: "Checkout could not be completed. Please try again." });
     });
 }

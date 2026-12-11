@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../../../services/password.js";
 import { db } from "@capella/database/src/db";
 import {
   createAdminUser,
@@ -130,7 +130,7 @@ export async function createAdminStaffController(req: ErpAuthenticatedRequest, r
     return res.status(409).json({ error: "Staff email already exists" });
   }
 
-  const passwordHash = await bcrypt.hash(input.password ?? "", 10);
+  const passwordHash = await hashPassword(input.password ?? "");
   await syncPermissionCatalog();
 
   try {
@@ -177,7 +177,7 @@ export async function updateAdminStaffController(req: ErpAuthenticatedRequest, r
 
   const input = parseStaffMutationBody(req.body, { requirePassword: false });
   const passwordChanged = typeof input.password === "string" && input.password.trim().length > 0;
-  const nextPasswordHash = passwordChanged ? await bcrypt.hash(input.password ?? "", 10) : undefined;
+  const nextPasswordHash = passwordChanged ? await hashPassword(input.password ?? "") : undefined;
   const nextPasswordEncrypted = passwordChanged ? encryptStaffPassword(input.password ?? "") : undefined;
 
   const item = await db.transaction(async (tx) => {

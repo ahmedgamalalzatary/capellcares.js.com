@@ -18,7 +18,7 @@
   "dependencies": {
     "@capella/database": "workspace:*",
     "@capella/shared": "workspace:*",
-    "bcryptjs": "^2.4.3",
+    "bcrypt": "6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "drizzle-orm": "^0.45.2",
@@ -28,6 +28,8 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "bcryptjs": "^2.4.3",
+    "@types/bcrypt": "^6.0.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.17",

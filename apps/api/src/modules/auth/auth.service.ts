@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from "../../services/password.js";
 import { EmailTakenError, InvalidCredentialsError } from "./auth-errors.js";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { createCustomer, findCustomerByEmail, findCustomerById } from "./customer.repository.js";
@@ -34,7 +34,7 @@ function resolveJwtAccessTtl(raw: string | undefined): JwtExpiresIn {
 export async function signup(input: { name: string; email: string; password: string }) {
   const existing = await findCustomerByEmail(input.email);
   if (existing) throw new EmailTakenError();
-  const passwordHash = await bcrypt.hash(input.password, 10);
+  const passwordHash = await hashPassword(input.password);
   const created = await createCustomer({ name: input.name, email: input.email, passwordHash });
   return { id: created.id, name: input.name, email: input.email };
 }
@@ -42,7 +42,7 @@ export async function signup(input: { name: string; email: string; password: str
 export async function login(input: { email: string; password: string }) {
   const customer = await findCustomerByEmail(input.email);
   if (!customer) throw new InvalidCredentialsError();
-  const ok = await bcrypt.compare(input.password, customer.passwordHash);
+  const ok = await verifyPassword(input.password, customer.passwordHash);
   if (!ok) throw new InvalidCredentialsError();
   const session = await createRefreshSession({ accountType: "customer", customerId: customer.id });
   const accessToken = issueAccessToken(customer.id, session.sessionId);

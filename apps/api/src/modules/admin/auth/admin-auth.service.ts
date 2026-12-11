@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from "../../../services/password.js";
 import { InvalidCredentialsError } from "../../auth/auth-errors.js";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import {
@@ -70,7 +70,7 @@ export async function loginAdmin(
   if (admin.role === "staff" && !admin.isActive) {
     throw new InvalidCredentialsError("Invalid admin credentials");
   }
-  const ok = await bcrypt.compare(input.password, admin.passwordHash);
+  const ok = await verifyPassword(input.password, admin.passwordHash);
   if (!ok) throw new InvalidCredentialsError("Invalid admin credentials");
 
   const accessSecret = resolveSecret("JWT_ACCESS_SECRET", {
@@ -97,14 +97,14 @@ export async function ensureBootstrapAdmin(env: NodeJS.ProcessEnv = process.env)
     throw new Error("Admin credentials are not configured");
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await hashPassword(password);
   const existing = await findFirstAdminUser();
   if (!existing) {
     await createAdminUser({ name, email, passwordHash, role: "admin", isActive: true });
     return;
   }
 
-  const passwordMatches = await bcrypt.compare(password, existing.passwordHash);
+  const passwordMatches = await verifyPassword(password, existing.passwordHash);
   if (existing.email !== email || existing.name !== name || !passwordMatches) {
     await updateAdminUser(existing.id, { name, email, passwordHash, role: "admin", isActive: true });
   }

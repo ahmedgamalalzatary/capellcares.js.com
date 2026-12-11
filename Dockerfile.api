@@ -20,9 +20,7 @@ COPY apps/api/ apps/api/
 COPY packages/database/ packages/database/
 COPY packages/shared/ packages/shared/
 # Bundle the API (inlining @capella/* TS + pure-JS deps) into a single
-# dist/server.mjs. Only mysql2 stays external, so the runtime node_modules is
-# just mysql2 + its transitive deps instead of the whole workspace
-# dependency closure (which would drag in @capella/shared's React/Radix/Lucide).
+# dist/server.mjs. Keep mysql2 and the native bcrypt binding in runtime dependencies.
 RUN pnpm --filter @capella/api build:bundle
 
 FROM base AS runtime-deps

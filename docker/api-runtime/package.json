@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "dependencies": {
+    "bcrypt": "6.0.0",
     "mysql2": "3.22.3"
   }
 }

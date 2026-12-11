@@ -1,3 +1,4 @@
+import { orderedStock, retryStockTransaction } from "../../checkout/stock-transaction.js";
 import { db } from "@capella/database/src/db";
 import { checkoutReservations, collectionItems, offerItems, orderItems, orders, orderReviewFlags, paymentAttempts, productVariants, shippingWorkItems } from "@capella/database/drizzle/schema";
 import { and, eq, gt, gte, isNotNull, isNull, lte, notExists, or, sql } from "drizzle-orm";
@@ -199,9 +200,11 @@ export async function createOrderWithItems(input: {
   /** The promo code this order uses; re-checked and counted under the code's row lock in this same transaction. */
   promo?: PromoApplication | null;
 }) {
-  return db.transaction(async (tx) => {
+  return retryStockTransaction(() => db.transaction(async (tx) => {
+    const items = input.items.map((item) => ({ ...item }));
+    const stock: Array<{ variantId: number; qty: number }> = [];
     if (input.promo) await lockAndRecheckPromo(tx, input.promo);
-    for (const item of input.items) {
+    for (const item of items) {
       if (item.itemType === "offer") {
         if (item.offerId == null) {
           throw new Error("Order item.itemType=offer requires non-null item.offerId before querying offerItems");
@@ -215,7 +218,7 @@ export async function createOrderWithItems(input: {
         }
 
         for (const component of item.snapshotComponents) {
-          await decrementVariantStock(tx, component.variantId, component.qty * item.qty);
+          stock.push({ variantId: component.variantId, qty: component.qty * item.qty });
         }
       } else {
         if (item.itemType === "collection") {
@@ -231,7 +234,7 @@ export async function createOrderWithItems(input: {
           }
 
           for (const component of item.snapshotComponents) {
-            await decrementVariantStock(tx, component.variantId, component.qty * item.qty);
+            stock.push({ variantId: component.variantId, qty: component.qty * item.qty });
           }
           continue;
         }
@@ -239,8 +242,12 @@ export async function createOrderWithItems(input: {
         if (item.variantId == null) {
           throw new Error("Order item requires non-null item.variantId before calling decrementVariantStock");
         }
-        await decrementVariantStock(tx, item.variantId, item.qty);
+        stock.push({ variantId: item.variantId, qty: item.qty });
       }
+    }
+
+    for (const { variantId, qty } of orderedStock(stock)) {
+      await decrementVariantStock(tx, variantId, qty);
     }
 
     const [order] = await tx.insert(orders).values({
@@ -263,7 +270,7 @@ export async function createOrderWithItems(input: {
       .where(eq(orders.id, order.id));
 
     await tx.insert(orderItems).values(
-      input.items.map((item) => ({
+      items.map((item) => ({
         orderId: order.id,
         itemType: item.itemType ?? "product_variant",
         variantId: item.variantId ?? null,
@@ -304,7 +311,7 @@ export async function createOrderWithItems(input: {
         .where(and(eq(shippingWorkItems.orderId, order.id), eq(shippingWorkItems.operation, "create_delivery"), eq(shippingWorkItems.status, "pending")));
     }
     return { id: order.id, orderCode };
-  });
+  }));
 }
 
 export async function updateOrderPaymentStatusRepo(

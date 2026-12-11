@@ -607,3 +607,33 @@ test("checkout rate limit buckets each forwarded client separately behind a prox
     assert.notEqual((await post("203.0.113.11")).status, 429);
   });
 });
+
+test("checkout retries a rolled-back deadlock once and hides SQL on exhaustion", async (t) => {
+  const ids = await getBaselineIds();
+  const transaction = t.mock.method(db, "transaction", async () => {
+    throw new Error("Failed query: update product_variants set stock_qty = ?", {
+      cause: Object.assign(new Error("Deadlock"), { errno: 1213 })
+    });
+  });
+  await withTestServer(app, async (request) => {
+    const response = await request("/api/v1/checkout", {
+      method: "POST",
+      headers: { "x-forwarded-for": "192.0.2.34", "content-type": "application/json", "idempotency-key": crypto.randomUUID() },
+      body: JSON.stringify({
+        fullName: "Existing Guest",
+        phone: "01012345678",
+        email: "seed-customer@capella.test",
+        governorate: "Cairo",
+        cityArea: "Nasr City",
+        addressLine: "Street 10",
+        buildingApartment: "Building 4",
+        paymentMethod: "cod",
+        items: [{ type: "product", variantId: ids.firstVariantId, qty: 1 }]
+      })
+    });
+
+    assert.equal(transaction.mock.callCount(), 2);
+    assert.equal(response.status, 503);
+    assert.doesNotMatch(JSON.stringify(response.json), /query|product_variants|stock_qty/i);
+  });
+});
