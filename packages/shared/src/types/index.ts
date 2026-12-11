@@ -397,6 +397,9 @@ export interface OrderItem {
   promoDiscountAmount?: number | null;
   promoReplacedDiscountId?: number | null;
   isPromoGift?: boolean;
+  /** A free add-on the bought item earned: its own line at 0. */
+  isAddon?: boolean;
+  addonId?: number | null;
   createdAt?: string;
   updatedAt?: string;
   review?: OrderItemReview | null;

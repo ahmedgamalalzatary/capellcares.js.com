@@ -6,6 +6,7 @@ import type { RelatedItemRef } from "@capella/shared";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { CollectionForm } from "@/features/collections/components/collection-form";
+import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/lib/related-options";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
@@ -108,6 +109,7 @@ export default function EditCollectionPage({ params }: { params: Promise<{ id: s
         relatedOptions={buildRelatedOptions(products, offers, collections)}
         relatedItemsAvailable={!relatedItemsError}
       />
+      <ItemAddonsPanel ownerType="collection" ownerId={collection.id} />
     </AdminShell>
   );
 }

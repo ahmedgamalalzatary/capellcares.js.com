@@ -9,6 +9,7 @@ import { AdminShell } from "@/components/shell/admin-shell";
 import { Alert } from "@/components/ui/alert";
 import { FormSkeleton } from "@/components/ui/skeleton";
 import { ProductForm } from "@/features/products/components/product-form";
+import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/lib/related-options";
 import { api } from "@/lib/api/client";
 import { getErrorMessage } from "@/lib/errors";
@@ -101,6 +102,7 @@ function EditProductPageContent({ params }: { params: Promise<{ id: string }> })
         relatedOptions={buildRelatedOptions(products, offers, collections)}
         relatedItemsAvailable={!relatedItemsError}
       />
+      <ItemAddonsPanel ownerType="product" ownerId={product.id} product={product} />
     </AdminShell>
   );
 }

@@ -18,6 +18,8 @@ import { buildRelatedOptions } from "@/lib/related-options";
 const apiGet = vi.fn();
 const mockedUseStore = vi.fn((selector: any) => selector(storeState));
 
+// The free add-ons panel loads its own data; it is left out of these page plumbing tests.
+vi.mock("@/features/addons/components/item-addons-panel", () => ({ ItemAddonsPanel: () => null }));
 vi.mock("@/lib/api/client", () => ({
   api: { get: (path: string) => apiGet(path) }
 }));

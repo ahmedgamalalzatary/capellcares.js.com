@@ -308,6 +308,7 @@ function OrderDetailsContent({ orderId, crumbLabel, canUpdatePaymentStatus, canU
                             <Badge tone="nude" swatch={false}>{itemTypeLabels[item.itemType]}</Badge>
                             <span className="text-text-strong">{item.snapshotNameAr || item.snapshotNameEn || "عنصر غير مسمى"}</span>
                             {item.isPromoGift ? <Badge tone="success" swatch={false}>هدية مجانية</Badge> : null}
+                            {item.isAddon ? <Badge tone="success" swatch={false}>إضافة مجانية</Badge> : null}
                           </div>
                           {item.snapshotNameEn && item.snapshotNameAr ? <p dir="auto" className="mt-0.5 text-sm text-text-muted">{item.snapshotNameEn}</p> : null}
                           {item.snapshotSizeLabel ? <p dir="auto" className="text-sm text-text-muted">{item.snapshotSizeLabel}</p> : null}
@@ -333,6 +334,9 @@ function OrderDetailsContent({ orderId, crumbLabel, canUpdatePaymentStatus, canU
                     ) : null}
                     {savings.giftCents > 0 ? (
                       <Detail label="قيمة الهدية المجانية"><span className="num">{formatMoney(savings.giftCents / 100)}</span></Detail>
+                    ) : null}
+                    {savings.addonCents > 0 ? (
+                      <Detail label="قيمة الإضافات المجانية"><span className="num">{formatMoney(savings.addonCents / 100)}</span></Detail>
                     ) : null}
                     {(order.promoShippingWaivedCents ?? 0) > 0 ? (
                       <Detail label="توصيل مجاني بالكود (تحمّله المتجر)"><span className="num">{formatMoney(order.promoShippingWaivedCents! / 100)}</span></Detail>

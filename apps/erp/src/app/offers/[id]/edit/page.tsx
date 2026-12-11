@@ -7,6 +7,7 @@ import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { OfferForm } from "@/features/offers/components/offer-form";
+import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/lib/related-options";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
@@ -108,6 +109,7 @@ export default function EditOfferPage({ params }: { params: Promise<{ id: string
         relatedOptions={buildRelatedOptions(products, offers, collections)}
         relatedItemsAvailable={!relatedItemsError}
       />
+      <ItemAddonsPanel ownerType="offer" ownerId={offer.id} />
     </AdminShell>
   );
 }
