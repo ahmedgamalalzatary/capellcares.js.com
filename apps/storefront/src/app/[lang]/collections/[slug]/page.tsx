@@ -70,3 +70,7 @@ export default async function CollectionDetailPage({ params }: { params: Promise
     </main>
   );
 }
+
+export function generateStaticParams() {
+  return [];
+}

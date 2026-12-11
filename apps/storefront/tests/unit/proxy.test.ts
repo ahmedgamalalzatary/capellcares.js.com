@@ -28,12 +28,10 @@ describe("storefront proxy", () => {
     expect(response?.headers.get("location")).toBe(`http://localhost/${defaultLanguage}/products`);
   });
 
-  it("passes the page's language on, so <html lang/dir> match it", () => {
-    for (const lang of ["ar", "en"]) {
-      const response = proxy(request(`/${lang}/products`));
-      expect(response?.status).toBe(200);
-      expect(response?.headers.get("x-middleware-request-x-capella-locale")).toBe(lang);
-    }
+  it("keeps product filters out of cached listings", () => {
+    expect(proxy(request("/en/products")).headers.get("x-middleware-rewrite")).toBeNull();
+    expect(proxy(request("/ar/products?q=care")).headers.get("x-middleware-rewrite"))
+      .toBe("http://localhost/ar/filtered-products?q=care");
   });
 
   it("lets the locale-neutral Paymob return page restore its browser session", () => {

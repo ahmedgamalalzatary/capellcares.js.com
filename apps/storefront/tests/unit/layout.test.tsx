@@ -2,34 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const headersMock = vi.fn();
-
-vi.mock("next/headers", () => ({
-  headers: () => headersMock()
-}));
-
 describe("storefront root layout", () => {
-  afterEach(() => {
-    vi.resetModules();
-    headersMock.mockReset();
-  });
+  afterEach(() => vi.resetModules());
 
-  it("renders English document attributes when middleware provides the locale header", async () => {
-    headersMock.mockResolvedValue(new Headers([["x-capella-locale", "en"]]));
-
-    const { default: RootLayout } = await import("@/app/layout");
-    const markup = renderToStaticMarkup(await RootLayout({ children: createElement("div", null, "hello") }));
-
-    expect(markup).toContain('<html lang="en" dir="ltr"');
-  });
-
-  it("falls back to Arabic document attributes by default", async () => {
-    headersMock.mockResolvedValue(new Headers());
-
-    const { default: RootLayout } = await import("@/app/layout");
-    const markup = renderToStaticMarkup(await RootLayout({ children: createElement("div", null, "hello") }));
-
-    expect(markup).toContain('<html lang="ar" dir="rtl"');
+  it.each([["ar", "rtl"], ["en", "ltr"]] as const)("uses the %s route for document direction", async (lang, direction) => {
+    const { Document } = await import("@/app/document");
+    expect(renderToStaticMarkup(<Document lang={lang}>hello</Document>))
+      .toContain(`<html lang="${lang}" dir="${direction}"`);
   });
 
   it("keeps locale attributes on the shell wrapper for locale-scoped storefront styles", async () => {
@@ -77,7 +56,8 @@ describe("storefront root layout", () => {
       params: Promise.resolve({ lang: "ar" })
     }));
 
-    expect(markup).toContain('lang="ar" dir="rtl"');
+    expect((await import("@/lib/api/client")).fetchProducts).not.toHaveBeenCalled();
+    expect(markup).toContain('<html lang="ar" dir="rtl"');
     expect(markup).toContain('data-review-prompt-provider="true"');
   });
 });

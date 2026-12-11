@@ -87,3 +87,7 @@ export default async function ProductDetailsPage({
     </main>
   );
 }
+
+export function generateStaticParams() {
+  return [];
+}

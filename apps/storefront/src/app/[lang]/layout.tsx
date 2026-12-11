@@ -9,15 +9,20 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { AskCapellaButton } from "@/components/ask-capella/ask-capella-button";
 import { BackToTop } from "@/components/shop/back-to-top";
-import { fetchAnnouncements, fetchCategories, fetchCollections, fetchOffers, fetchProducts } from "@/lib/api/client";
+import { fetchAnnouncements, fetchCategories, fetchCollections, fetchOffers } from "@/lib/api/client";
 import { buildHeaderMenu } from "@/lib/header-menu";
 import { buildNav } from "@/lib/nav";
 import { buildLocaleMetadata, organizationJsonLd, websiteJsonLd, serializeJsonLd } from "@/lib/seo";
 import { resolveStorefrontLang } from "@/lib/storefront-page-context";
 
-// The root <html dir> is derived from the x-capella-locale request header set by middleware; static prerendering has no request, so at build time the header is absent and dir wrongly defaults to "ar"/rtl on the EN page.
-// Render the locale subtree per-request so middleware's header drives <html dir> (and every CSS rtl:/[dir=rtl] consumer) correctly.
-export const dynamic = "force-dynamic";
+import { Document, metadata } from "../document";
+
+// Generate locale pages on first visit so builds never cache an unavailable API.
+export function generateStaticParams() {
+  return [];
+}
+
+export const revalidate = 10;
 
 export async function generateMetadata({
   params
@@ -25,7 +30,7 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const lang = await resolveStorefrontLang(params);
-  return buildLocaleMetadata(lang);
+  return { ...metadata, ...buildLocaleMetadata(lang) };
 }
 
 export default async function LocaleLayout({
@@ -37,19 +42,16 @@ export default async function LocaleLayout({
 }) {
   const lang = await resolveStorefrontLang(params);
   const dict = getDict(lang);
-  const [categories, products, offers, collections, announcements] = await Promise.all([
+  const [categories, offers, collections, announcements] = await Promise.all([
     fetchCategories({ lang }).catch(() => []),
-    fetchProducts({ lang }).catch(() => []),
     fetchOffers({ lang }).catch(() => []),
     fetchCollections({ lang }).catch(() => []),
     fetchAnnouncements({ lang }).catch(() => null)
   ]);
   const navGroups = buildNav(categories, lang);
-  const menuEntries = buildHeaderMenu({ navGroups, products, offers, collections, dict, lang });
-  // The search screen's suggestions: the same best sellers the /bestsellers page lists, capped at what it shows.
-  const bestsellers = products.filter((product) => product.status === "active" && !product.deletedAt && product.isBestseller).slice(0, 10);
-
+  const menuEntries = buildHeaderMenu({ navGroups, products: [], offers, collections, dict, lang });
   return (
+    <Document lang={lang}>
     <AuthProvider>
       <ReviewPromptProvider lang={lang} dict={dict}>
         <WishlistProvider>
@@ -64,7 +66,7 @@ export default async function LocaleLayout({
               dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }}
             />
             <Suspense fallback={null}>
-              <Header lang={lang} dict={dict} menuEntries={menuEntries} announcements={announcements} bestsellers={bestsellers} />
+              <Header lang={lang} dict={dict} menuEntries={menuEntries} announcements={announcements} />
             </Suspense>
             <div className="flex-1">{children}</div>
             <Footer lang={lang} dict={dict} />
@@ -75,5 +77,6 @@ export default async function LocaleLayout({
         </WishlistProvider>
       </ReviewPromptProvider>
     </AuthProvider>
+    </Document>
   );
 }

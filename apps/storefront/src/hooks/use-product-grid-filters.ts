@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { Category, Language, Product } from "@capella/shared";
 
@@ -32,7 +32,6 @@ export function useProductGridFilters({
 }: UseProductGridFiltersOptions) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [q, setQ] = useState(initialSearch);
   const [category, setCategory] = useState<number | undefined>(initialCategory);
   // Preserve API ordering by default; merchandising/search rules may change this later.
@@ -61,9 +60,9 @@ export function useProductGridFilters({
       return;
     }
 
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     const nextCategoryId = category != null ? String(category) : undefined;
-    const currentCategoryId = searchParams.get("categoryId") ?? undefined;
+    const currentCategoryId = params.get("categoryId") ?? undefined;
 
     if (nextCategoryId === currentCategoryId || (!nextCategoryId && !currentCategoryId)) {
       return;
@@ -79,7 +78,7 @@ export function useProductGridFilters({
 
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [category, pathname, router, searchParams]);
+  }, [category, pathname, router]);
 
   const categoryTree = useMemo<CategoryTreeNode[]>(() => {
     const active = categories.filter(isListedCategory);

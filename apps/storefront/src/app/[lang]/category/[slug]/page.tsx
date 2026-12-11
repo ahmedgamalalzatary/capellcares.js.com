@@ -122,3 +122,5 @@ export default async function CategoryPage({
     </main>
   );
 }
+
+export const dynamic = "force-dynamic";

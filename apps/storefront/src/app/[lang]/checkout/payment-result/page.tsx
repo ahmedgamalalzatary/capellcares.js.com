@@ -20,3 +20,5 @@ export default async function PaymentResultPage({ params, searchParams }: {
     </StorefrontPageShell>
   );
 }
+
+export const dynamic = "force-dynamic";

@@ -90,7 +90,7 @@ vi.mock("@/lib/api/client", () => ({
   getOffersForProduct
 }));
 
-import ProductsPage from "@/app/[lang]/products/page";
+import ProductsPage from "@/app/[lang]/filtered-products/page";
 import ProductDetailsPage from "@/app/[lang]/products/[slug]/page";
 import { fetchProducts } from "@/lib/api/client";
 import { breadcrumbJsonLd } from "@/lib/seo";

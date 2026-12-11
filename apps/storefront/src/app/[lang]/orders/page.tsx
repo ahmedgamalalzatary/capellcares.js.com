@@ -17,3 +17,5 @@ export default async function OrdersPage({ params }: { params: Promise<{ lang: s
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata();
+
+export const dynamic = "force-dynamic";

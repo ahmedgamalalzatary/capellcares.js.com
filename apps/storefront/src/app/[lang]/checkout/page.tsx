@@ -22,3 +22,5 @@ export default async function CheckoutPage({ params }: { params: Promise<{ lang:
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata();
+
+export const dynamic = "force-dynamic";

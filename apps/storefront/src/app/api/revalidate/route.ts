@@ -59,6 +59,8 @@ function revalidateByEntity(payload: Required<Pick<RevalidatePayload, "entity">>
   const categorySlugs = normalizeSlugs(payload.categorySlugs);
   const relatedProductSlugs = normalizeSlugs(payload.relatedProductSlugs);
 
+  // Every cached page includes the shared menus and announcements.
+  revalidateLocalizedDynamicPath("", "layout");
   switch (payload.entity) {
     case "discounts": {
       revalidateLocalizedPath("/shop");
@@ -127,7 +129,6 @@ function revalidateByEntity(payload: Required<Pick<RevalidatePayload, "entity">>
     }
     case "announcements": {
       revalidateLocalizedPath("", "layout");
-      revalidateLocalizedDynamicPath("", "layout");
       break;
     }
   }

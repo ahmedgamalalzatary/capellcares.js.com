@@ -28,6 +28,7 @@ describe("storefront revalidate route", () => {
     }));
 
     expect(response.status).toBe(200);
+    expect(revalidatePath).toHaveBeenCalledWith("/[lang]", "layout");
     expect(revalidatePath).toHaveBeenCalledWith("/ar/products/body-lotion-250");
     expect(revalidatePath).toHaveBeenCalledWith("/en/products/body-lotion-250");
     expect(revalidatePath).toHaveBeenCalledWith("/ar/products");

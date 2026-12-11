@@ -18,7 +18,7 @@ import { SearchOverlay } from "./header/search-overlay";
 import { useLanguageSwitch } from "../../hooks/use-language-switch";
 import type { HeaderProps } from "../../types/header.types";
 
-export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncements, bestsellers = [] }: HeaderProps) {
+export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncements, bestsellers }: HeaderProps) {
   const { count } = useCart();
   const { ids } = useWishlist();
   const { user } = useAuth();
@@ -31,6 +31,18 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
     : authHref("login", lang, `${pathname}${search ? `?${search}` : ""}`);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<HeaderProps["bestsellers"]>();
+  useEffect(() => {
+    if (!searchOpen || bestsellers || suggestions) return;
+    const controller = new AbortController();
+    void fetch(`/api/suggestions?lang=${lang}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const items = await response.json();
+        if (!controller.signal.aborted && Array.isArray(items)) setSuggestions(items);
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [searchOpen, lang, bestsellers, suggestions]);
   // The header outlives navigation, so close search whenever the page changes, including code-driven moves such as a signed-out wishlist tap.
   const [searchPathname, setSearchPathname] = useState(pathname);
   if (searchPathname !== pathname) {
@@ -180,7 +192,7 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
         </div>
       </div>
 
-      <SearchOverlay lang={lang} dict={dict} open={searchOpen} onClose={() => setSearchOpen(false)} bestsellers={bestsellers} categories={searchCategories} />
+      <SearchOverlay lang={lang} dict={dict} open={searchOpen} onClose={() => setSearchOpen(false)} bestsellers={bestsellers ?? suggestions} categories={searchCategories} />
 
       <HeaderMobileDrawer
         lang={lang}

@@ -8,12 +8,10 @@ import type { Category, Language, Product } from "@capella/shared";
 
 const replace = vi.fn();
 let pathname = "/en/products";
-let currentSearchParams = new URLSearchParams("categoryId=1");
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
-  usePathname: () => pathname,
-  useSearchParams: () => currentSearchParams
+  usePathname: () => pathname
 }));
 
 const products: Product[] = [
@@ -160,7 +158,7 @@ describe("useProductGridFilters", () => {
   beforeEach(() => {
     replace.mockReset();
     pathname = "/en/products";
-    currentSearchParams = new URLSearchParams("categoryId=1");
+    window.history.replaceState({}, "", "/en/products?categoryId=1");
   });
 
   it("preserves the incoming API order by default", () => {

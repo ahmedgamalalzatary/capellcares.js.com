@@ -70,3 +70,7 @@ export default async function OfferDetailsPage({ params }: { params: Promise<{ l
     </main>
   );
 }
+
+export function generateStaticParams() {
+  return [];
+}

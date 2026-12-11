@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { headers } from "next/headers";
+import type { Language } from "@capella/shared";
 import "./globals.css";
 import { dir } from "@capella/shared";
 import { cn } from "@/lib/utils";
@@ -7,9 +7,7 @@ import { buildRootMetadata } from "@/lib/seo";
 
 export const metadata = buildRootMetadata();
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const locale = (await headers()).get("x-capella-locale");
-  const lang = locale === "en" ? "en" : "ar";
+export function Document({ children, lang }: { children: ReactNode; lang: Language }) {
   return (
     <html lang={lang} dir={dir(lang)} data-scroll-behavior="smooth" suppressHydrationWarning className={cn("font-sans")}>
       <head>

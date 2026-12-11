@@ -102,3 +102,5 @@ export default async function SearchPage({
     </main>
   );
 }
+
+export const dynamic = "force-dynamic";
