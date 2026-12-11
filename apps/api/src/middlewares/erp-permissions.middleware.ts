@@ -2,7 +2,8 @@ import type { NextFunction, Response } from "express";
 import type { ErpAuthenticatedRequest } from "./admin-auth.middleware.js";
 import { hasErpPermission, type ErpPermissionKey } from "../services/erp-permissions.service.js";
 
-type PermissionResolver = ErpPermissionKey | ((req: ErpAuthenticatedRequest) => ErpPermissionKey | null);
+type PermissionResolver = ErpPermissionKey
+  | ((req: ErpAuthenticatedRequest) => ErpPermissionKey | null | Promise<ErpPermissionKey | null>);
 
 async function resolvePermission(permission: PermissionResolver, req: ErpAuthenticatedRequest) {
   return typeof permission === "function" ? permission(req) : permission;

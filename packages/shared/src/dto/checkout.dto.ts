@@ -78,9 +78,29 @@ export type PromoAppliedDto = {
   giftUnavailable?: boolean;
 };
 
+/** A free add-on the cart earned, added as its own line at 0; value is its normal price for the quantity given. */
+export type CheckoutAddonDto = {
+  addonId: number;
+  itemType: "product_variant";
+  itemId: number;
+  nameAr: string;
+  nameEn: string;
+  qty: number;
+  value: number;
+};
+
+/** The cart's free add-ons: given, earned but out of stock, or all replaced by an applied promo code (only one of the two applies). */
+export type CheckoutAddonsDto = {
+  applied: CheckoutAddonDto[];
+  unavailable: Array<{ addonId: number; nameAr: string | null; nameEn: string | null }>;
+  replacedByPromo: boolean;
+};
+
 /** The cart as the server prices it: every line, the products total and the promo code outcome. */
 export type CheckoutPriceResponseDto = {
   items: Array<{ index: number; unitPrice: number; originalUnitPrice: number; lineTotal: number; promoDiscount: number }>;
   productsTotal: number;
   promo: PromoAppliedDto | PromoRejectionDto | null;
+  /** Optional so an older API answer still parses; missing means no add-ons. */
+  addons?: CheckoutAddonsDto;
 };

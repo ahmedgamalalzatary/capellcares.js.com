@@ -234,6 +234,27 @@ export const collections = mysqlTable("collections", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
 });
 
+/**
+ * Free add-ons: buying the trigger (a whole product, one variant, an offer or a collection) adds a free product variant at 0 between
+ * starts_at and ends_at. per_unit gives addon_qty for each unit bought; per_order gives it once. Any applied promo code replaces them.
+ */
+export const itemAddons = mysqlTable("item_addons", {
+  id: int("id").autoincrement().primaryKey(),
+  triggerType: mysqlEnum("trigger_type", ["product", "variant", "offer", "collection"]).notNull(),
+  triggerId: int("trigger_id").notNull(),
+  addonItemType: mysqlEnum("addon_item_type", ["product_variant"]).notNull(),
+  addonItemId: int("addon_item_id").notNull(),
+  addonQty: int("addon_qty").notNull(),
+  qtyMode: mysqlEnum("qty_mode", ["per_unit", "per_order"]).notNull().default("per_unit"),
+  startsAt: datetime("starts_at").notNull(),
+  endsAt: datetime("ends_at").notNull(),
+  status: mysqlEnum("status", ["active", "inactive"]).notNull().default("active"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+}, (table) => ({
+  triggerIndex: index("item_addons_trigger_idx").on(table.triggerType, table.triggerId)
+}));
+
 export const bundleDiscounts = mysqlTable("bundle_discounts", {
   id: int("id").autoincrement().primaryKey(),
   offerId: int("offer_id").unique().references(() => offers.id, { onDelete: "cascade" }),
@@ -599,6 +620,9 @@ export const orderItems = mysqlTable("order_items", {
   promoDiscountAmount: decimal("promo_discount_amount", { precision: 10, scale: 2 }),
   promoReplacedDiscountId: int("promo_replaced_discount_id"),
   isPromoGift: boolean("is_promo_gift").notNull().default(false),
+  // A free add-on the bought item earned (item_addons); 0-priced like the promo gift, kept on returns.
+  isAddon: boolean("is_addon").notNull().default(false),
+  addonId: int("addon_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
 });

@@ -12,7 +12,8 @@ import { checkoutShippingEnabled, resolveShippingForCheckout } from "../shipping
 import type { CheckoutShippingService } from "../shipping/checkout-shipping.service.js";
 import { notifyStaffOfNewOrder } from "./order-alert.js";
 import { evaluateCheckoutPromo, PromoRejectedError, type PromoApplication, type PromoPricedItem, requireConfirmedSales } from "../promos/promo-checkout.js";
-import type { PromoAppliedDto, PromoRejectionDto } from "@capella/shared";
+import type { CheckoutAddonsDto, PromoAppliedDto, PromoRejectionDto } from "@capella/shared";
+import { loadEarnedAddons } from "../addons/addon-checkout.js";
 
 export class CheckoutAmountChangedError extends Error {
   constructor() {
@@ -271,23 +272,32 @@ export async function priceCheckout(
   // The cart as shown before the code; the parcel size is estimated from this plus any gift (spec section 5.2).
   const shownCents = pricedItems.reduce((sum, row) => sum + Math.round(row.lineTotal * 100), 0);
 
-  // The code's gift, when it is sold and in stock beyond what the cart itself takes (spec section 4.4).
-  const giftOffer = async (gift: { itemType: "product_variant" | "offer" | "collection"; itemId: number; qty: number }) => {
-    const input: CheckoutLineInput = gift.itemType === "product_variant" ? { type: "product", variantId: gift.itemId, qty: gift.qty }
-      : gift.itemType === "offer" ? { type: "offer", offerId: gift.itemId, qty: gift.qty } : { type: "collection", collectionId: gift.itemId, qty: gift.qty };
+  // A free line (the code's gift or an add-on) at its normal price, when it is sold and in stock beyond what is already taken
+  // (spec section 4.4). `priced` is the line before it is made free, kept so an unavailable add-on can still be named.
+  const freeLine = async (free: { itemType: "product_variant" | "offer" | "collection"; itemId: number; qty: number }) => {
+    const input: CheckoutLineInput = free.itemType === "product_variant" ? { type: "product", variantId: free.itemId, qty: free.qty }
+      : free.itemType === "offer" ? { type: "offer", offerId: free.itemId, qty: free.qty } : { type: "collection", collectionId: free.itemId, qty: free.qty };
+    let line: any;
     try {
-      const line = await priceLine(input, true);
-      const giftNeeds = new Map<number, number>();
-      await addStockNeeds(line, giftNeeds);
+      line = await priceLine(input, true);
+      const freeNeeds = new Map<number, number>();
+      await addStockNeeds(line, freeNeeds);
       const stock = await db.select({ id: productVariants.id, stockQty: productVariants.stockQty }).from(productVariants)
-        .where(and(inArray(productVariants.id, [...giftNeeds.keys()]), isNull(productVariants.deletedAt)));
-      const fits = stock.length === giftNeeds.size && stock.every((row) => (needs.get(row.id) ?? 0) + giftNeeds.get(row.id)! <= row.stockQty);
-      if (!fits) return null;
-      return { line: { ...line, unitPrice: 0, lineTotal: 0, isPromoGift: true }, needs: giftNeeds };
+        .where(and(inArray(productVariants.id, [...freeNeeds.keys()]), isNull(productVariants.deletedAt)));
+      const fits = stock.length === freeNeeds.size && stock.every((row) => (needs.get(row.id) ?? 0) + freeNeeds.get(row.id)! <= row.stockQty);
+      if (!fits) return { line: null, needs: freeNeeds, priced: line };
+      return { line: { ...line, unitPrice: 0, lineTotal: 0 }, needs: freeNeeds, priced: line };
     } catch {
-      return null;
+      return { line: null, needs: new Map<number, number>(), priced: line ?? null };
     }
   };
+  // The code's gift, when it is sold and in stock beyond what the cart itself takes (spec section 4.4).
+  const giftOffer = async (gift: { itemType: "product_variant" | "offer" | "collection"; itemId: number; qty: number }) => {
+    const offered = await freeLine(gift);
+    return offered.line ? { line: { ...offered.line, isPromoGift: true }, needs: offered.needs } : null;
+  };
+  // The add-ons the bought lines earn, looked up before the gift or add-on lines are added.
+  const earnedAddons = await loadEarnedAddons(pricedItems, options.now ?? new Date());
 
   let promo: PricedCheckoutPromo | null = null;
   if (payload.promoCode) {
@@ -321,14 +331,35 @@ export async function priceCheckout(
     }
   }
 
+  // Free add-ons: only one of a promo code or the add-ons applies, so an applied code replaces them all.
+  const replacedByPromo = promo?.application != null && earnedAddons.length > 0;
+  const addons: CheckoutAddonsDto = { applied: [], unavailable: [], replacedByPromo };
+  let addonValueCents = 0;
+  if (!promo?.application) {
+    for (const earned of earnedAddons) {
+      const offered = await freeLine(earned);
+      if (!offered.line) {
+        addons.unavailable.push({ addonId: earned.addonId, nameAr: offered.priced?.snapshotNameAr ?? null, nameEn: offered.priced?.snapshotNameEn ?? null });
+        continue;
+      }
+      pricedItems.push({ ...offered.line, isAddon: true, addonId: earned.addonId });
+      for (const [variantId, qty] of offered.needs) needs.set(variantId, (needs.get(variantId) ?? 0) + qty);
+      const valueCents = Math.round((offered.line.snapshotBaseUnitPrice ?? 0) * 100) * offered.line.qty;
+      addonValueCents += valueCents;
+      addons.applied.push({ addonId: earned.addonId, itemType: earned.itemType, itemId: earned.itemId,
+        nameAr: offered.line.snapshotNameAr, nameEn: offered.line.snapshotNameEn, qty: offered.line.qty, value: valueCents / 100 });
+    }
+  }
+
   const totalAmount = pricedItems.reduce((sum, row) => addMoney(sum, row.lineTotal), 0);
   return {
     items: pricedItems,
     totalAmount,
     reservations: [...needs.entries()].map(([variantId, qty]) => ({ variantId, qty })),
-    /** What the parcel is worth for its size estimate: the cart as shown before the code, plus the gift at its normal price. */
-    parcelValueCents: shownCents + (promo?.application?.giftValueCents ?? 0),
-    promo
+    /** What the parcel is worth for its size estimate: the cart as shown before the code, plus free lines at their normal price. */
+    parcelValueCents: shownCents + (promo?.application?.giftValueCents ?? 0) + addonValueCents,
+    promo,
+    addons
   };
 }
 

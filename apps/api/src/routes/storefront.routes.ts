@@ -4,6 +4,7 @@ import { wrapAsync } from "../lib/async-route.js";
 import { localeMiddleware } from "../middlewares/locale.middleware.js";
 import { checkoutRoutes } from "../modules/checkout/checkout.routes.js";
 import { catalogCollectionsRoutes } from "../modules/catalog/collections/collections.routes.js";
+import { storefrontAddonsRoutes } from "../modules/addons/addons.routes.js";
 import { catalogProductsRoutes } from "../modules/catalog/products/products.routes.js";
 import { getOfferBySlug, listCategories, listOffers } from "../modules/catalog/catalog.controller.js";
 import { storefrontAdvicesRoutes } from "../modules/admin/advices/storefront-advices.routes.js";
@@ -23,6 +24,7 @@ storefrontRoutes.use(featureCompatibilityMiddleware);
 
 storefrontRoutes.use("/products", catalogProductsRoutes);
 storefrontRoutes.use("/collections", catalogCollectionsRoutes);
+storefrontRoutes.use("/addons", storefrontAddonsRoutes);
 storefrontRoutes.use("/checkout", checkoutRoutes);
 storefrontRoutes.use("/payments/paymob", paymobWebhookRoutes);
 storefrontRoutes.use("/advices", storefrontAdvicesRoutes);

@@ -487,9 +487,9 @@ export async function replayPaymobCheckout(payload: ReplayPayload, idempotencyKe
     ? shipping.quoteId === payload.shippingQuoteId && shipping.address?.cityId === payload.shippingAddress?.cityId &&
       shipping.address?.zoneId === payload.shippingAddress?.zoneId && shipping.address?.districtId === payload.shippingAddress?.districtId
     : !payload.shippingQuoteId && session.governorate === payload.governorate && session.cityArea === payload.cityArea;
-  const saved = JSON.parse(session.cartSnapshot) as Array<{ itemType: string; variantId?: number | null; offerId?: number | null; collectionId?: number | null; qty: number; isPromoGift?: boolean }>;
-  // The code's gift is added by the server, never sent by the customer: compare only the lines they bought.
-  const snapshot = Array.isArray(saved) ? saved.filter((line) => line.isPromoGift !== true) : [];
+  const saved = JSON.parse(session.cartSnapshot) as Array<{ itemType: string; variantId?: number | null; offerId?: number | null; collectionId?: number | null; qty: number; isPromoGift?: boolean; isAddon?: boolean }>;
+  // The code's gift and the add-ons are added by the server, never sent by the customer: compare only the lines they bought.
+  const snapshot = Array.isArray(saved) ? saved.filter((line) => line.isPromoGift !== true && line.isAddon !== true) : [];
   const sameItems = snapshot.length === payload.items.length && payload.items.every((item, index) => {
     const line = snapshot[index]!;
     if (line.qty !== item.qty) return false;

@@ -51,7 +51,8 @@ export async function checkoutPriceController(req: AuthenticatedRequest, res: Re
         promoDiscount: item.promoDiscountAmount ?? 0
       })),
       productsTotal: priced.totalAmount,
-      promo: priced.promo?.dto ?? null
+      promo: priced.promo?.dto ?? null,
+      addons: priced.addons
     };
     res.json(response);
   } catch (error) {

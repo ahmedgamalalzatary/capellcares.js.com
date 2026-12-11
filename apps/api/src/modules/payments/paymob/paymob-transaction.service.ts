@@ -338,7 +338,9 @@ async function applyPaymobTransaction(tx: PaymobTx, transaction: PaymobTransacti
       snapshotDiscountEndsAt: item.snapshotDiscountEndsAt ? new Date(item.snapshotDiscountEndsAt) : null,
       promoDiscountAmount: item.promoDiscountAmount == null ? null : sql`${item.promoDiscountAmount}`,
       promoReplacedDiscountId: item.promoReplacedDiscountId ?? null,
-      isPromoGift: item.isPromoGift === true
+      isPromoGift: item.isPromoGift === true,
+      isAddon: item.isAddon === true,
+      addonId: item.addonId ?? null
     })));
     // The webhook never re-checks the code: the session's held use simply becomes used (spec section 5.4).
     await convertPromoReservation(tx, match.session.id, order.id);

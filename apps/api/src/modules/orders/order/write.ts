@@ -63,6 +63,9 @@ interface OrderItem {
   promoReplacedDiscountId?: number | null;
   /** The code's free item (spec section 4.4): its own line at 0. */
   isPromoGift?: boolean;
+  /** A free add-on the bought item earned: its own line at 0. */
+  isAddon?: boolean;
+  addonId?: number | null;
 }
 
 /** Atomically decrements variant stock only if enough is available. */
@@ -281,7 +284,9 @@ export async function createOrderWithItems(input: {
         snapshotDiscountEndsAt: item.snapshotDiscountEndsAt == null ? null : new Date(item.snapshotDiscountEndsAt),
         promoDiscountAmount: item.promoDiscountAmount == null ? null : sql`${item.promoDiscountAmount}`,
         promoReplacedDiscountId: item.promoReplacedDiscountId ?? null,
-        isPromoGift: item.isPromoGift === true
+        isPromoGift: item.isPromoGift === true,
+        isAddon: item.isAddon === true,
+        addonId: item.addonId ?? null
       }))
     );
 
