@@ -1,6 +1,6 @@
 # Capella load-test scores
 
-[Chosen fixes](#chosen-fixes) · [Analysis and expected gains](#analysis-and-expected-gains)
+[Production retest](#production-retest) · [Chosen fixes](#chosen-fixes) · [Analysis and expected gains](#analysis-and-expected-gains)
 
 Measured on 2026-12-11, 19:50–21:45 Cairo time, on the live production server: 2 vCPU, 7.8 GB RAM, shared with Capella HR/POS, Capella Factory and Falta Toy. Code at commit `1b66c74e`.
 
@@ -247,6 +247,28 @@ The gains are estimates from the test numbers, not promises. Each one names the 
 
 ---
 
+## Production retest
+
+On 2026-12-11, release `7a0b884d` replaced the API, ERP and storefront containers. MySQL and OpenWA stayed up. No schema migration was needed. The deployment also supplied the revalidation secret to the running storefront and corrected the Express lockfile reference exposed by a clean image build.
+
+### Mobile Chrome
+
+One fresh browser context per Arabic page before and after the switch, with a 390 × 844 viewport, 2× pixel ratio, 9 Mbit/s download, 60 ms network latency and 4× CPU slowdown. Transfer includes the first 2.2 seconds after the load event. LCP is the last observed largest contentful paint in that window. The baseline ran while the server was building and API gzip was already enabled. These spot checks do not isolate the benefit of each change.
+
+| Page | Load before → after | LCP before → after | Transferred before → after |
+|---|---|---|---|
+| Shop | 7.68 → 3.34 s | 6.20 → 4.88 s | 6.69 → 1.59 MB |
+| Products | 8.13 → 3.09 s | 4.88 → 3.06 s | 6.44 → 0.91 MB |
+
+Neither page downloaded the three original menu PNGs after deployment. Opening the shop drawer fetched three 256px images successfully. Two separate storefront containers returned MISS then HIT for the same 5,022-byte WebP using the persistent volume.
+
+### Public traffic and cache checks
+
+- A 20-second HTTPS check from the VPS sent six page requests per second after warming the routes. It covered Arabic and English product listings, two product details, shop and About. All 120 succeeded. Median 20 ms, p95 59 ms, maximum 162 ms. Next reported 113 HIT and 7 STALE responses during background regeneration. This does not measure maximum shoppers per second.
+- Product JSON went from 196,330 bytes to 31,113 bytes with gzip (84.2% smaller). The decompressed and identity responses had matching SHA-256 digests. The nginx snippet is active only in the store API server block.
+- An unauthorized refresh returned 401. An authorized product refresh returned 200, followed by MISS then HIT with catalogue content present. Filtered listings, cart and checkout returned 200 without a page-cache hit.
+- All five services were healthy after the run. The sales order endpoint rejected an anonymous request with 401. No live orders, payment attempts or login bursts were generated. Authenticated sales, checkout concurrency and password timings remain covered by local checks below.
+
 ## Chosen fixes
 
 Selected on 2026-12-11 before implementation.
@@ -266,7 +288,7 @@ The owner picked these to be built. The others (#4, #10–#17) are on hold.
 
 ### Local implementation and verification
 
-The sections below preserve the original investigation and projections. The following checks used a local machine and synthetic data. Production capacity, checkout failure rates and mobile transfer sizes still need a comparable run after deployment.
+The sections below preserve the original investigation and projections. The following checks used a local machine and synthetic data. The production spot checks above cover only a subset of the original workloads.
 
 | # | Implementation and evidence |
 |---|---|
@@ -275,7 +297,7 @@ The sections below preserve the original investigation and projections. The foll
 | 5 | Native asynchronous bcrypt at cost 10 accepts existing hashes. One hash and eight concurrent checks took 181 ms locally, compared with 654 ms using bcryptjs. The longest timer gap was 16 ms versus 569 ms. This single run does not establish VPS throughput. |
 | 6 | COD and online reservations combine quantities and lock variants by numeric ID. MySQL deadlock 1213 retries the database transaction once. A second deadlock returns a safe 503. Failure injection verified the retry count and response. With 110 concurrent local COD attempts alternating the order of two variants with 100 units each, 100 orders committed, 10 correctly failed for insufficient stock, and both stock counts reached zero. |
 | 7 | MySQL groups revenue and units, with 62 days of hourly dashboard data. The report returns 20 detail rows initially. Further pages and sorts use `/api/erp/sales/orders`. A local fixture with two standalone lines per accepted order took 182 ms for 6,173 orders and 2,371 ms for 100,000. Bundle and refund workloads require additional measurement. |
-| 8 | [API gzip snippet](../docker/storefront-api-gzip.conf) prepared for the store API only. Deployment still requires including it in the API server block, checking for existing directives, running `nginx -t` before reload and verifying a JSON GET with and without gzip. HTML compression stays in Next.js. |
+| 8 | [API gzip snippet](../docker/storefront-api-gzip.conf) enabled for the store API only. The configuration passed `nginx -t` before reload. HTML compression stays in Next.js. |
 
 ---
 
