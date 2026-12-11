@@ -19,7 +19,8 @@ import type {
   ShopPageBlock,
   StorefrontCollectionDetail,
   StorefrontOfferDetail,
-  StorefrontProductDetail
+  StorefrontProductDetail,
+  StorefrontItemAddonDto
 } from "@capella/shared";
 import { checkoutShippingQuoteSchema, shippingDestinationSchema } from "@capella/shared";
 import { API_BASE, authedGetJSON, authedMutationJSON, getJSON } from "./client/http";
@@ -196,6 +197,13 @@ export async function fetchCheckoutShipping(): Promise<CheckoutShippingAvailabil
 }
 
 /** The cart priced by the server with an optional promo code: the storefront shows and submits exactly these numbers. */
+/** The live free add-ons of one product (its sizes included), offer or collection, for its page. */
+export async function fetchItemAddons(owner: { productId: number } | { offerId: number } | { collectionId: number }): Promise<StorefrontItemAddonDto[]> {
+  const [key, id] = Object.entries(owner)[0]!;
+  const data = await getJSON<{ items: StorefrontItemAddonDto[] }>(`/api/v1/addons?${key}=${id}`);
+  return data?.items ?? [];
+}
+
 export async function fetchCheckoutPrice(input: { items: CheckoutRequestDto["items"]; promoCode?: string; phone?: string }, accessToken: string | null): Promise<CheckoutPriceResponseDto> {
   return authedMutationJSON("/api/v1/checkout/price", accessToken, { method: "POST", body: input, retryOn401: false }) as Promise<CheckoutPriceResponseDto>;
 }

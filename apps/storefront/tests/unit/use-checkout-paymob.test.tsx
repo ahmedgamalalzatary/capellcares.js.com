@@ -15,6 +15,8 @@ vi.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({ user: null, accessToken: null })
 }));
 vi.mock("@/lib/api/client", () => ({
+  // Checkout always asks the server for prices (free add-ons); none here.
+  fetchCheckoutPrice: async () => ({ items: [], productsTotal: 0, promo: null, addons: { applied: [], unavailable: [], replacedByPromo: false } }),
   fetchProducts: (...args: unknown[]) => fetchProducts(...args),
   fetchOffers: async () => [],
   fetchCollections: async () => [],

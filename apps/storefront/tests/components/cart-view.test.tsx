@@ -97,6 +97,30 @@ describe("CartView", () => {
     expect(await screen.findByText("Free delivery with your code")).toBeInTheDocument();
   });
 
+  it("lists the free add-ons the cart earns, without any code, and names one that is out of stock", async () => {
+    pricing.price = { items: [{ index: 0, unitPrice: 100, originalUnitPrice: 200, lineTotal: 100, promoDiscount: 0 }], productsTotal: 100, promo: null,
+      addons: { applied: [{ addonId: 4, itemType: "product_variant", itemId: 9, nameAr: "لوشن", nameEn: "Mini lotion", qty: 2, value: 80 }],
+        unavailable: [{ addonId: 5, nameAr: "مشط", nameEn: "Comb" }], replacedByPromo: false } };
+    saveCartLines(window.localStorage, [{ type: "product", productId: 1, variantId: 11, qty: 1 }]);
+    render(createElement(CartProvider, null, createElement(CartView, { lang: "en", dict: getDict("en") })));
+    const row = await screen.findByText("2 × Mini lotion");
+    expect(row.closest("div")).toHaveTextContent("Free");
+    expect(screen.getByText("Comb is out of stock, so it won't be added")).toBeInTheDocument();
+  });
+
+  it("says when the applied code replaced the free add-ons", async () => {
+    auth.user = { id: 7, name: "Mona", email: "mona@example.com" };
+    auth.accessToken = "token";
+    pricing.price = { items: [{ index: 0, unitPrice: 90, originalUnitPrice: 100, lineTotal: 90, promoDiscount: 10 }], productsTotal: 90,
+      promo: { status: "applied", code: "SAVE10", arName: "خصم", enName: "Save", discount: 10, saleGivenUp: 0, freeShipping: false, replacedSales: [] },
+      addons: { applied: [], unavailable: [], replacedByPromo: true } };
+    saveCartLines(window.localStorage, [{ type: "product", productId: 1, variantId: 11, qty: 1 }]);
+    savePromoCode("save10");
+    render(createElement(CartProvider, null, createElement(CartView, { lang: "en", dict: getDict("en") })));
+    expect(await screen.findByText("Your promo code replaced the free add-ons")).toBeInTheDocument();
+    expect(screen.queryByText(/Mini lotion/)).not.toBeInTheDocument();
+  });
+
   it("prices a discounted product line at the effective discounted price, not the original price", async () => {
     saveCartLines(window.localStorage, [{ type: "product", productId: 1, variantId: 11, qty: 2 }]);
 

@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({ lines: [{ type: "product", productId: 1, varia
 vi.mock("@/components/providers/cart-provider", () => ({ useCart: () => ({ lines: state.lines, clear: state.clear }) }));
 vi.mock("@/components/providers/auth-provider", () => ({ useAuth: () => ({ user: null, accessToken: null }) }));
 vi.mock("@/lib/api/client", () => ({
+  // Checkout always asks the server for prices (free add-ons); none here.
+  fetchCheckoutPrice: async () => ({ items: [], productsTotal: 0, promo: null, addons: { applied: [], unavailable: [], replacedByPromo: false } }),
   fetchProducts: async () => [{ id: 1, name: { en: "Serum", ar: "سيروم" }, variants: [{ id: 11, size: "30ml", price: state.subtotal, stock: 10 }] }],
   fetchOffers: async () => [], fetchCollections: async () => [],
   fetchPaymobMethods: async () => ({ available: true, methods: ["card"] }),

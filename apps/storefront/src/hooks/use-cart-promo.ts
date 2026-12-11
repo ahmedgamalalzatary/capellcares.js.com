@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import { EG_PHONE_REGEX, type CartLine, type CheckoutPriceResponseDto, type CheckoutRequestDto, type Language, type PromoAppliedDto } from "@capella/shared";
+import { EG_PHONE_REGEX, type CartLine, type CheckoutAddonsDto, type CheckoutPriceResponseDto, type CheckoutRequestDto, type Language, type PromoAppliedDto } from "@capella/shared";
 import { useAuth } from "@/components/providers/auth-provider";
 import { fetchCheckoutPrice } from "@/lib/api/client";
 import { authHref } from "@/lib/auth-redirect";
@@ -30,16 +30,18 @@ export function useCartPromo(lang: Language, lines: CartLine[], phone?: string) 
   const key = JSON.stringify([items, activeCode, accessToken, checkoutPhone ?? null, version]);
   const [state, setState] = useState<{ key: string; priced: CheckoutPriceResponseDto | null; failed: boolean } | null>(null);
 
+  // The cart is always priced by the server, code or not, so the free add-ons it earns show in cart and checkout.
   useEffect(() => {
-    if (!activeCode || items.length === 0) return;
+    if (items.length === 0) return;
     let cancelled = false;
-    fetchCheckoutPrice({ items, promoCode: activeCode, ...(checkoutPhone ? { phone: checkoutPhone } : {}) }, accessToken)
+    fetchCheckoutPrice({ items, ...(activeCode ? { promoCode: activeCode } : {}), ...(checkoutPhone ? { phone: checkoutPhone } : {}) }, accessToken)
       .then((priced) => { if (!cancelled) setState({ key, priced, failed: false }); })
       .catch(() => { if (!cancelled) setState({ key, priced: null, failed: true }); });
     return () => { cancelled = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key captures items, code, token, phone and refreshes
 
-  const priced = activeCode && state?.key === key ? state.priced : null;
+  const current = state?.key === key ? state.priced : null;
+  const priced = activeCode ? current : null;
   const result = priced?.promo?.status === "applied" ? priced.promo : null;
   // Any sale the code would replace needs the customer's yes for exactly these lines and prices, however the code got here
   // (typed, saved as a guest before logging in, or re-priced after a cart or price change).
@@ -52,6 +54,8 @@ export function useCartPromo(lang: Language, lines: CartLine[], phone?: string) 
     signedIn: Boolean(user),
     loginHref: authHref("login", lang, pathname),
     priced,
+    /** The free add-ons this cart gets (or that an applied code replaced); null until the server has priced it. */
+    addons: (items.length > 0 ? current?.addons : null) ?? null as CheckoutAddonsDto | null,
     /** Set only when the saved code applies to this cart and the customer accepted what it does: its server totals are the ones to show and submit. */
     applied: result && !unconfirmed ? priced : null,
     /** The code applies but replaces sales the customer has not confirmed yet. */

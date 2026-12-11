@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { formatPrice, type CheckoutPriceResponseDto, type Dict, type Language, type PromoAppliedDto } from "@capella/shared";
+import { formatPrice, type CheckoutAddonDto, type CheckoutPriceResponseDto, type Dict, type Language, type PromoAppliedDto } from "@capella/shared";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { fillTemplate, promoRejectionMessage, salesSignature } from "@/lib/promo/promo-code";
 
@@ -23,21 +23,24 @@ type Props = {
   confirmation?: PromoAppliedDto | null;
   onConfirm?: () => void;
   onDecline?: () => void;
+  /** The free add-ons the cart gets now; a code replaces them all, so applying one asks first. */
+  addons?: CheckoutAddonDto[];
 };
 
 /** Code box for cart and checkout (spec section 9.4): login prompt for guests, sale-replacement confirmation, a reason for every refusal. */
-export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo, preview, onSave, confirmation = null, onConfirm, onDecline }: Props) {
+export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo, preview, onSave, confirmation = null, onConfirm, onDecline, addons = [] }: Props) {
   const inputId = useId();
   const titleId = useId();
   const [text, setText] = useState("");
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, setPending] = useState<{ code: string; promo: PromoAppliedDto } | null>(null);
+  const [pending, setPending] = useState<{ code: string; promo: PromoAppliedDto; addons: CheckoutAddonDto[] } | null>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // A code the customer is applying now comes first; otherwise a saved code whose replacements changed asks again.
-  const asking = pending ? { promo: pending.promo, again: false } : confirmation ? { promo: confirmation, again: true } : null;
+  const asking = pending ? { promo: pending.promo, again: false, addons: pending.addons } : confirmation ? { promo: confirmation, again: true, addons: [] } : null;
+  const replacesSales = Boolean(asking && asking.promo.replacedSales.length > 0);
 
   // Tab stays inside the dialog while it is open; on close, focus goes back to the code field.
   useFocusTrap(dialogRef, Boolean(asking), inputRef);
@@ -66,8 +69,10 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
         setMessage(promoRejectionMessage(result, dict, lang));
         return;
       }
-      if (result.replacedSales.length > 0) {
-        setPending({ code, promo: result });
+      // Only one of a code or the free add-ons applies: the customer agrees before the code takes their add-ons away.
+      const lostAddons = priced?.addons?.replacedByPromo ? addons : [];
+      if (result.replacedSales.length > 0 || lostAddons.length > 0) {
+        setPending({ code, promo: result, addons: lostAddons });
         return;
       }
       onSave(code);
@@ -82,7 +87,8 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
       onConfirm?.();
       return;
     }
-    onSave(pending.code, salesSignature(pending.promo.replacedSales));
+    if (pending.promo.replacedSales.length > 0) onSave(pending.code, salesSignature(pending.promo.replacedSales));
+    else onSave(pending.code);
     setPending(null);
     setText("");
   };
@@ -127,9 +133,9 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
           <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
             className="grid w-full max-w-md gap-4 rounded-(--radius-lg) border border-(--hairline) bg-canvas p-6 shadow-2xl">
-            <h2 id={titleId} className="m-0 text-lg font-bold text-ink">{dict.promo.confirmTitle}</h2>
-            <p className="m-0 text-sm text-(--ink-2)">{asking.again ? dict.promo.confirmChanged : dict.promo.confirmBody}</p>
-            <ul className="m-0 grid list-none gap-1 p-0 text-sm text-ink">
+            <h2 id={titleId} className="m-0 text-lg font-bold text-ink">{replacesSales ? dict.promo.confirmTitle : dict.addons.confirmTitle}</h2>
+            {replacesSales ? <p className="m-0 text-sm text-(--ink-2)">{asking.again ? dict.promo.confirmChanged : dict.promo.confirmBody}</p> : null}
+            {replacesSales ? <ul className="m-0 grid list-none gap-1 p-0 text-sm text-ink">
               {asking.promo.replacedSales.map((sale) => (
                 <li key={sale.index}>{fillTemplate(dict.promo.confirmLine, {
                   name: lang === "ar" ? sale.nameAr : sale.nameEn,
@@ -137,9 +143,17 @@ export function PromoCodeBox({ lang, dict, signedIn, loginHref, savedCode, promo
                   to: formatPrice(sale.lineTotal, lang)
                 })}</li>
               ))}
-            </ul>
+            </ul> : null}
+            {asking.addons.length > 0 ? (
+              <>
+                <p className="m-0 text-sm text-(--ink-2)">{dict.addons.confirmBody}</p>
+                <ul className="m-0 grid list-none gap-1 p-0 text-sm text-ink">
+                  {asking.addons.map((addon) => <li key={addon.addonId}>🎁 {addon.qty} × {lang === "ar" ? addon.nameAr : addon.nameEn}</li>)}
+                </ul>
+              </>
+            ) : null}
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn btn--ghost" onClick={cancel}>{dict.promo.confirmCancel}</button>
+              <button type="button" className="btn btn--ghost" onClick={cancel}>{replacesSales ? dict.promo.confirmCancel : dict.addons.confirmCancel}</button>
               <button type="button" className="btn btn--primary" onClick={confirm}>{dict.promo.confirmApply}</button>
             </div>
           </section>

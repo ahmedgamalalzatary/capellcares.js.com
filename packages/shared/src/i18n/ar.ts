@@ -237,6 +237,21 @@ export const ar = {
     tipBadge: "نصيحة",
     readMore: "اقرئي المزيد ←"
   },
+  addons: {
+    title: "هدية مجانية مع هذا المنتج",
+    perUnit: "{name} × {qty} مجاناً مع كل قطعة",
+    perOrder: "{name} × {qty} مجاناً مع طلبك",
+    until: "حتى {date}",
+    cartTitle: "إضافات مجانية",
+    free: "مجاناً",
+    unavailable: "{name} غير متوفر حالياً، لذلك لن يضاف لطلبك",
+    replaced: "كود الخصم حلّ محل الإضافات المجانية",
+    confirmTitle: "استبدال الإضافات المجانية؟",
+    confirmBody: "لا يمكن الجمع بين كود الخصم والإضافات المجانية. تطبيق الكود سيلغي:",
+    confirmCancel: "الإبقاء على الإضافات",
+    line: "{name} × {qty}",
+    badge: "إضافة مجانية"
+  },
   promo: {
     title: "كود الخصم",
     placeholder: "أدخلي كود الخصم",

@@ -1,5 +1,6 @@
 "use client";
 
+import { ItemAddonsNote } from "@/components/addons/item-addons-note";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPrice, pickLang, type Category, type Collection, type Language, type Product, type RelatedItemCard, type ReviewPage } from "@capella/shared";
@@ -146,6 +147,8 @@ export function CollectionDetail({
               })}
             </div>
           </div>
+
+          <ItemAddonsNote owner={{ collectionId: collection.id }} lang={lang} dict={dict} />
 
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <button className="btn btn--primary btn--lg btn--block capitalize" onClick={add} disabled={!inStock}>

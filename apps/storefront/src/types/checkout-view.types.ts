@@ -1,4 +1,4 @@
-import type { CheckoutPriceResponseDto, Language, PromoAppliedDto, Offer, PaymentMethod, Product, ShippingDestination, CheckoutShippingQuote } from "@capella/shared";
+import type { CheckoutAddonsDto, CheckoutPriceResponseDto, Language, PromoAppliedDto, Offer, PaymentMethod, Product, ShippingDestination, CheckoutShippingQuote } from "@capella/shared";
 
 export interface CheckoutViewProps {
   lang: Language;
@@ -70,6 +70,8 @@ export interface CheckoutPromoState {
   preview: (code: string) => Promise<CheckoutPriceResponseDto | null>;
   /** Products total after the code (equals the subtotal without one). */
   productsTotal: number;
+  /** The free add-ons the cart gets, or that the applied code replaced. */
+  addons?: CheckoutAddonsDto | null;
   /** Why a saved code was just removed at checkout. */
   notice: string | null;
   /** Online payment is hidden because the total is under Paymob's EGP 10 minimum. */

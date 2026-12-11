@@ -235,6 +235,21 @@ export const en = {
     tipBadge: "Tip",
     readMore: "View More →"
   },
+  addons: {
+    title: "Free gift with this item",
+    perUnit: "{qty} × {name} free with every piece",
+    perOrder: "{qty} × {name} free with your order",
+    until: "Until {date}",
+    cartTitle: "Free add-ons",
+    free: "Free",
+    unavailable: "{name} is out of stock, so it won't be added",
+    replaced: "Your promo code replaced the free add-ons",
+    confirmTitle: "Replace your free add-ons?",
+    confirmBody: "A promo code can't be combined with free add-ons. Applying this code removes:",
+    confirmCancel: "Keep my add-ons",
+    line: "{qty} × {name}",
+    badge: "Free add-on"
+  },
   promo: {
     title: "Promo code",
     placeholder: "Enter promo code",

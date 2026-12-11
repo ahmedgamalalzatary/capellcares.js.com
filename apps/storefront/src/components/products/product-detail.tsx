@@ -14,6 +14,7 @@ import { useCart } from "@/components/providers/cart-provider";
 import { ReviewSummary } from "@/components/reviews/review-summary";
 import { EntityMediaGallery } from "@/components/ui/entity-media-gallery";
 import { useAddedFlash } from "@/hooks/use-added-flash";
+import { ItemAddonsNote } from "@/components/addons/item-addons-note";
 
 type Tab = "description" | "ingredients" | "howToUse" | "warnings";
 
@@ -190,6 +191,8 @@ export function ProductDetail({ product, offers, lang, dict, categoryName, relat
               </button>
             </div>
           </div>
+
+          <ItemAddonsNote owner={{ productId: product.id }} variantId={variant?.id ?? null} lang={lang} dict={dict} />
 
           <div className="grid sm:grid-cols-[1fr_1fr_auto]">
             <button className="btn btn--primary btn--block" onClick={addToCart} disabled={isOutOfStock}>

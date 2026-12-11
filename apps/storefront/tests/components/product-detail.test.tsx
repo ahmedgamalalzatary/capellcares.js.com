@@ -29,6 +29,8 @@ vi.mock("@/components/providers/cart-provider", async () => {
   };
 });
 
+// The free add-ons note fetches on its own; it has its own tests.
+vi.mock("@/components/addons/item-addons-note", () => ({ ItemAddonsNote: () => null }));
 vi.mock("@/components/providers/wishlist-provider", () => ({
   useWishlist: () => ({ has: () => false, toggle: vi.fn() })
 }));

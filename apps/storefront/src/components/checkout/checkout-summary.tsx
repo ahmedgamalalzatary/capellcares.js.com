@@ -38,7 +38,7 @@ export function CheckoutSummary({ lang, dict, resolved, subtotal, shippingAmount
       </ul>
       <div className="my-5 h-px bg-(--hairline)" />
       <PromoSavingsRows lang={lang} dict={dict} subtotal={subtotal} productsTotal={productsTotal} applied={applied}
-        rowClassName="flex items-center justify-between py-1 text-sm" />
+        rowClassName="flex items-center justify-between py-1 text-sm" addons={promo?.addons ?? null} />
       <div className="flex items-center justify-between py-1 text-sm">
         <span className="text-(--ink-2)">{dict.common.shipping}</span>
         {waived ? (
@@ -62,7 +62,7 @@ export function CheckoutSummary({ lang, dict, resolved, subtotal, shippingAmount
         <div className="mt-5 grid gap-2">
           <PromoCodeBox lang={lang} dict={dict} signedIn={promo.signedIn} loginHref={promo.loginHref} savedCode={promo.savedCode}
             promo={promo.result} preview={promo.preview} onSave={promo.saveCode}
-            confirmation={promo.confirmation} onConfirm={promo.confirm} onDecline={promo.decline} />
+            confirmation={promo.confirmation} onConfirm={promo.confirm} onDecline={promo.decline} addons={promo.addons?.applied ?? []} />
           {promo.notice ? <p role="status" className="m-0 text-sm text-(--error)">{promo.notice}</p> : null}
           {promo.onlineMinimum ? <p className="m-0 text-xs text-(--ink-3)">{dict.promo.onlineMinimum}</p> : null}
         </div>

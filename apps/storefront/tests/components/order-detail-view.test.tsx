@@ -262,6 +262,16 @@ describe("OrderDetailView reviews", () => {
     expect(await screen.findByText("Free gift")).toBeInTheDocument();
   });
 
+  it("marks a free add-on line", async () => {
+    const order = await fetchCustomerOrderById();
+    fetchCustomerOrderById.mockResolvedValue({
+      ...order,
+      items: [order.items[0], { ...order.items[0], id: 23, unitPrice: 0, lineTotal: 0, isAddon: true, addonId: 4, snapshotNameEn: "Mini Lotion", review: null }]
+    });
+    render(createElement(OrderDetailView, { lang: "en", dict: { ...dict, addons: getDict("en").addons }, orderId: 12 }));
+    expect(await screen.findByText("Free add-on")).toBeInTheDocument();
+  });
+
   it("shows an error instead of an empty receipt when loading fails", async () => {
     fetchCustomerOrderById.mockRejectedValue(new TypeError("network down"));
 

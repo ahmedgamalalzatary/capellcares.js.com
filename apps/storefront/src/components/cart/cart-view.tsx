@@ -275,7 +275,7 @@ export function CartView({ lang, dict }: { lang: Language; dict: any }) {
         </div>
         <div className="my-5 h-px bg-(--hairline)" />
         <PromoSavingsRows lang={lang} dict={dict} subtotal={subtotal} productsTotal={productsTotal} applied={appliedPromo}
-          rowClassName="flex items-center justify-between py-1.5 text-sm" />
+          rowClassName="flex items-center justify-between py-1.5 text-sm" addons={cartPromo.addons} />
         <div className="flex items-center justify-between py-1.5 text-sm">
           <span className="text-(--ink-2)">{dict.common.shipping}</span>
           {appliedPromo?.freeShipping
@@ -293,7 +293,7 @@ export function CartView({ lang, dict }: { lang: Language; dict: any }) {
         <div className="mt-4">
           <PromoCodeBox lang={lang} dict={dict} signedIn={cartPromo.signedIn} loginHref={cartPromo.loginHref} savedCode={cartPromo.savedCode}
             promo={cartPromo.priced?.promo ?? null} preview={cartPromo.preview} onSave={cartPromo.saveCode}
-            confirmation={cartPromo.confirmation} onConfirm={cartPromo.confirm} onDecline={cartPromo.decline} />
+            confirmation={cartPromo.confirmation} onConfirm={cartPromo.confirm} onDecline={cartPromo.decline} addons={cartPromo.addons?.applied ?? []} />
         </div>
         <Link href={`/${lang}/checkout`} className="btn btn--primary btn--block btn--lg mt-5">
           {dict.cart.proceed}

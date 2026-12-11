@@ -169,6 +169,7 @@ export function OrderDetailView({ lang, dict, orderId }: { lang: Language; dict:
                     <div className="min-w-0 flex-1">
                       <div className="eyebrow text-(--ink-3)!">{dict.itemType[orderItemTypeKey(item)]}</div>
                       {item.isPromoGift ? <span className="chip mt-1 inline-flex h-6 px-2 text-xs text-(--success)">{dict.promo.giftBadge}</span> : null}
+                      {item.isAddon ? <span className="chip mt-1 inline-flex h-6 px-2 text-xs text-(--success)">{dict.addons.badge}</span> : null}
                       {href ? (
                         <Link href={href} className="mt-1 block font-medium break-words text-ink hover:text-accent">
                           {name}

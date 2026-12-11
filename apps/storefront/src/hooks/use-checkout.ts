@@ -354,6 +354,7 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
       decline: () => { setPromoNotice(null); cartPromo.decline(); },
       preview: cartPromo.preview,
       productsTotal,
+      addons: cartPromo.addons,
       notice: promoNotice,
       onlineMinimum: belowOnlineMinimum && paymobMethods.length > 0
     },

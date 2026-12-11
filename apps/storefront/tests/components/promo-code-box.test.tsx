@@ -81,6 +81,33 @@ describe("PromoCodeBox", () => {
     expect(onSave).toHaveBeenCalledWith("save10", salesSignature([{ index: 0, nameAr: "زيت", nameEn: "Hair oil", previousLineTotal: 150, lineTotal: 160 }]));
   });
 
+  it("warns that a code replaces the cart's free add-ons, and applies it only after the customer agrees", async () => {
+    const addons = [{ addonId: 4, itemType: "product_variant" as const, itemId: 9, nameAr: "لوشن", nameEn: "Mini lotion", qty: 2, value: 80 }];
+    const preview = vi.fn().mockResolvedValue({ ...applied(), addons: { applied: [], unavailable: [], replacedByPromo: true } });
+    const onSave = vi.fn();
+    render(createElement(PromoCodeBox, props({ preview, onSave, addons })));
+    typeCode("save10");
+
+    const dialog = await screen.findByRole("dialog", { name: "Replace your free add-ons?" });
+    expect(within(dialog).getByText(/Mini lotion/)).toHaveTextContent("2");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep my add-ons" }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    typeCode("save10");
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Apply code" }));
+    expect(onSave).toHaveBeenCalledWith("save10");
+  });
+
+  it("applies a code straight away when the cart has no free add-ons to lose", async () => {
+    const preview = vi.fn().mockResolvedValue({ ...applied(), addons: { applied: [], unavailable: [], replacedByPromo: false } });
+    const onSave = vi.fn();
+    render(createElement(PromoCodeBox, props({ preview, onSave, addons: [] })));
+    typeCode("save10");
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith("save10"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("keeps Tab inside the confirmation dialog, and gives focus back to the code field when it closes", async () => {
     const preview = vi.fn().mockResolvedValue(applied({ replacedSales: [{ index: 0, nameAr: "زيت", nameEn: "Hair oil", previousLineTotal: 150, lineTotal: 160 }] }));
     render(createElement(PromoCodeBox, props({ preview })));
