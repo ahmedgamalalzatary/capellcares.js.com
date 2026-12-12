@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pickLang, formatPrice, getEffectiveVariantPrice, getProductDiscountPercent, type Language, type Product, type ReviewPage, type Offer, type RelatedItemCard } from "@capella/shared";
 import { RelatedItems } from "@/components/products/related-items";
+import { SetPicker } from "./set-picker";
+import { completeSet, planSet, type SetOption } from "@/lib/complete-set";
+import { mergeCartLines } from "@/lib/cart";
 import { ProductIllustration } from "@/components/ui/product-illustration";
 import { DiscountRibbon } from "@/components/ui/discount-ribbon";
 import { ItemTagPill, ItemTags, getProductTags, type ItemTag } from "@/components/ui/item-tags";
@@ -21,13 +24,14 @@ type Tab = "description" | "ingredients" | "howToUse" | "warnings";
 interface Props {
   product: Product & { reviewData?: ReviewPage | null };
   offers: Offer[];
+  setOptions?: SetOption[];
   lang: Language;
   dict: any;
   categoryName?: string;
   relatedItems?: RelatedItemCard[];
 }
 
-export function ProductDetail({ product, offers, lang, dict, categoryName, relatedItems = [] }: Props) {
+export function ProductDetail({ product, offers, setOptions = [], lang, dict, categoryName, relatedItems = [] }: Props) {
   const router = useRouter();
   const cart = useCart();
   // New/bestseller float over the media as a single lead tag, exactly like the cards do; only the linked offers remain as inline badges beside the title.
@@ -54,16 +58,26 @@ export function ProductDetail({ product, offers, lang, dict, categoryName, relat
   const effectiveVariantPrice = variant ? getEffectiveVariantPrice(variant) : null;
   const isOutOfStock = variant == null || variant.stock === 0;
 
+  const [selected, setSelected] = useState<Record<number, number>>({});
+  const plan = variant && !isOutOfStock && cart.applySet ? planSet(cart.lines, setOptions, variant.id, selected) : null;
+
+  const addProduct = () => {
+    if (!variant) return false;
+    const line = { type: "product" as const, productId: product.id, variantId: variant.id, qty };
+    if (plan && !plan.bundled && cart.applySet) {
+      return cart.applySet(completeSet(mergeCartLines([line], cart.lines), plan.set));
+    }
+    cart.add(line);
+    return true;
+  };
+
   const addToCart = () => {
-    if (!variant) return;
-    cart.add({ type: "product", productId: product.id, variantId: variant.id, qty });
+    if (!addProduct()) return;
     flashAdded();
   };
 
   const buyNow = () => {
-    if (!variant) return;
-    cart.add({ type: "product", productId: product.id, variantId: variant.id, qty });
-    router.push(`/${lang}/checkout`);
+    if (plan?.bundled || addProduct()) router.push(`/${lang}/checkout`);
   };
 
   const allTabs: { key: Tab; label: string; content: string }[] = [
@@ -193,6 +207,14 @@ export function ProductDetail({ product, offers, lang, dict, categoryName, relat
           </div>
 
           <ItemAddonsNote owner={{ productId: product.id }} variantId={variant?.id ?? null} lang={lang} dict={dict} />
+
+          {plan && plan.remaining.length > 0 && (
+            <SetPicker plan={plan} lang={lang} dict={dict} onToggle={part => {
+              if (cart.applySet?.(plan.toggle(part))) {
+                setSelected(previous => ({ ...previous, [part.variantId]: part.checked ? 0 : part.qty }));
+              }
+            }} />
+          )}
 
           <div className="grid sm:grid-cols-[1fr_1fr_auto]">
             <button className="btn btn--primary btn--block" onClick={addToCart} disabled={isOutOfStock}>

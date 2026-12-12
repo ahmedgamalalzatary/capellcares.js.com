@@ -1,11 +1,7 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { GOVERNORATES, formatPrice } from "@capella/shared";
-import { ProductIllustration } from "@/components/ui/product-illustration";
-import { useCart } from "@/components/providers/cart-provider";
-import { planSet, priceSelection, type SetOption, type SetPlan } from "@/lib/complete-set";
+import { useId, type ReactNode } from "react";
+import { GOVERNORATES } from "@capella/shared";
 import type { CheckoutFormProps } from "../../types/checkout-view.types";
 
 export function CheckoutForm({
@@ -14,7 +10,6 @@ export function CheckoutForm({
   form,
   errors,
   placing,
-  setOptions = [],
   paymobMethods,
   setField,
   placeOrder,
@@ -145,7 +140,6 @@ export function CheckoutForm({
         </Section>
       </form>
 
-      {!placing && setOptions.length > 0 && <CompleteSet options={setOptions} lang={lang} dict={dict} />}
       {errors.submit && <span className="text-sm text-(--danger)">{errors.submit}</span>}
 
       <button type="submit" form={formId} className="btn btn--primary btn--block h-[52px]"
@@ -156,77 +150,10 @@ export function CheckoutForm({
   );
 }
 
-function CompleteSet({ options, lang, dict }: Pick<CheckoutFormProps, "lang" | "dict"> & { options: SetOption[] }) {
-  const { lines, applySet } = useCart();
-  const plan = planSet(lines, options);
-  if (!plan || !applySet) return null;
-
-  const key = [plan.slug, ...plan.remaining.map(part => `${part.variantId}:${part.qty}`)].join("/");
-  return <SetPicker key={key} plan={plan} lang={lang} dict={dict} />;
-}
-
-function SetPicker({ plan, lang, dict }: Pick<CheckoutFormProps, "lang" | "dict"> & { plan: SetPlan }) {
-  const { lines, applySet } = useCart();
-  const { slug, remaining, separate, saving } = plan;
-  const [selected, setSelected] = useState(() => remaining.map(part => part.variantId));
-  const { complete, difference, next } = priceSelection(lines, plan, selected);
-  const href = `/${lang}/collections/${slug}`;
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Section standalone title={dict.collections.complete} action={
-      <Link href={href} target="_blank" rel="noopener" className="shrink-0 text-sm text-(--ink-2) underline underline-offset-4 hover:text-ink">
-        {dict.collections.viewSet}
-      </Link>
-    }>
-      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-        {remaining.map(part => (
-          <li key={part.variantId} className="min-w-0">
-            <label dir="ltr" className="flex h-full cursor-pointer items-center gap-3 rounded-(--radius) border border-(--hairline) p-3 transition-colors hover:border-warm">
-              <ProductIllustration product={part.product} lang={lang} className="h-auto max-h-16 w-auto max-w-14 shrink-0 rounded-md" />
-              <span dir={lang === "ar" ? "rtl" : "ltr"} className="grid min-w-0 flex-1 gap-1 text-start text-sm font-medium text-ink wrap-anywhere">
-                <span>{part.qty > 1 && `${part.qty} × `}<bdi>{part.label}</bdi></span>
-                {remaining.length > 1 && <span className="text-xs text-(--ink-2)">{formatPrice(part.unit * part.qty, lang)}</span>}
-              </span>
-              <input type="checkbox" className="size-4 shrink-0 accent-(--accent)"
-                checked={selected.includes(part.variantId)}
-                onChange={() => setSelected(ids => ids.includes(part.variantId)
-                  ? ids.filter(id => id !== part.variantId)
-                  : [...ids, part.variantId])}
-              />
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-col gap-3 border-t border-(--hairline) pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid gap-1" aria-live="polite">
-          <span className="text-sm text-(--ink-2)">{complete ? dict.collections.setChange : dict.collections.selectedCost}</span>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <bdi dir="ltr" className="text-xl font-semibold text-ink">{difference > 0 ? "+" : ""}{formatPrice(difference, lang)}</bdi>
-            {complete && saving > 0 && (
-              <>
-                <del className="text-sm text-(--ink-3)">{formatPrice(separate, lang)}</del>
-                <span className="chip chip--accent">{dict.common.save} {formatPrice(saving, lang)}</span>
-              </>
-            )}
-          </div>
-          <p className="text-xs text-(--ink-3)">{complete ? dict.collections.setSwap : dict.collections.partialPricing}</p>
-        </div>
-        <button type="button" className="btn btn--outline-accent shrink-0" disabled={!selected.length || !applySet} onClick={() => applySet?.(next)}>
-          {dict.common.addToCart}
-        </button>
-      </div>
-    </Section>
-  );
-}
-
-function Section({ title, action, children, standalone }: { title: string; action?: ReactNode; children: ReactNode; standalone?: boolean }) {
-  return (
-    <section className={standalone
-      ? "grid gap-4 rounded-lg border border-(--hairline) bg-surface p-5 shadow-(--shadow-1) sm:gap-5 sm:p-7"
-      : "grid gap-4 py-5 sm:gap-5 sm:py-7"}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="m-0 text-lg font-medium tracking-[-0.005em] text-ink sm:text-xl">{title}</h2>
-        {action}
-      </div>
+    <section className="grid gap-4 py-5 sm:gap-5 sm:py-7">
+      <h2 className="m-0 text-lg font-medium tracking-[-0.005em] text-ink sm:text-xl">{title}</h2>
       {children}
     </section>
   );

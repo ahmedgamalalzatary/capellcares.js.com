@@ -3,10 +3,12 @@ import { pickLang } from "@capella/shared";
 import { ProductDetail } from "@/components/products/product-detail";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { buildCategoryHref } from "@/lib/category-links";
+import { buildSetOptions } from "@/lib/complete-set";
 import {
   fetchProductBySlug,
   fetchProductDetailBySlug,
   fetchCategories,
+  fetchCollections,
   fetchOffers,
   fetchProducts,
   getCategoryById,
@@ -42,14 +44,17 @@ export default async function ProductDetailsPage({
     await fetchProductDetailBySlug(slug, { lang }),
     (candidate) => !candidate || candidate.status !== "active" || Boolean(candidate.deletedAt)
   );
-  const [categories, allOffers, allProducts] = await Promise.all([
+  const sizes = new Set(product.variants.filter(item => item.stock > 0).map(item => item.id));
+  const [categories, allOffers, allProducts, collections] = await Promise.all([
     fetchCategories({ lang }),
     fetchOffers({ lang }),
-    fetchProducts({ lang })
+    fetchProducts({ lang }),
+    sizes.size ? fetchCollections({ lang }).catch(() => []) : []
   ]);
   const category = getCategoryById(categories, product.categoryId);
   const path = category ? getCategoryPath(categories, category.id) : [];
   const offers = getOffersForProduct(allOffers, allProducts, product.id);
+  const matching = collections.filter(collection => collection.items.some(item => sizes.has(item.variantId)));
 
   return (
     <main className="container">
@@ -79,6 +84,7 @@ export default async function ProductDetailsPage({
       <ProductDetail
         product={product}
         offers={offers}
+        setOptions={matching.length ? buildSetOptions(allProducts, matching, lang) : []}
         lang={lang}
         dict={dict}
         categoryName={category ? pickLang(category.name, lang) : undefined}

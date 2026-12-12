@@ -1,4 +1,3 @@
-import type { SetOption } from "@/lib/complete-set";
 import type { CheckoutAddonsDto, CheckoutPriceResponseDto, Language, PromoAppliedDto, Offer, PaymentMethod, Product, ShippingDestination, CheckoutShippingQuote } from "@capella/shared";
 
 export interface CheckoutViewProps {
@@ -47,7 +46,6 @@ export interface CheckoutShippingState {
 }
 
 export interface CheckoutFormProps extends CheckoutViewProps {
-  setOptions?: SetOption[];
   shipping?: CheckoutShippingState;
   form: CheckoutFormState;
   errors: CheckoutErrors;
@@ -90,7 +88,6 @@ export interface CheckoutSummaryProps extends CheckoutViewProps {
 }
 
 export interface UseCheckoutResult {
-  setOptions: SetOption[];
   shipping: CheckoutShippingState;
   totalAmount: number;
   form: CheckoutFormState;

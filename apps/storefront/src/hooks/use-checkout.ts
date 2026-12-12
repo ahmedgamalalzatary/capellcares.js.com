@@ -15,7 +15,6 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { useCart } from "@/components/providers/cart-provider";
 import { fetchCollections, fetchOffers, fetchPaymobMethods, fetchProducts, submitCheckout, fetchCheckoutShipping, fetchCheckoutShippingQuote } from "@/lib/api/client";
 import { cartLineSizeLabel } from "@/lib/cart-line-size";
-import { buildSetOptions } from "@/lib/complete-set";
 import { clearPendingCheckout, getCheckoutIdempotencyKey, redirectToPaymob, rememberPendingCheckout } from "@/lib/paymob-browser-session";
 import { fillTemplate, loadPromoCode, promoRejectionMessage } from "@/lib/promo/promo-code";
 import { useCartPromo } from "./use-cart-promo";
@@ -146,7 +145,6 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
   }, [collections, dict.collections.badge, dict.offers.badge, lang, lines, offers, products]);
 
   const subtotal = resolved.reduce((acc, item) => acc + item.unit * item.qty, 0);
-  const setOptions = useMemo(() => buildSetOptions(products, collections, lang), [products, collections, lang]);
   const items = cartPromo.items;
   // With a promo code applied the server prices the cart (spec section 5.1); its products total is what is quoted, shown and submitted.
   const promoApplied = cartPromo.applied;
@@ -363,7 +361,6 @@ export function useCheckout({ lang, dict }: CheckoutViewProps): UseCheckoutResul
     orderId,
     placedPromo,
     resolved: shownItems,
-    setOptions,
     subtotal,
     setField,
     placeOrder

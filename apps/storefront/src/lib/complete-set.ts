@@ -17,7 +17,7 @@ export function buildSetOptions(products: Product[], collections: Collection[], 
       if (!entry || entry.variant.stock < qty) break;
       const unit = getEffectiveVariantPrice(entry.variant);
       const label = [pickLang(entry.product.name, lang), entry.variant.size].filter(Boolean).join(" ");
-      parts.push({ variantId, qty, unit, label, product: entry.product });
+      parts.push({ variantId, qty, unit, label, product: { id: entry.product.id, slug: entry.product.slug, name: entry.product.name, imagePath: entry.product.imagePath } });
     }
     if (parts.length === items.length) {
       options.push({ id, slug, price, parts });
@@ -27,51 +27,64 @@ export function buildSetOptions(products: Product[], collections: Collection[], 
 }
 
 export type SetOption = ReturnType<typeof buildSetOptions>[number];
-export type SetPlan = NonNullable<ReturnType<typeof planSet>>;
 
-export function priceSelection(lines: CartLine[], plan: SetPlan, selected: number[]) {
-  const parts = plan.remaining.filter(part => selected.includes(part.variantId));
-  if (parts.length === plan.remaining.length) {
-    return { complete: true, difference: plan.difference, next: plan.next };
-  }
+type Part = SetOption["parts"][number];
 
-  const additions = parts.map(part => ({
-    type: "product" as const, productId: part.product.id, variantId: part.variantId, qty: part.qty
-  }));
-  const cents = parts.reduce((sum, part) => sum + Math.round(part.unit * 100) * part.qty, 0);
-  return { complete: false, difference: cents / 100, next: mergeCartLines(additions, lines) };
+function productLine(part: Part) {
+  return { type: "product" as const, productId: part.product.id, variantId: part.variantId, qty: part.qty };
 }
 
-/** The displayed price change and the cart update must use exactly the same quantities. */
-export function planSet(lines: CartLine[], options: SetOption[]) {
-  const quantities = new Map(lines.flatMap(line => line.type === "product" ? [[line.variantId, line.qty] as const] : []));
-  const set = options.find(option => option.parts.some(part => quantities.has(part.variantId))
-    && option.parts.some(part => (quantities.get(part.variantId) ?? 0) < part.qty)
-    && !lines.some(line => line.type === "collection" && line.collectionId === option.id));
-  if (!set) return null;
+function quantity(lines: CartLine[], variantId: number) {
+  return lines.find(line => line.type === "product" && line.variantId === variantId)?.qty ?? 0;
+}
 
-  const remaining = set.parts.flatMap(part => {
-    const qty = part.qty - (quantities.get(part.variantId) ?? 0);
-    return qty > 0 ? [{ ...part, qty }] : [];
-  });
-  const separateCents = remaining.reduce((sum, part) => sum + Math.round(part.unit * 100) * part.qty, 0);
-  let differenceCents = Math.round(set.price * 100);
+// Only convert units that actually exist in the cart, never the product being previewed.
+export function completeSet(lines: CartLine[], set: SetOption): CartLine[] {
+  if (set.parts.some(part => quantity(lines, part.variantId) < part.qty)) return lines;
   const next: CartLine[] = [];
   for (const line of lines) {
     const part = line.type === "product" && set.parts.find(item => item.variantId === line.variantId);
-    if (!part) {
-      next.push(line);
-      continue;
-    }
-    const used = Math.min(line.qty, part.qty);
-    differenceCents -= Math.round(part.unit * 100) * used;
-    if (line.qty > used) next.push({ ...line, qty: line.qty - used });
+    if (!part) next.push(line);
+    else if (line.qty > part.qty) next.push({ ...line, qty: line.qty - part.qty });
   }
-  next.push({ type: "collection", collectionId: set.id, qty: 1 });
+  return [...next, { type: "collection", collectionId: set.id, qty: 1 }];
+}
+
+export function planSet(lines: CartLine[], options: SetOption[], variantId: number, selected: Record<number, number>) {
+  const set = options.find(option => option.parts.some(part => part.variantId === variantId)
+    && (!lines.some(line => line.type === "collection" && line.collectionId === option.id)
+      || option.parts.some(part => selected[part.variantId])));
+  if (!set) return null;
+  const bundle = lines.find(line => line.type === "collection" && line.collectionId === set.id);
+  // Expand a set formed by this picker so unchecking a product restores the other items.
+  const individual = bundle
+    ? mergeCartLines(set.parts.map(productLine), lines.filter(line => line !== bundle))
+    : lines;
+  const remaining = set.parts.flatMap(part => {
+    if (part.variantId === variantId) return [];
+    const inCart = quantity(individual, part.variantId);
+    const checked = !!selected[part.variantId] && inCart >= part.qty;
+    const qty = checked ? selected[part.variantId] : part.qty - inCart;
+    return qty > 0 ? [{ ...part, qty, checked }] : [];
+  });
+  const total = (parts: Part[]) => parts.reduce((sum, part) => sum + Math.round(part.unit * 100) * part.qty, 0);
+  const chosen = remaining.filter(part => part.checked);
+  const partial = chosen.length > 0 && chosen.length < remaining.length;
+  const saving = partial ? 0 : total(set.parts) - Math.round(set.price * 100);
+  const separate = total(bundle ? set.parts : partial ? chosen : remaining);
+
+  const toggle = (part: typeof remaining[number]) => {
+    const next = part.checked
+      ? individual.map(line => line.type === "product" && line.variantId === part.variantId
+        ? { ...line, qty: line.qty - part.qty } : line).filter(line => line.qty > 0)
+      : mergeCartLines([productLine(part)], individual);
+    return completeSet(next, set);
+  };
+
   return {
-    slug: set.slug, remaining, next,
-    separate: separateCents / 100,
-    difference: differenceCents / 100,
-    saving: (separateCents - differenceCents) / 100
+    set, remaining, toggle, bundled: !!bundle, partial, separate: separate / 100,
+    difference: (separate - saving) / 100, saving: saving / 100
   };
 }
+
+export type SetPlan = NonNullable<ReturnType<typeof planSet>>;

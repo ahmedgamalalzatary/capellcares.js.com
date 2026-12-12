@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { getDict } from "@capella/shared";
 import { CartProvider } from "@/components/providers/cart-provider";
@@ -53,87 +53,89 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it.each([1, 2])("adds %i of three missing products individually, then applies the set price only on completion", async count => {
-  set.items.push({ variantId: 31, qty: 1 }, { variantId: 41, qty: 1 });
-  set.price = 675;
-  saveCartLines(localStorage, [line]);
-  render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
-  await screen.findByText("Shampoo");
-  const serumChoice = screen.getByRole("checkbox", { name: /Serum 30ml/ });
-  expect(serumChoice).toBeChecked();
-  fireEvent.click(serumChoice);
-  if (count === 1) fireEvent.click(screen.getByRole("checkbox", { name: /Tonic 80ml/ }));
-  expect(screen.queryByText(/Save EGP/)).toBeNull();
-  expect(screen.getByText(count === 1 ? /\+EGP\s*200/ : /\+EGP\s*300/)).toBeInTheDocument();
-  expect(loadCartLines(localStorage)).toEqual([line]);
-  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-  const added = [{ ...line, productId: 2, variantId: 21 }, { ...line, productId: 3, variantId: 31 }].slice(0, count);
-  expect(loadCartLines(localStorage)).toEqual([line, ...added]);
-  expect(screen.queryByRole("checkbox", { name: /Mask 50g/ })).toBeNull();
-  expect(screen.getByText(count === 1 ? /\+EGP\s*150/ : /\+EGP\s*50/)).toBeInTheDocument();
-  expect(screen.getByText(/Save EGP\s*100/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-  expect(loadCartLines(localStorage)).toEqual([bundle]);
-});
+const maskLine = { ...line, productId: 2, variantId: 21 };
+const choice = () => screen.getByRole("checkbox", { name: /Mask 50g/ });
 
-it("disables adding when no products are selected", async () => {
-  saveCartLines(localStorage, [line]);
-  render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
-  await screen.findByText("Shampoo");
-  fireEvent.click(screen.getByRole("checkbox", { name: /Mask 50g/ }));
-  expect(screen.getByRole("button", { name: "Add to cart" })).toBeDisabled();
-  expect(screen.queryByText(/Save EGP/)).toBeNull();
-  expect(loadCartLines(localStorage)).toEqual([line]);
-});
-
-it("upgrades in checkout without losing form data and sends the new items for pricing", async () => {
-  saveCartLines(localStorage, [line]);
-  render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
-  await screen.findByText("Shampoo");
-  const input = screen.getByRole("textbox", { name: getDict("en").checkout.fullName });
-  fireEvent.change(input, { target: { value: "Mona" } });
-  expect(screen.queryByText("Shampoo 100ml")).toBeNull();
-  expect(screen.getByText("Mask 50g")).toBeInTheDocument();
-  expect(screen.getByRole("img", { name: "Mask" })).toBeInTheDocument();
-  expect(screen.queryByText(/EGP\s*450/)).toBeNull();
-  expect(screen.getByText(/EGP\s*200/)).toBeInTheDocument();
-  expect(screen.getByText(/Save EGP\s*75/)).toBeInTheDocument();
-  expect(screen.getByText(/\+EGP\s*125/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-  expect(loadCartLines(localStorage)).toEqual([bundle]);
-  expect(screen.getByDisplayValue("Mona")).toBeInTheDocument();
-  expect(screen.queryByText("Complete your set")).toBeNull();
-  expect(push).not.toHaveBeenCalled();
-  await waitFor(() => expect(price).toHaveBeenLastCalledWith({ items: [bundle] }));
-});
-
-it("keeps surplus units and unrelated sizes, and never adds the same set twice", async () => {
-  set.items[1].qty = 2;
-  const other = { ...line, variantId: 12 };
-  saveCartLines(localStorage, [{ ...line, qty: 2 }, other, { ...line, productId: 2, variantId: 21 }]);
-  render(<CartProvider><CheckoutView lang="ar" dict={getDict("ar")} /></CartProvider>);
-  expect(await screen.findByText("ماسك 50g")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "أضف إلى السلة" }));
-  expect(loadCartLines(localStorage)).toEqual([line, other, bundle]);
-  expect(screen.queryByText("كمّل مجموعتك")).toBeNull();
-});
-
-it("hides the suggestion when all required items are already in checkout", async () => {
-  saveCartLines(localStorage, [line, { ...line, productId: 2, variantId: 21 }]);
-  render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
-  await screen.findByText("Shampoo");
-  expect(screen.queryByText("Complete your set")).toBeNull();
-});
-
-it("keeps recommendations off the product page even for a matching size", async () => {
+async function renderProduct() {
   const page = await ProductPage({ params: Promise.resolve({ lang: "en", slug: "shampoo" }) });
   render(<CartProvider>{page}</CartProvider>);
+}
+
+it("only shows matching sizes and immediately adds and removes checked extras", async () => {
+  await renderProduct();
+  expect(choice()).not.toBeChecked();
+  expect(screen.getByText(/Save EGP\s*75/)).toBeInTheDocument();
+  expect(screen.getByText(/\+EGP\s*125/)).toBeInTheDocument();
+  expect(loadCartLines(localStorage)).toEqual([]);
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([maskLine]);
+  expect(choice()).toBeChecked();
+  fireEvent.click(screen.getByText("200ml"));
+  expect(screen.queryByText("Complete your set")).toBeNull();
   fireEvent.click(screen.getByText("100ml"));
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([]);
+  expect(push).not.toHaveBeenCalled();
+});
+
+it.each(["Add to cart", "Buy now"])("applies the collection price when %s finishes the set", async action => {
+  await renderProduct();
+  fireEvent.click(choice());
+  fireEvent.click(screen.getByRole("button", { name: action }));
+  expect(loadCartLines(localStorage)).toEqual([bundle]);
+  if (action === "Buy now") expect(push).toHaveBeenCalledWith("/en/checkout");
+});
+
+it("prices partial selections individually and restores them if a completed set is unchecked", async () => {
+  set.items.push({ variantId: 31, qty: 1 }, { variantId: 41, qty: 1 });
+  set.price = 675;
+  const tonicLine = { ...line, productId: 3, variantId: 31 };
+  const other = { ...line, variantId: 12 };
+  saveCartLines(localStorage, [{ ...line, qty: 2 }, other, tonicLine]);
+  await renderProduct();
+  expect(screen.queryByRole("checkbox", { name: /Tonic/ })).toBeNull();
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([{ ...line, qty: 2 }, other, tonicLine, maskLine]);
+  expect(screen.getByText(/\+EGP\s*200/)).toBeInTheDocument();
+  expect(screen.queryByText(/Save EGP/)).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Serum/ }));
+  expect(loadCartLines(localStorage)).toEqual([line, other, bundle]);
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual(expect.arrayContaining([
+    { ...line, qty: 2 }, other, tonicLine, { ...line, productId: 4, variantId: 41 }
+  ]));
+  expect(loadCartLines(localStorage)).toHaveLength(4);
+});
+
+it("buy now goes straight to checkout after a checkbox completed the set", async () => {
+  saveCartLines(localStorage, [line]);
+  await renderProduct();
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([bundle]);
+  expect(screen.getByText(/EGP\s*450/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Buy now" }));
+  expect(push).toHaveBeenCalledWith("/en/checkout");
+  expect(loadCartLines(localStorage)).toEqual([bundle]);
+});
+
+it("only adds the missing quantity and preserves units already purchased separately", async () => {
+  set.items[1].qty = 2;
+  saveCartLines(localStorage, [maskLine]);
+  await renderProduct();
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([{ ...maskLine, qty: 2 }]);
+  fireEvent.click(choice());
+  expect(loadCartLines(localStorage)).toEqual([maskLine]);
+});
+
+it("does not suggest a set already in the cart", async () => {
+  saveCartLines(localStorage, [bundle]);
+  await renderProduct();
   expect(screen.queryByText("Complete your set")).toBeNull();
 });
 
-it("does not recommend a set for another size at checkout", async () => {
-  saveCartLines(localStorage, [{ ...line, variantId: 12 }]);
+it("does not render the picker at checkout", async () => {
+  saveCartLines(localStorage, [line]);
   render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
   await screen.findByText("Shampoo");
   expect(screen.queryByText("Complete your set")).toBeNull();

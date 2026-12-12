@@ -10,7 +10,7 @@ import { fillTemplate } from "@/lib/promo/promo-code";
 import type { CheckoutViewProps } from "../../types/checkout-view.types";
 
 export function CheckoutView({ lang, dict }: CheckoutViewProps) {
-  const { form, errors, placing, paymobMethods, orderId, placedPromo, resolved, subtotal, totalAmount, shipping, promo, setOptions, setField, placeOrder } = useCheckout({ lang, dict });
+  const { form, errors, placing, paymobMethods, orderId, placedPromo, resolved, subtotal, totalAmount, shipping, promo, setField, placeOrder } = useCheckout({ lang, dict });
 
   if (orderId) {
     return (
@@ -66,7 +66,6 @@ export function CheckoutView({ lang, dict }: CheckoutViewProps) {
         lang={lang}
         dict={dict}
         form={form}
-        setOptions={setOptions}
         errors={errors}
         placing={placing}
         paymobMethods={totalAmount === 0 && shipping.enabled === false ? [] : paymobMethods}

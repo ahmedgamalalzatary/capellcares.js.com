@@ -365,11 +365,11 @@ export const en = {
   },
   collections: {
     complete: "Complete your set",
+    inCart: "Full set in your cart",
     selectedCost: "Selected items before promo codes",
-    partialPricing: "Individual prices apply. Select all remaining items to get the set price.",
+    partialPricing: "Checking an item adds it to your cart. The set price applies once all items, including this product, are in your cart.",
     viewSet: "View set",
     setChange: "Cost to complete your set before promo codes",
-    setSwap: "Matching items count toward the set. You only pay the difference.",
     title: "SETS",
     badge: "Collection",
     listEmpty: "No Sets available right now.",
