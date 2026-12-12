@@ -367,8 +367,6 @@ export const ar = {
   },
   collections: {
     complete: "كمّل مجموعتك",
-    switchToSet: "استبدال بالمجموعة",
-    addSelected: "إضافة المنتجات المحددة",
     selectedCost: "سعر المنتجات المحددة قبل أكواد الخصم",
     partialPricing: "يُحسب سعر كل منتج على حدة. اختر كل المنتجات المتبقية للحصول على سعر المجموعة.",
     viewSet: "عرض المجموعة",

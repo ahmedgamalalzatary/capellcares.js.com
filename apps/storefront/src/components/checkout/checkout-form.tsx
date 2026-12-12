@@ -98,7 +98,7 @@ export function CheckoutForm({
               <input className="input" value={form.cityArea} onChange={(event) => setField("cityArea", event.target.value)} />
             </Field>
             </>}
-            <Field label={dict.checkout.addressLine} error={errors.addressLine} fullWidth>
+            <Field label={dict.checkout.addressLine} error={errors.addressLine} fullWidth={shipping?.enabled === true}>
               <input className="input" value={form.addressLine} onChange={(event) => setField("addressLine", event.target.value)} />
             </Field>
             <Field label={dict.checkout.building} error={errors.building}>
@@ -211,7 +211,7 @@ function SetPicker({ plan, lang, dict }: Pick<CheckoutFormProps, "lang" | "dict"
           <p className="text-xs text-(--ink-3)">{complete ? dict.collections.setSwap : dict.collections.partialPricing}</p>
         </div>
         <button type="button" className="btn btn--outline-accent shrink-0" disabled={!selected.length || !applySet} onClick={() => applySet?.(next)}>
-          {complete ? dict.collections.switchToSet : dict.collections.addSelected}
+          {dict.common.addToCart}
         </button>
       </div>
     </Section>

@@ -66,13 +66,13 @@ it.each([1, 2])("adds %i of three missing products individually, then applies th
   expect(screen.queryByText(/Save EGP/)).toBeNull();
   expect(screen.getByText(count === 1 ? /\+EGP\s*200/ : /\+EGP\s*300/)).toBeInTheDocument();
   expect(loadCartLines(localStorage)).toEqual([line]);
-  fireEvent.click(screen.getByRole("button", { name: "Add selected items" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
   const added = [{ ...line, productId: 2, variantId: 21 }, { ...line, productId: 3, variantId: 31 }].slice(0, count);
   expect(loadCartLines(localStorage)).toEqual([line, ...added]);
   expect(screen.queryByRole("checkbox", { name: /Mask 50g/ })).toBeNull();
   expect(screen.getByText(count === 1 ? /\+EGP\s*150/ : /\+EGP\s*50/)).toBeInTheDocument();
   expect(screen.getByText(/Save EGP\s*100/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Switch to set" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
   expect(loadCartLines(localStorage)).toEqual([bundle]);
 });
 
@@ -81,7 +81,7 @@ it("disables adding when no products are selected", async () => {
   render(<CartProvider><CheckoutView lang="en" dict={getDict("en")} /></CartProvider>);
   await screen.findByText("Shampoo");
   fireEvent.click(screen.getByRole("checkbox", { name: /Mask 50g/ }));
-  expect(screen.getByRole("button", { name: "Add selected items" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add to cart" })).toBeDisabled();
   expect(screen.queryByText(/Save EGP/)).toBeNull();
   expect(loadCartLines(localStorage)).toEqual([line]);
 });
@@ -99,7 +99,7 @@ it("upgrades in checkout without losing form data and sends the new items for pr
   expect(screen.getByText(/EGP\s*200/)).toBeInTheDocument();
   expect(screen.getByText(/Save EGP\s*75/)).toBeInTheDocument();
   expect(screen.getByText(/\+EGP\s*125/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Switch to set" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
   expect(loadCartLines(localStorage)).toEqual([bundle]);
   expect(screen.getByDisplayValue("Mona")).toBeInTheDocument();
   expect(screen.queryByText("Complete your set")).toBeNull();
@@ -113,7 +113,7 @@ it("keeps surplus units and unrelated sizes, and never adds the same set twice",
   saveCartLines(localStorage, [{ ...line, qty: 2 }, other, { ...line, productId: 2, variantId: 21 }]);
   render(<CartProvider><CheckoutView lang="ar" dict={getDict("ar")} /></CartProvider>);
   expect(await screen.findByText("ماسك 50g")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "استبدال بالمجموعة" }));
+  fireEvent.click(screen.getByRole("button", { name: "أضف إلى السلة" }));
   expect(loadCartLines(localStorage)).toEqual([line, other, bundle]);
   expect(screen.queryByText("كمّل مجموعتك")).toBeNull();
 });
