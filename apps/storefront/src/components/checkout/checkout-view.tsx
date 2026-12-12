@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/ui/icons";
-import { useCart } from "@/components/providers/cart-provider";
 import { CheckoutForm } from "./checkout-form";
 import { CheckoutSummary } from "./checkout-summary";
 import { useCheckout } from "../../hooks/use-checkout";
@@ -11,8 +10,7 @@ import { fillTemplate } from "@/lib/promo/promo-code";
 import type { CheckoutViewProps } from "../../types/checkout-view.types";
 
 export function CheckoutView({ lang, dict }: CheckoutViewProps) {
-  useCart();
-  const { form, errors, placing, paymobMethods, orderId, placedPromo, resolved, subtotal, totalAmount, shipping, promo, setField, placeOrder } = useCheckout({ lang, dict });
+  const { form, errors, placing, paymobMethods, orderId, placedPromo, resolved, subtotal, totalAmount, shipping, promo, setOptions, setField, placeOrder } = useCheckout({ lang, dict });
 
   if (orderId) {
     return (
@@ -68,6 +66,7 @@ export function CheckoutView({ lang, dict }: CheckoutViewProps) {
         lang={lang}
         dict={dict}
         form={form}
+        setOptions={setOptions}
         errors={errors}
         placing={placing}
         paymobMethods={totalAmount === 0 && shipping.enabled === false ? [] : paymobMethods}

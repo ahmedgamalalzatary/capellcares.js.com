@@ -22,6 +22,7 @@ interface CartContextValue {
   lines: CartLine[];
   count: number;
   add: (line: CartLine) => void;
+  applySet: ((next: CartLine[]) => boolean) | null;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -33,7 +34,8 @@ const CartContext = createContext<CartContextValue | null>(null);
 const UPLOAD_RETRY_DELAY_MS = 750;
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { user, accessToken } = useAuth();
+  const { user, accessToken, hydrated: authReady } = useAuth();
+  const [readyCustomerId, setReadyCustomerId] = useState<number | null>(null);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const linesRef = useRef<CartLine[]>([]);
@@ -205,6 +207,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         // The server snapshot is the new sync baseline; the merged cart is queued for upload by the lines-change effect.
         persistSyncedSnapshot(serverLines);
         syncedCustomerIdRef.current = user.id;
+        setReadyCustomerId(user.id);
         commitLines(merged);
         if (clearedDuringPull) pendingClearCustomerIdRef.current = null;
       })
@@ -295,11 +298,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     commitLines([]);
   }, [commitLines, user?.id]);
 
+  // Prevent a stale recommendation or rapid second tap from overwriting a newer cart.
+  const applySet = useCallback((next: CartLine[]) => {
+    if (linesRef.current !== lines) return false;
+    commitLines(next);
+    return true;
+  }, [commitLines, lines]);
+
   const value = useMemo<CartContextValue>(() => ({
     lines,
     count: lines.reduce((acc, l) => acc + l.qty, 0),
+    applySet: authReady && hydrated && (!user || readyCustomerId === user.id) ? applySet : null,
     add, setQty, remove, clear, keyOf: lineKey
-  }), [lines, add, setQty, remove, clear]);
+  }), [lines, add, setQty, remove, clear, applySet, hydrated, authReady, user, readyCustomerId]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

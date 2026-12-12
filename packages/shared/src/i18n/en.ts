@@ -364,6 +364,14 @@ export const en = {
     categoryFilterLabel: "Offer category"
   },
   collections: {
+    complete: "Complete your set",
+    switchToSet: "Switch to set",
+    addSelected: "Add selected items",
+    selectedCost: "Selected items before promo codes",
+    partialPricing: "Individual prices apply. Select all remaining items to get the set price.",
+    viewSet: "View set",
+    setChange: "Cost to complete your set before promo codes",
+    setSwap: "Matching items count toward the set. You only pay the difference.",
     title: "SETS",
     badge: "Collection",
     listEmpty: "No Sets available right now.",
