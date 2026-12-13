@@ -16,5 +16,3 @@ export default async function SignupPage({ params }: { params: Promise<{ lang: s
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata();
-
-export const dynamic = "force-dynamic";

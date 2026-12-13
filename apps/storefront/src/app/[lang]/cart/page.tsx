@@ -17,5 +17,3 @@ export default async function CartPage({ params }: { params: Promise<{ lang: str
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata();
-
-export const dynamic = "force-dynamic";

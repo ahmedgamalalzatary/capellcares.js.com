@@ -18,5 +18,3 @@ export default async function WishlistPage({ params }: { params: Promise<{ lang:
 import { noIndexMetadata } from "@/lib/seo";
 
 export const metadata = noIndexMetadata();
-
-export const dynamic = "force-dynamic";
