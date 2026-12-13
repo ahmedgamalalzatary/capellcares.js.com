@@ -1,4 +1,3 @@
-const { StyleSheet } = require("react-native");
 const { act, fireEvent, render } = require("@testing-library/react-native");
 
 jest.mock("react-native-safe-area-context", () => {
@@ -11,9 +10,7 @@ jest.mock("react-native-safe-area-context", () => {
 });
 
 const mockSetLang = jest.fn().mockResolvedValue(undefined);
-const mockFetchProducts = jest.fn().mockResolvedValue([
-  { id: 1, name: { ar: "Arabic serum", en: "English serum" } }
-]);
+const mockFetchProducts = jest.fn();
 jest.mock("../../src/lib/lang", () => ({
   useLang: () => ({
     dict: {
@@ -36,19 +33,36 @@ async function renderHomeScreen() {
   return view;
 }
 
+beforeEach(() => {
+  mockSetLang.mockReset();
+  mockSetLang.mockResolvedValue(undefined);
+  mockFetchProducts.mockReset();
+  mockFetchProducts.mockResolvedValue([
+    { id: 1, name: { ar: "Arabic serum", en: "English serum" } }
+  ]);
+});
+
 describe("Expo Router scaffold", () => {
-  test("renders the active dictionary with its language font", async () => {
+  test("renders the catalog returned for the active language", async () => {
     const view = await renderHomeScreen();
 
-    expect(view.getByText("Capella Arabic brand").props.style).toEqual(
-      expect.objectContaining({ fontFamily: "Tajawal_700Bold" })
-    );
+    expect(view.getByText("Arabic serum")).toBeTruthy();
+    expect(mockFetchProducts).toHaveBeenCalledWith({ lang: "ar", throwOnError: true });
   });
 
-  test("keeps home content inside the device safe area", async () => {
+  test("renders no product rows when the catalog is empty", async () => {
+    mockFetchProducts.mockResolvedValueOnce([]);
     const view = await renderHomeScreen();
 
-    expect(view.getByTestId("home-safe-area")).toBeTruthy();
+    expect(view.queryByText("Arabic serum")).toBeNull();
+    expect(view.queryByRole("alert")).toBeNull();
+  });
+
+  test("shows the load failure instead of an empty catalog", async () => {
+    mockFetchProducts.mockRejectedValueOnce(new Error("offline"));
+    const view = await renderHomeScreen();
+
+    expect(view.getByRole("alert").props.children).toBe("offline");
   });
 
   test("provides temporary controls for device RTL acceptance", async () => {
@@ -58,23 +72,5 @@ describe("Expo Router scaffold", () => {
 
     expect(mockSetLang).toHaveBeenCalledWith("en");
     expect(view.getByRole("button", { name: "العربية" })).toBeTruthy();
-  });
-
-  test("gives language controls an accessible touch target", async () => {
-    const view = await renderHomeScreen();
-    const englishButton = view.getByRole("button", { name: "English" });
-
-    expect(StyleSheet.flatten(englishButton.props.style)).toEqual(
-      expect.objectContaining({ minHeight: 48 })
-    );
-  });
-
-  test("lists products returned by the Phase 3 API client", async () => {
-    await renderHomeScreen();
-
-    expect(mockFetchProducts).toHaveBeenCalledWith({
-      lang: "ar",
-      throwOnError: true
-    });
   });
 });

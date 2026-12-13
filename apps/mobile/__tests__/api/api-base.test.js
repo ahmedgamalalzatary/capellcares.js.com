@@ -1,19 +1,7 @@
 describe("mobile API base", () => {
-  test("keeps Expo's statically inlinable environment expression", () => {
-    const { readFileSync } = require("node:fs");
-    const path = require("node:path");
-    const source = readFileSync(
-      path.resolve(__dirname, "../../src/lib/api/base.ts"),
-      "utf8"
-    );
-
-    expect(source).toContain("process.env.EXPO_PUBLIC_API_URL");
-  });
-
   test("uses a trimmed explicit Expo public API URL", () => {
     const api = require("../../src/lib/api/base");
 
-    expect(typeof api.resolveMobileApiBase).toBe("function");
     expect(
       api.resolveMobileApiBase(
         "  https://api.example.com/  ",

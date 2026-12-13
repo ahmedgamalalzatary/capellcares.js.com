@@ -289,9 +289,12 @@ describe("CartProvider", () => {
 
     fireEvent.press(view.getByRole("button", { name: "Clear" }));
 
-    resolvePull([productLine(1)]);
-    await waitFor(() => expect(mockFetchCustomerCart).toHaveBeenCalled());
-    await waitFor(() => expect(view.getByTestId("count").props.children).toBe("0"));
+    // Settle the stale pull itself before asserting, so the counts below cannot pass on an unprocessed response.
+    await act(async () => {
+      resolvePull([productLine(1)]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(view.getByTestId("count").props.children).toBe("0");
     expect(view.getByTestId("lines").props.children).toBe("[]");
   });
 
