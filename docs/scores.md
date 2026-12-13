@@ -1,6 +1,47 @@
 # Capella load-test scores
 
-[Production retest](#production-retest) · [Chosen fixes](#chosen-fixes) · [Analysis and expected gains](#analysis-and-expected-gains)
+Load tests on the live production server (2 vCPU, 7.8 GB RAM, shared with Capella HR/POS, Capella Factory and Falta Toy), from a separate k6 machine, with the same scripts every time. Orders, accounts and the ERP API ran against a temporary copy of the API and database, with Paymob, Bosta, WhatsApp and the AI switched off. Each version has its own section: what changed, the run timeline, and the results compared with the version before. Scripts and raw results: `loadtest/` (local only).
+
+**Glossary:**
+- **p50** is a typical request; **p95** means 95% of requests were faster than this.
+- A **shopper** (journey) is one visit: home → shop, offers, search or category → product → images; a cart check on 25% of visits and an order on 5%.
+- **People at once** = new shoppers per second × a 3-minute visit (6/s ≈ 1,100).
+- **Cold / warm visit:** first visit with an empty browser cache / a repeat visit.
+
+## Versions at a glance
+
+| | v1 | v2 | v3 | v4 | v5 |
+|---|---|---|---|---|---|
+| Date | 2026-12-11 | 2026-12-12 | 2026-12-13 | 2026-12-13 | 2026-12-13 |
+| Code | `1b66c74e` | `d09255e1` | `42121f33` + nginx | `5aa9964e` | `aedac926` |
+| Main change | — (before fixes) | page cache, async bcrypt, checkout deadlocks, SQL sales report, API gzip | cached shells and categories, nginx page/image cache, one-at-a-time hashing | 60 s page refresh, nginx 20 s, prefetch | last prefetch fix, warm cache |
+| Tests run | all 14 | all 14 | 11 | 6 | 4 |
+| Suite time | ~20:05 → 21:30 | 06:36 → 08:00 (83 min) | 11:13 → 12:10 (56 min) | 12:12 → 12:35 (23 min) | 12:41 → 12:51 (10 min) |
+| **People at once, p95 < 0.25 s** | ~720 | ~1,100 | ~720–1,100 | **~2,150** | — |
+| **People at once, p95 < 0.5 s** | ~900 | ~1,450 | ~1,450 (~2,150 once warm) | **~2,150** | — |
+| Errors in the journey test | from ~8/s | ~1% at 24/s | **0 up to 24/s** | ~1% at 24/s (test-machine limited) | — |
+| Journey peak traffic | ~60 req/s | ~120 req/s | **~175 req/s** | ~135 req/s (test-machine limited) | — |
+| Pages ramp, most pages/s | ~30 | ~57 | **~80** | ~73 | ~65 |
+| Spike (8/s), p95 once settled | 1.9–5.7 s | 0.37–0.65 s | 0.16–0.18 s | **0.11–0.12 s** | — |
+| Cart page download (12b) | 6.8 MB | 2.6 MB | 4.2 MB | 3.7 MB | **2.4 MB** |
+| Shop page download (12b) | 8.1 MB | 3.7 MB | 5.3 MB | 5.3 MB | **4.0 MB** |
+| Images without webp (03) | stops in 23 s | stops in 27 s | **~180 s, up to ~49 req/s** | — | — |
+| API p95 at 100–150 req/s | 160–450 ms | 450–960 ms | **267–388 ms** | — | — |
+| Place order p95 / failed orders | 872 ms / 26 | **123 ms / 0** | — | — | — |
+| ERP sales report p95 | 11.7 s | **0.23 s** | — | — | — |
+| Login flood: seconds ≥ 90% CPU | 12 | 86 | **4** | — | — |
+| Soak p95 average | 199 ms | 157 ms | **135 ms** | — | — |
+| Storefront CPU peak, journey | ~120% | 119% | 101% | **68%** | — |
+
+"—" means the test was not run in that version because nothing it measures had changed. From v3 on, the pages ramp and the top of the journey test are capped by the load generator's network (~130 Mbit/s), so those rows show the test machine's limit, not Capella's; see the note in v4.
+
+**Planning number (after v4): ~2,000 people browsing at once with pages under 0.25 s.** Above that, the test machine cannot push hard enough to find the server's limit.
+
+**Contents:** [v1](#v1--2026-12-11-before-the-fixes) · [v2](#v2--2026-12-12-after-the-first-fixes) · [v3](#v3--2026-12-13-page-and-image-caching-protections) · [v4](#v4--2026-12-13-60-second-page-refresh-less-prefetching) · [v5](#v5--2026-12-13-last-prefetch-fix-warm-cache) · [Open items](#open-items)
+
+---
+
+## v1 — 2026-12-11, before the fixes
 
 Measured on 2026-12-11, 19:50–21:45 Cairo time, on the live production server: 2 vCPU, 7.8 GB RAM, shared with Capella HR/POS, Capella Factory and Falta Toy. Code at commit `1b66c74e`.
 
@@ -12,10 +53,10 @@ Measured on 2026-12-11, 19:50–21:45 Cairo time, on the live production server:
 **Safety:**
 - Public traffic was read-only.
 - Orders, cart pricing, shipping, customer accounts and the ERP API ran against a temporary copy of the API and the database, on the same server and the same MySQL. Paymob, Bosta, WhatsApp and the AI were switched off, so nothing was sent to them, no real stock moved, and no real orders were created.
-- A watchdog stopped tests if load went over 6, free RAM under 700 MB, free swap under 400 MB, or any neighbour site failed. It never tripped.
+- A watchdog stopped tests if load went over 6, free RAM under 700 MB, free swap under 400 MB, or any neighbour site failed. It tripped once, in the build test (14), when load passed 6 (see §9).
 - Every test also aborted itself once errors passed 15% or p95 passed 6 s.
 
-All test setup has been removed: the copy API, the copy database, the temporary admin, the nginx timing log, the slow-query setting and k6.
+After v1 all test setup was removed (the copy API, the copy database, the temporary admin, the nginx timing log, the slow-query setting and k6); it was set up again for v2.
 
 **Glossary:**
 - **p50** is a typical request.
@@ -23,9 +64,34 @@ All test setup has been removed: the copy API, the copy database, the temporary 
 - **req/s** is requests per second.
 - A "shopper" is one visit: home → browse → product → images, then a cart check on 25% of visits and an order on 5%. That's about 9–10 requests.
 
+
+### Run timeline
+
+No progress log was kept for v1. Each test's duration below is read from its own per-15-second data (first to last request); the suite's start and end are the result files' save times.
+
+| Test | Load ran for | How it ended |
+|---|---:|---|
+| 01 baseline | 210 s | full plan |
+| 12 browser + 12b heavy | — (saved 20:13–20:14) | full plan |
+| 02 pages | 270 s | stopped at the limit (p95 > 6 s) |
+| 03 images, no webp | 45 s | stopped at the limit |
+| 03b images, webp, 1st | 225 s | stopped at the limit |
+| 03c images, webp, 2nd | 195 s | stopped at the limit |
+| 04 API | 210 s | stopped early (k6 interrupted) |
+| 05 checkout | 315 s | full plan |
+| 06 orders | 315 s | full plan |
+| 07 accounts | 225 s | stopped at the limit |
+| 08 ERP | 285 s | stopped at the limit |
+| 09 shopper journey | 360 s | stopped at the limit |
+| 10 spike | 180 s | full plan |
+| 11 soak | 915 s | full plan |
+| 14 build under load | 45 s of load | stopped by the safety watchdog (load > 6) |
+
+Result files saved 20:07 → 21:29 Cairo time.
+
 ---
 
-## 1. Headline numbers
+### 1. Headline numbers
 
 | Question | Answer |
 |---|---|
@@ -42,7 +108,7 @@ All test setup has been removed: the copy API, the copy database, the temporary 
 
 ---
 
-## 2. Scores by area (no load: 1 user, every spot, 12 rounds)
+### 2. Scores by area (no load: 1 user, every spot, 12 rounds)
 
 | Area | Spot | p50 ms | p95 ms |
 |---|---|---:|---:|
@@ -71,7 +137,7 @@ All test setup has been removed: the copy API, the copy database, the temporary 
 
 ---
 
-## 3. Scores under load (ramps)
+### 3. Scores under load (ramps)
 
 Each ramp raised the rate step by step until p95 went over 6 s, errors went over 15%, or the plan ran out.
 
@@ -93,7 +159,7 @@ Each ramp raised the rate step by step until p95 went over 6 s, errors went over
 
 ---
 
-## 4. Browser scores (what customers feel)
+### 4. Browser scores (what customers feel)
 
 Real Chrome. Mobile is emulated "fast 4G" (9 Mbit/s, 60 ms) on a 4× slower CPU. Desktop is unthrottled. A cold visit is the first one (new connection, nothing cached); a warm visit is a repeat.
 
@@ -115,7 +181,7 @@ Google's "good" targets are LCP < 2.5 s and layout shift < 0.1. One desktop cold
 
 ---
 
-## 5. Problems found, ranked by impact
+### 5. Problems found, ranked by impact
 
 | # | Problem | Evidence | Fix |
 |---|---|---|---|
@@ -134,7 +200,7 @@ Google's "good" targets are LCP < 2.5 s and layout shift < 0.1. One desktop cold
 
 ---
 
-## 6. Database (MySQL)
+### 6. Database (MySQL)
 
 - **Size:** the Capella store database is **6.3 MB** across 50 tables. The buffer pool hit rate is 99.996% (1,927 disk reads out of 51.7M).
 - **Connections:** at most 18 used out of 151, even at peak load.
@@ -155,7 +221,7 @@ Google's "good" targets are LCP < 2.5 s and layout shift < 0.1. One desktop cold
 
 ---
 
-## 7. The shared server
+### 7. The shared server
 
 During the tests, **Capella HR's database (`capellahr-db-1`) spiked by itself several times**:
 - 104–190% CPU (up to ~2 cores);
@@ -169,7 +235,7 @@ That happened during the checkout, orders, accounts and soak tests, with no link
 
 ---
 
-## 8. What this means for scaling (from the data)
+### 8. What this means for scaling (from the data)
 
 | Option | Verdict now | Why |
 |---|---|---|
@@ -184,7 +250,7 @@ That happened during the checkout, orders, accounts and soak tests, with no link
 
 ---
 
-## 9. Build impact (deploy while customers shop)
+### 9. Build impact (deploy while customers shop)
 
 The test rebuilt the storefront image on production the way a deploy does: cached dependencies, with Next.js compiling again from scratch. It used a throwaway image tag (deleted afterwards), while a light load of 1 shopper/s browsed the site.
 
@@ -206,7 +272,7 @@ The test rebuilt the storefront image on production the way a deploy does: cache
 
 ---
 
-## Appendix: how it was run
+### Appendix: how it was run
 
 - 14 tests:
   1. baseline
@@ -230,7 +296,7 @@ The test rebuilt the storefront image on production the way a deploy does: cache
 
 ---
 
-## Analysis and expected gains
+### Analysis and expected gains
 
 The [chosen fixes](#chosen-fixes) refer to the numbering in this analysis. The earlier ranking uses a separate numbering system.
 
@@ -247,11 +313,11 @@ The gains are estimates from the test numbers, not promises. Each one names the 
 
 ---
 
-## Production retest
+### Production retest
 
 On 2026-12-11, release `7a0b884d` replaced the API, ERP and storefront containers. MySQL and OpenWA stayed up. No schema migration was needed. The deployment also supplied the revalidation secret to the running storefront and corrected the Express lockfile reference exposed by a clean image build.
 
-### Mobile Chrome
+#### Mobile Chrome
 
 One fresh browser context per Arabic page before and after the switch, with a 390 × 844 viewport, 2× pixel ratio, 9 Mbit/s download, 60 ms network latency and 4× CPU slowdown. Transfer includes the first 2.2 seconds after the load event. LCP is the last observed largest contentful paint in that window. The baseline ran while the server was building and API gzip was already enabled. These spot checks do not isolate the benefit of each change.
 
@@ -262,14 +328,14 @@ One fresh browser context per Arabic page before and after the switch, with a 39
 
 Neither page downloaded the three original menu PNGs after deployment. Opening the shop drawer fetched three 256px images successfully. Two separate storefront containers returned MISS then HIT for the same 5,022-byte WebP using the persistent volume.
 
-### Public traffic and cache checks
+#### Public traffic and cache checks
 
 - A 20-second HTTPS check from the VPS sent six page requests per second after warming the routes. It covered Arabic and English product listings, two product details, shop and About. All 120 succeeded. Median 20 ms, p95 59 ms, maximum 162 ms. Next reported 113 HIT and 7 STALE responses during background regeneration. This does not measure maximum shoppers per second.
 - Product JSON went from 196,330 bytes to 31,113 bytes with gzip (84.2% smaller). The decompressed and identity responses had matching SHA-256 digests. The nginx snippet is active only in the store API server block.
 - An unauthorized refresh returned 401. An authorized product refresh returned 200, followed by MISS then HIT with catalogue content present. Filtered listings, cart and checkout returned 200 without a page-cache hit.
 - All five services were healthy after the run. The sales order endpoint rejected an anonymous request with 401. No live orders, payment attempts or login bursts were generated. Authenticated sales, checkout concurrency and password timings remain covered by local checks below.
 
-## Chosen fixes
+### Chosen fixes
 
 Selected on 2026-12-11 before implementation.
 
@@ -286,7 +352,7 @@ The owner picked these to be built. The others (#4, #10–#17) are on hold.
 | 8 | Compress API JSON (nginx `gzip_proxied`/`gzip_types`, Capella server blocks only; optionally move HTML compression from Next to nginx) | — |
 | 9 | Stop sending the full product list in every page (lean header/menu data) | — |
 
-### Local implementation and verification
+#### Local implementation and verification
 
 The sections below preserve the original investigation and projections. The following checks used a local machine and synthetic data. The production spot checks above cover only a subset of the original workloads.
 
@@ -301,7 +367,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## Summary table
+### Summary table
 
 | # | Problem | Effort | Main gain (approx.) |
 |---|---|---|---|
@@ -334,7 +400,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 1. Every storefront page is rendered from scratch, on every request
+### 1. Every storefront page is rendered from scratch, on every request
 
 **Evidence:**
 - Every page answers `Cache-Control: private, no-cache, no-store` with no `x-nextjs-cache` header, including the static About page.
@@ -373,7 +439,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 2. ~5 MB of hidden, full-size PNGs on every page
+### 2. ~5 MB of hidden, full-size PNGs on every page
 
 **Evidence:**
 - Chrome shows every page, cart and checkout included, downloading `body-oil001…png` (2.4 MB), `dry-oil001…png` (1.4 MB) and `lotion001…png` (1.2 MB).
@@ -406,7 +472,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 3. Image cache wiped on every deploy
+### 3. Image cache wiped on every deploy
 
 **Evidence:**
 - The storefront container has **no volume**, so `.next/cache/images` (11 MB) lives in the container and dies on every deploy.
@@ -424,7 +490,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 4. The storefront uses only one CPU core
+### 4. The storefront uses only one CPU core
 
 **Evidence:**
 - At every page ceiling the storefront sat at 120–125% CPU, while the server had idle CPU (average 53–70% busy).
@@ -444,7 +510,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 5. Password hashing blocks the whole API
+### 5. Password hashing blocks the whole API
 
 **Evidence:**
 - The signup/login ramp topped out at **~4–5 flows/s** (about 9 hashes/s), with the API at 114% CPU.
@@ -465,7 +531,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 6. Checkout deadlocks, and the error leaks SQL
+### 6. Checkout deadlocks, and the error leaks SQL
 
 **Evidence:**
 - MySQL's deadlock report showed 3 transactions decrementing `product_variants.stock_qty` in different orders.
@@ -493,7 +559,7 @@ The sections below preserve the original investigation and projections. The foll
 
 ---
 
-## 7. The ERP sales report loads every order into memory
+### 7. The ERP sales report loads every order into memory
 
 **Evidence:**
 - `modules/orders/order/read.ts:116` runs `select * from orders` (all rows, all columns), then `select * from order_items` (all rows), and sums in JavaScript.
@@ -523,7 +589,7 @@ Memory grows the same way. During the ERP ramp, the copy API went from ~120 MB t
 
 ---
 
-## 8. API JSON is never compressed
+### 8. API JSON is never compressed
 
 **Evidence:**
 - `/api/v1/products` sends **196 KB uncompressed** even when the browser asks for gzip. It would be **30 KB gzipped (−85%)**.
@@ -545,7 +611,7 @@ Memory grows the same way. During the ERP ramp, the copy API went from ~120 MB t
 
 ---
 
-## 9. The shared layout loads the product catalogue
+### 9. The shared layout loads the product catalogue
 
 **Evidence:**
 - HTML (before gzip) is 206 KB for cart, 280 KB for product detail, 540 KB for shop and **1.3 MB for `/ar/products`**.
@@ -563,7 +629,7 @@ Memory grows the same way. During the ERP ramp, the copy API went from ~120 MB t
 
 ---
 
-## 10. Deploy builds run on the live server
+### 10. Deploy builds run on the live server
 
 **Evidence:** one storefront build on production (cached dependencies, fresh Next.js build) took 122 s, with:
 - CPU at 100% for 38 of 40 measured seconds, and load 7.3;
@@ -584,7 +650,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 11. Uploads are sent with `max-age=0`
+### 11. Uploads are sent with `max-age=0`
 
 **Evidence:** `/uploads/*` answers `Cache-Control: public, max-age=0`, so browsers re-check every image on every visit. The filenames carry a unique id (`…-3d9e590c-….png`), so a file never changes.
 
@@ -598,7 +664,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 12. `orders.phone` has no index
+### 12. `orders.phone` has no index
 
 **Evidence:**
 - `EXPLAIN` on `orders` by phone gives a **full table scan**.
@@ -614,7 +680,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 13. `auth_sessions` is never cleaned up
+### 13. `auth_sessions` is never cleaned up
 
 **Evidence:**
 - 10,883 rows, **9,190 expired and 10,804 revoked**.
@@ -631,7 +697,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 14. The shop page jumps while loading (layout shift 0.41)
+### 14. The shop page jumps while loading (layout shift 0.41)
 
 **Evidence:** mobile layout shift is **0.41** on shop and 0.18 on products and offers lists. Google's "good" is under 0.1.
 
@@ -643,7 +709,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 15. Duplicate category slugs (404 on bare links)
+### 15. Duplicate category slugs (404 on bare links)
 
 **Evidence:**
 - **62 of 156** `/ar/category/<slug>` URLs return 404 without `?categoryId=`, 24 of them for categories with products.
@@ -657,7 +723,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 16. Storefront memory creeps
+### 16. Storefront memory creeps
 
 **Evidence:** +106 MiB in a 15-minute soak (608 → 714 MiB, cap 1,280 MiB).
 
@@ -667,7 +733,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## 17. Capella HR's database spikes (neighbour, not Capella)
+### 17. Capella HR's database spikes (neighbour, not Capella)
 
 **Evidence:** during four unrelated tests, `capellahr-db-1` used **104–190% CPU** (up to ~2 cores) and the disk hit 53–87% busy, along with HR's API and attendance AI.
 
@@ -677,7 +743,7 @@ A full deploy builds storefront, ERP and API, so expect **~4–5 minutes** of th
 
 ---
 
-## Combined projection
+### Combined projection
 
 | Stage | Healthy shoppers/s | Mobile first load | Page weight | Errors at peak | Deploy impact |
 |---|---|---|---|---|---|
@@ -692,3 +758,376 @@ Per stage, compared with today's:
 - Mobile first loads about 2× faster.
 - No order errors at peak.
 - Deploys that no longer slow all four projects.
+
+---
+
+## v2 — 2026-12-12, after the first fixes
+
+Same server, same k6 scripts, same rates and pauses as v1, all 14 tests. Code at `d09255e1`. Raw results: `loadtest/results-v2/` (local only, not in git).
+
+### What changed since v1
+
+The fixes chosen from the v1 analysis, commits `c80d4e38..d09255e1`:
+
+| v1 # | Change |
+|---|---|
+| 1 | Storefront pages served from the Next.js page cache (ISR, 10 s), except cart, checkout, account, search, category and filtered lists |
+| 2 | The hidden mobile-drawer PNGs no longer load with every page |
+| 3 | The storefront image cache survives deploys (a Docker volume) |
+| 5 | Native asynchronous bcrypt: password checks no longer block the API |
+| 6 | Checkout locks stock in a fixed order and retries a deadlock once; SQL text no longer leaks |
+| 7 | The ERP sales report adds up totals in MySQL |
+| 8 | API JSON compressed by nginx (gzip level 5) |
+| 9 | The page header no longer carries the full product list |
+
+### Run timeline
+
+Suite **06:36:46 → 07:59:48** Cairo time (83 min), from `progress.log`.
+
+| Test | Took | How it ended |
+|---|---:|---|
+| 01 baseline | 152 s | full plan |
+| 12 browser + 12b heavy | ~5 min (06:36:46 → 06:41:59, with 01) | full plan |
+| 02 pages | 305 s | stopped at the limit (p95 > 6 s) |
+| 03 images, no webp | 27 s | stopped at the limit |
+| 03b images, webp, 1st | 215 s | stopped at the limit |
+| 03c images, webp, 2nd | 201 s | stopped at the limit |
+| 04 API | 207 s | full plan |
+| 05 checkout | 307 s | full plan |
+| 06 orders | 306 s | full plan |
+| 07 accounts | 288 s | stopped at the limit |
+| 08 ERP | 312 s | full plan |
+| 09 shopper journey | 444 s | stopped at the limit |
+| 10 spike | 178 s | full plan |
+| 11 soak | 912 s | full plan |
+| 14 build under load | 486 s (build itself 120 s) | full plan; watchdog not tripped |
+
+### Results, v1 vs v2
+
+| Test | Measure | v1 | v2 |
+|---|---|---|---|
+| 01 baseline | home / products list p95 | 282 / 588 ms | 175 / 217 ms |
+| 01 baseline | optimised images p95 | 4,166 ms | 333 ms |
+| 01 baseline | login p95 | 200 ms | 106 ms |
+| 01 baseline | category errors | 50% | 0% |
+| 01 baseline | product page p95 | 184 ms | 402 ms (worse: first visits not yet cached) |
+| 12 browser | mobile first visit, load | 7–8 s | 2.2–3.0 s |
+| 12 browser | shop page weight | 8.2 MB | 3.7 MB |
+| 12 browser | mobile shop layout shift | 0.41 | 0.60 (worse) |
+| 12b heavy | cart / shop page weight | 6.8 / 8.1 MB | 2.6 / 3.7 MB |
+| 02 pages | healthy / breaking | ~11 / ~30 pages/s | ~22 / ~55 pages/s |
+| 03 images, no webp | stopped after | 23 s | 27 s (no gain: conversion takes both cores) |
+| 03b / 03c images, webp | errors | 2.3% / 2.6% | 0.2% / 1.0% |
+| 03b / 03c images, webp | optimised image p95 | 768 / 817 ms | 534 / 561 ms |
+| 04 API | p95 at 100–150 req/s | 160–450 ms | 450–960 ms (**worse**), one stall at ~78 req/s |
+| 05 checkout | place order p95 | 872 ms | 123 ms |
+| 05 checkout | deadlock failures | 16 | 0 |
+| 06 orders | p95 / p99 | 341 / 1,219 ms | 149 / 325 ms |
+| 06 orders | failures | 10 | 0 |
+| 07 accounts | healthy limit | ~4 flows/s | ~8 flows/s |
+| 07 accounts | other API calls during the burst | 5.9 s | 0.21 s |
+| 07 accounts | API CPU | — | 198% (**new risk**: bcrypt uses both cores; server ≥ 90% for 86 s) |
+| 08 ERP | breaking point | ~34 req/s | > 80 req/s, healthy |
+| 08 ERP | sales report p95 | 11.7 s | 0.23 s |
+| 09 journey | most traffic handled | ~60 req/s | ~120 req/s |
+| 10 spike (8/s) | p95 / recovery / dropped | 1.9–5.7 s / 15–30 s / 55 | 0.25–0.65 s / immediate / 0 |
+| 11 soak | p95 average / worst window | 199 / 683 ms | 157 / 370 ms |
+| 11 soak | CPU average / seconds ≥ 90% | 53% / 53 | 38% / 2 |
+| 11 soak | storefront memory peak | — | 1,097 of 1,250 MiB (88%) |
+| 14 build | shoppers' p95 during the build | 0.64–0.96 s | 0.09–0.24 s |
+| 14 build | watchdog | tripped after 40 s (load 7.3) | not tripped (load max 5.5) |
+
+### People at once (09 journey, 3-minute visits)
+
+| Level | v1 | v2 |
+|---|---|---|
+| Fast (p95 < 0.25 s) | ~720 (4/s) | ~1,100 (6/s) |
+| Good (p95 < 0.5 s) | ~900 (5/s) | ~1,450 (8/s) |
+| Slow, no errors | ~1,100 (6/s) | ~2,150 (12/s) |
+| Breaks | ~8/s | ~16/s |
+
+### Found in v2
+
+- The storefront process stayed the limit at ~1.2 cores in every big test.
+- A few non-webp image requests take both cores (03), which any bot can trigger.
+- Original 1–2.4 MB upload photos saturate bandwidth at ~35–40 req/s (03b/03c).
+- API slower under heavy load (04), likely gzip level 5.
+- A login flood takes both cores (07).
+- Storefront memory near its limit (11).
+
+---
+
+## v3 — 2026-12-13, page and image caching, protections
+
+Same server and k6 scripts; only the tests the changes affect. Code at `42121f33` plus the nginx settings in `fb5e2f8c`. Raw results: `loadtest/results-v3/`.
+
+### What changed since v2
+
+| Commit | Change |
+|---|---|
+| `2e2e1508` | Cart, checkout, orders, wishlist, login and signup served from the page cache (they render only an empty frame on the server) |
+| `c9347cfc` | Category pages cached: the id moved from `?categoryId=` into the path (`/category/<slug>-<id>`); old links get a permanent redirect |
+| `86ede11b` | Every filtered products URL served from the one cached products page; the browser applies the filters |
+| `02eedaf3` | Passwords hashed one at a time, so a login flood stays on one core |
+| `42121f33` | Storefront memory limit 1,280 → 1,536 MB |
+| `fb5e2f8c` | nginx caches storefront pages and `/_next/image` (per format); API gzip level 5 → 1. Files in `deploy/nginx/` |
+
+k6 now requests category pages at their new URLs (`/category/<slug>-<id>`).
+
+**Skipped, nothing they measure changed:** 03c (a repeat of 03b), 05 checkout, 06 orders, 08 ERP, 14 build.
+
+### Run timeline
+
+Suite **11:13:32 → 12:09:39** Cairo time (56 min), from `progress.log`. The watchdog never tripped.
+
+| Test | Took | How it ended |
+|---|---:|---|
+| 01 baseline | 151 s | full plan |
+| 12 browser + 12b heavy | ~5 min (to 11:18:45) | full plan |
+| 02 pages | 313 s | **full plan** (v1 and v2 stopped at the limit) |
+| 03 images, no webp | 214 s | stopped at the limit (v2: after 27 s) |
+| 03b images, webp | 203 s | stopped at the limit |
+| 04 API | 208 s | full plan |
+| 07 accounts | 246 s | stopped at the limit |
+| 09 shopper journey | 472 s | **full plan**, up to 24 new shoppers/s (v1 and v2 stopped at the limit) |
+| 10 spike | 180 s | full plan |
+| 11 soak | 908 s | full plan |
+
+### Results, v2 vs v3
+
+**01 baseline** (1 visitor, 12 rounds):
+
+| Page / asset | v2 p50 / p95 | v3 p50 / p95 |
+|---|---|---|
+| Optimised images | 99 / 333 ms | **20 / 24 ms** |
+| Original uploads | 130 / 408 ms | 84 / 146 ms |
+| Cart | 39 / 109 ms | **19 / 68 ms** |
+| Checkout | 39 / 82 ms | **18 / 61 ms** |
+| Login | 37 / 146 ms | **18 / 52 ms** |
+| Shop | 55 / 149 ms | 47 / 64 ms |
+| Product page | 102 / 402 ms | 98 / 135 ms |
+| Category | 67 / 97 ms | 88 / 182 ms (first visits after the restart, cache empty) |
+| Products list | 101 / 217 ms | 79 / 396 ms (same) |
+
+**12 browser / 12b heavy pages:**
+
+| Page | v2 → v3 warm TTFB | v2 → v3 warm FCP | v2 → v3 weight |
+|---|---|---|---|
+| mobile cart | 148 → **71 ms** | 272 → **172 ms** | 2,602 → **4,158 KB** |
+| mobile checkout | 159 → **75 ms** | 292 → **188 ms** | 2,563 → **4,132 KB** |
+| mobile products list | 220 → **73 ms** | 360 → 468 ms | 3,251 → 3,664 KB |
+| mobile shop | 73 → 63 ms | 368 → 436 ms | 3,682 → **5,314 KB** |
+| desktop cart | 149 → **63 ms** | 256 → **180 ms** | 2,770 → **5,604 KB** |
+
+**The extra weight is prefetching (a regression, fixed in v4).** Once category pages became cacheable, Next.js prefetched each visible category link's whole page: body-care 292 KB, skin-care 263 KB, hair-care 248 KB, men's 232 KB, kids 215 KB, about 1.25 MB, plus the products list (466 KB, already in v2). 12b counted 84 responses / 4,180 KB on the cart (v2: 72 / 2,623 KB) and 102 / 5,336 KB on the shop (v2: 86 / 3,704 KB). Mobile cart and checkout also picked up the 0.181 layout shift the other pages already had.
+
+**02 pages ramp:**
+
+| Pages/s | v2 p95 | v3 p95 |
+|---|---|---|
+| ~22 | 241–2,484 ms | **130–297 ms** |
+| ~40–45 | 1,063–2,731 ms | **405–492 ms** |
+| ~47–58 | 3,186–6,180 ms (breaking) | 2,249 ms |
+| ~75–80 | not reached | 4,857–6,209 ms (breaking) |
+| Most pages/s | ~57 | **~80** |
+| Storefront CPU / memory peak | 137% / 1,088 MiB | 134% / 977 MiB |
+
+**03 images without webp (the bot case):**
+
+| | v2 | v3 |
+|---|---|---|
+| Ran for | 27 s, at ~2 req/s | ~180 s, up to ~49 req/s |
+| `/_next/image` requests / p95 | 15 / 12,569 ms | **1,614 / 2,742 ms** |
+| CPU average | 84% (19 of 26 s ≥ 90%) | **40%** (12 of 213 s) |
+| What breaks it | image conversion on both cores | original 1–2.4 MB uploads saturating bandwidth (p95 13 s, 0.6% errors) |
+
+**03b images with webp:** same speed as v2 (bandwidth-limited at ~40–50 req/s by the original uploads), but storefront CPU peak **39% → 13%** and load average 3.28 → 1.95.
+
+**04 API ramp** (fixes the v2 regression):
+
+| API req/s | v1 p95 | v2 p95 | v3 p95 |
+|---|---|---|---|
+| ~75 | 221 ms | 2,007 ms (stall) | **225 ms** |
+| ~100 | 163–206 ms | 675 ms | **280–388 ms** |
+| ~120–150 | 219–446 ms | 449–960 ms | **267–312 ms** |
+| API / MySQL CPU peak | 73% / 32% | 91% / 43% | 84% / 32% |
+
+**07 accounts flood** (one-at-a-time hashing):
+
+| | v2 | v3 |
+|---|---|---|
+| Seconds at ≥ 90% CPU | 86 | **4** |
+| API CPU peak | 198% | **117%** |
+| Load average max | 5.03 | **1.98** |
+| "My orders" p95 during the flood | 213 ms | **87 ms** |
+| Most signup+login flows | ~12/s (breaking, both cores) | ~8/s, then a queue (by design) |
+
+The lower peak is the trade-off for protecting the server: ~12–14 password checks per second on one core. Kept at one (owner's decision, 2026-12-13).
+
+**09 shopper journey:**
+
+| New shoppers/s (≈ people at once) | v2 p95 | v3 p95 |
+|---|---|---|
+| 8 (~1,450) | 261–468 ms | 221–337 ms |
+| 12 (~2,150) | 1,389–2,268 ms | 2,262 ms, then settles to **216 ms** |
+| 16 (~2,900) | 5,110–9,312 ms | **2,325–3,515 ms** |
+| 24 (~4,300) | 11,387–14,003 ms, ~1% errors | 5,671–9,827 ms, **0 errors** |
+| Journeys completed | 2,833 | **3,869 (+37%)** |
+| Most traffic handled | ~120 req/s | **~175 req/s** |
+| Storefront CPU peak | 119% | 101% |
+
+**10 spike** (8 new shoppers/s at once): p95 during the held spike **368–652 ms → 164–177 ms**, p50 85–174 → 29–30 ms; 0 errors in both.
+
+**11 soak** (15 min at 2/s): p95 average **156 → 135 ms**; storefront CPU peak **129% → 64%**; storefront memory peak 1,122 of 1,536 MiB (73%, was 88% of 1,250); lowest free RAM 3,348 → 4,203 MiB.
+
+### People at once (09 journey, 3-minute visits)
+
+| Level | v2 | v3 |
+|---|---|---|
+| Good (p95 < 0.5 s) | ~1,450 (8/s) | ~1,450, **~2,150 once the cache is warm** (8–12/s) |
+| Slow, no errors | ~2,150 (12/s) | **~2,900–4,300** (16–24/s) |
+| Breaks | ~16/s | **beyond 24/s: still 0 errors at the test's top rate** |
+
+### Found in v3
+
+- **Prefetching** downloads ~1.5 MB of category and products pages on every page view (fixed in v4).
+- **Refreshing cached pages every 10 s** keeps the storefront near one core under load: with ~150 categories and hundreds of products in two languages, every visited page is rebuilt in the background every 10 s (changed to 60 s in v4).
+- Original 1–2.4 MB uploads are now the image limit (03, 03b): resize on upload or a CDN.
+- Test tooling: the server sampler appended v3's CPU data to the v2 folders. Fixed before test 03; the 01 and 02 server numbers above were recomputed for the v3 time window only. k6 timings were not affected.
+
+---
+
+## v4 — 2026-12-13, 60-second page refresh, less prefetching
+
+Only the tests the two changes affect. Code at `5aa9964e`. Raw results: `loadtest/results/v4/`.
+
+### What changed since v3
+
+| Commit | Change |
+|---|---|
+| `090c1a42` | Cached pages and their API data refresh every 60 s instead of 10 s (ERP edits still show at once through the revalidate route). nginx keeps its own copy 20 s and ignores the storefront's 60 s header, so edits show on the site within 20 s; it still never stores no-store or private pages |
+| `5aa9964e` | No prefetching on category links (mega menu, mobile drawer, shop category tiles) or the "continue shopping" buttons on cart, checkout and orders |
+
+The storefront was redeployed at 12:11, six minutes before the run, so its page cache started empty.
+
+### Run timeline
+
+Suite **12:12:22 → 12:35:13** Cairo time (23 min), from `progress.log`. Watchdog never tripped.
+
+| Test | Took | How it ended |
+|---|---:|---|
+| 01 baseline | 147 s | full plan |
+| 12 browser + 12b heavy | ~2.5 min (to 12:17:32) | full plan |
+| 02 pages | 317 s | full plan |
+| 09 shopper journey | 474 s | full plan |
+| 10 spike | 176 s | full plan |
+
+### Results, v3 vs v4
+
+**01 baseline:** category **88 / 182 → 21 / 31 ms** (p50 / p95), product page **98 / 135 → 19 / 27 ms**, products list 79 / 396 → 68 / 179 ms. Other pages within single-visitor noise.
+
+**12 browser:** repeat visits much lighter (mobile cart 4,158 → **1,936 KB**, mobile checkout 4,132 → **1,553 KB**, mobile shop 5,314 → 3,407 KB, desktop cart 5,604 → 3,836 KB), but first visits unchanged: **the search screen's category chips still prefetched the five category pages** (12b: cart 79 responses / 3,706 KB, shop 102 / 5,336 KB, the same 11 category prefetches). Fixed in v5.
+
+**02 pages ramp:**
+
+| Pages/s | v3 p95 | v4 p95 |
+|---|---|---|
+| ~22 | 130–297 ms | 419–615 ms |
+| ~32–47 | 405–492 ms | 732–1,367 ms |
+| ~55–58 | 2,249 ms | 704–3,977 ms |
+| ~65–80 | 4,857–6,209 ms | 7,273–12,355 ms, 1.5% errors |
+| Server CPU avg / seconds ≥ 90% | 43% / 20 | **37% / 3** |
+| Requests that reached the storefront (nginx log) | 782, avg 321 ms | **399, avg 80 ms** |
+
+> **Cause (checked in v5): not a server slowdown, and not the cold cache.** Above ~22 pages/s this test is limited by the load generator's network (~130 Mbit/s), which varies between runs; that machine is also a live production server. In v5, with a fully warmed cache, the ramp looked like v4: nginx answered 98% of requests from its cache in ~0 ms median, the storefront peaked at 68% CPU, and the slow part was delivering pages to the test machine at 12–17 MB/s. v3 had a better network run. The useful server-side result here is that the storefront handled half as many requests as in v3, four times faster.
+
+**09 shopper journey:**
+
+| New shoppers/s (≈ people at once) | v3 p95 | v4 p95 |
+|---|---|---|
+| 6 (~1,100) | 238–577 ms | **127–169 ms** |
+| 8 (~1,450) | 221–337 ms | **117–161 ms** (one 550 ms window) |
+| 12 (~2,150) | 216–2,262 ms | **180–196 ms** |
+| 16 (~2,900) | 2,325–3,515 ms | 1,310–4,220 ms |
+| 24 (~4,300) | 5,671–9,827 ms, 0 errors | 8,315–15,570 ms, ~1% errors |
+| Storefront CPU peak | 101% | **68%** |
+| Server CPU avg / seconds ≥ 90% | 52% / 23 | **44% / 8** |
+| Answered from nginx's cache, last 3 min | 98% | 98% |
+| Data sent to the test machine, last 3 min | 17 MB/s | 14 MB/s |
+
+Above 12/s both runs are capped by the test machine's bandwidth; v4 got a slower link (14 vs 17 MB/s).
+
+**10 spike:** held-spike p95 164–177 → **112–118 ms**, p50 29–30 → 22–23 ms; the first 15 s were slower (853 ms) while new pages filled a 25-minute-old cache; storefront CPU peak 115% → **65%**; 0 errors.
+
+### People at once (09 journey, 3-minute visits)
+
+| Level | v3 | v4 |
+|---|---|---|
+| Fast for everyone (p95 < 0.25 s) | ~720 | **~2,150** (12/s) |
+| Higher rates | limited by the test machine's bandwidth | same |
+
+### Found in v4
+
+- The search screen renders closed but present, so its category chips still prefetched five pages (fixed in v5).
+- A new storefront container starts with an empty page cache: the first visitors to each page after a deploy wait for it to be built. Added `deploy/warm-cache.sh`.
+- Each storefront-only deploy also restarted the API container for a few seconds (seen on 12:11 and 12:37).
+
+---
+
+## v5 — 2026-12-13, last prefetch fix, warm cache
+
+Code at `aedac926`. Before the run, `deploy/warm-cache.sh` visited all 524 sitemap pages (69 s), so this run also tests whether v4's pages ramp was a cold-cache effect. Raw results: `loadtest/results/v5/`.
+
+### What changed since v4
+
+| Commit | Change |
+|---|---|
+| `aedac926` | No prefetching on the search screen's category chips (the header renders the search screen even while it is closed) |
+
+### Run timeline
+
+Suite **12:41:08 → 12:51:16** Cairo time (10 min). Watchdog never tripped.
+
+| Test | Took | How it ended |
+|---|---:|---|
+| 01 baseline | 146 s | full plan |
+| 12 browser + 12b heavy | ~2.5 min (to 12:46:14) | full plan |
+| 02 pages | 301 s | stopped at the limit (p95 > 6 s) |
+
+### Results
+
+**12b heavy pages:**
+
+| | v3 | v4 | v5 |
+|---|---|---|---|
+| Cart: responses / total | 84 / 4,180 KB | 79 / 3,706 KB | **55 / 2,408 KB** |
+| Shop: responses / total | 102 / 5,336 KB | 102 / 5,336 KB | **81 / 4,040 KB** |
+| Category pages prefetched | 11 | 11 | **0** |
+
+**12 browser (KB per page):**
+
+| Page | v2 | v3 | v5 |
+|---|---|---|---|
+| desktop cart | 2,770 | 5,604 | **2,533** |
+| desktop checkout | 2,729 | 5,580 | **2,509** |
+| desktop shop | 2,654 | 5,782 | 2,962 |
+| mobile cart, repeat visit | 2,602 | 4,158 | **1,932** |
+| mobile checkout, repeat visit | 2,563 | 4,132 | **1,549** |
+| mobile shop, first visit | 3,682 | 5,314 | 5,315 (mostly its pictures) |
+
+**02 pages ramp (warm cache):** p95 371–717 ms at ~22 pages/s, 505 ms at ~40, then 4.5–8.2 s at ~42–65 with 0.4% errors at the end; server CPU 35% average, storefront peak 68%. Per 15 s on the server, nginx answered in 0 ms median with p95 ≤ 0.15 s up to ~40 pages/s while sending 11 MB/s, and its p95 only rose (1.7–4.1 s) once it was sending 12–17 MB/s to the test machine. **Conclusion: the ceiling here is the load generator's network, not Capella.** See the note under v4's pages ramp.
+
+**01 baseline:** same as v4 within single-visitor noise.
+
+---
+
+## Open items
+
+- **Test setup still on the servers** (copy API and database, nginx test entries, slow log, k6): remove only with the owner's go. Steps in `loadtest/README.md`.
+- **Real ceiling unknown:** from v3 on, the load generator's network (~130 Mbit/s) is the limit. A second or bigger load machine would be needed to find the server's own limit.
+- **Paymob, Bosta and WhatsApp were never load-tested.** Plan: a fake server answering like them, reached only by the copy API (`--add-host` plus a trusted self-signed certificate), with realistic delays and errors.
+- **Original upload photos (1–2.4 MB)** are the image bottleneck (03, 03b): resize on upload, or serve through a CDN.
+- **Mobile layout shift:** 0.60 on the shop page, 0.18 on most others (good is < 0.1).
+- **Storefront deploys restart the API container** for a few seconds (seen twice on 2026-12-13); to investigate.
+- Checkout error allowlist misses "Payment attempt limit reached"; "Paymob checkout is not configured" should be a 503.
+- Scaling and safety steps (uptime monitor, off-server uploads backup, Cloudflare): `docs/scaling-plan.md`.
