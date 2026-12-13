@@ -41,7 +41,7 @@ export function CheckoutView({ lang, dict }: CheckoutViewProps) {
           <Link href={`/${lang}/orders`} className="btn btn--ghost">
             {dict.orders.viewOrders}
           </Link>
-          <Link href={`/${lang}/products`} className="btn btn--primary">
+          <Link prefetch={false} href={`/${lang}/products`} className="btn btn--primary">
             {dict.cart.keepShopping}
           </Link>
         </div>
@@ -53,7 +53,7 @@ export function CheckoutView({ lang, dict }: CheckoutViewProps) {
     return (
       <div className="mx-auto my-16 grid max-w-105 place-items-center gap-3 rounded-lg border border-(--hairline) bg-surface px-8 py-14 text-center">
         <p className="text-base text-(--ink-2)">{dict.cart.empty}</p>
-        <Link href={`/${lang}/products`} className="btn btn--primary">
+        <Link prefetch={false} href={`/${lang}/products`} className="btn btn--primary">
           {dict.cart.keepShopping}
         </Link>
       </div>

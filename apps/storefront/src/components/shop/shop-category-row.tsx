@@ -37,6 +37,7 @@ export function ShopCategoryRow({ categories, lang, title }: { categories: Categ
           return (
             <Link
               key={category.id}
+              prefetch={false}
               href={buildCategoryHref(lang, category)}
               className="group flex h-full flex-col text-center text-ink transition-transform duration-200 hover:-translate-y-0.5"
             >

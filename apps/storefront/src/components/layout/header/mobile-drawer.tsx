@@ -336,6 +336,7 @@ function CategoryCard({
   return (
     <div className="rounded-md bg-surface p-3 shadow-(--shadow-1)">
       <Link
+        prefetch={false}
         href={href}
         aria-label={title}
         onClick={onClick}

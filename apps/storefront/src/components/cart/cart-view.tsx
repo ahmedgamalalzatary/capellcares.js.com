@@ -167,7 +167,7 @@ export function CartView({ lang, dict }: { lang: Language; dict: any }) {
         <p className="max-w-[34ch] text-sm leading-[1.7] text-(--ink-2)">
           {dict.cart.emptyTagline}
         </p>
-        <Link href={`/${lang}/products`} className="btn btn--primary btn--lg mt-2">
+        <Link prefetch={false} href={`/${lang}/products`} className="btn btn--primary btn--lg mt-2">
           {dict.cart.keepShopping}
         </Link>
       </div>
@@ -298,7 +298,7 @@ export function CartView({ lang, dict }: { lang: Language; dict: any }) {
         <Link href={`/${lang}/checkout`} className="btn btn--primary btn--block btn--lg mt-5">
           {dict.cart.proceed}
         </Link>
-        <Link href={`/${lang}/products`} className="btn btn--ghost btn--block mt-2">
+        <Link prefetch={false} href={`/${lang}/products`} className="btn btn--ghost btn--block mt-2">
           {dict.cart.keepShopping}
         </Link>
         <div className="mt-5 flex items-center gap-2 text-xs text-(--ink-3)">

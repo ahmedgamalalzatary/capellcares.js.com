@@ -153,6 +153,7 @@ export function ShopMegaMenu({ lang, dict, menuEntries, isAr }: ShopMegaMenuProp
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))]">
                   {/* "All {category}" sits beside the sub-categories */}
                   <Link
+                    prefetch={false}
                     href={buildCategoryHref(lang, { id: active.id, slug: active.slug })}
                     onClick={closeNow}
                     className="block text-base text-ink uppercase transition-colors hover:font-bold hover:underline"
@@ -216,6 +217,7 @@ function NavBranch({ lang, node, onNavigate }: { lang: Language; node: NavNode; 
   return (
     <div className="min-w-0">
       <Link
+        prefetch={false}
         href={buildCategoryHref(lang, node)}
         aria-label={node.label}
         onClick={onNavigate}

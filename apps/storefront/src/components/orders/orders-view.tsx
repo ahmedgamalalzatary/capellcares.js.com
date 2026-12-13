@@ -122,7 +122,7 @@ export function OrdersView({ lang, dict }: { lang: Language; dict: any }) {
           {dict.orders.empty}
         </h2>
         <p className="text-sm text-(--ink-2)">{dict.orders.startShopping}</p>
-        <Link href={`/${lang}/products`} className="btn btn--primary mt-1">
+        <Link prefetch={false} href={`/${lang}/products`} className="btn btn--primary mt-1">
           {dict.cart.keepShopping}
         </Link>
       </div>
