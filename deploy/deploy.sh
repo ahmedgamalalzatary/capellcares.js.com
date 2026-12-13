@@ -50,22 +50,34 @@ gzip -dc "$B" | tail -1 | grep -q "Dump completed" || { echo "database backup fa
 echo "BACKUP=$B"
 
 C="docker compose --env-file .env.production"
+# Images are compared by platform manifest digest: with Docker's containerd image store a container's
+# .Image is the config digest, which `docker tag` does not accept, so images are tagged by name.
+P=$(docker version -f '{{.Server.Os}}/{{.Server.Arch}}')
+mf() { docker image inspect --platform "$P" -f '{{.Descriptor.Digest}}' "$1" 2>/dev/null; }
+cmf() { docker container inspect -f '{{.ImageManifestDescriptor.Digest}}' "$1" 2>/dev/null; }
+
+# Before the build moves :latest, name the image each container runs <image>:pre-deploy.
+for s in $SERVICES; do
+  n=capella-$s; repo=$(docker inspect -f '{{.Config.Image}}' "$n" 2>/dev/null) || continue; repo=${repo%:latest}
+  docker rmi "$repo:pre-deploy" >/dev/null 2>&1 || true # left over by a deploy that failed in the build
+  if [ -n "$(cmf "$n")" ] && [ "$(cmf "$n")" = "$(mf "$repo:latest")" ]; then docker tag "$repo:latest" "$repo:pre-deploy"; fi
+done
+
 $C build $NOCACHE $SERVICES
 
-# Keep the image each container runs now as <image>:previous, for deploy/rollback.sh. A stopped
-# holder container (capella-<service>-previous, never started) keeps the nightly image prune from
-# deleting it. An unchanged image keeps the older rollback image instead.
+# Keep the image each container ran as <image>:previous, for deploy/rollback.sh. A stopped holder
+# container (capella-<service>-previous, never started) keeps the nightly image prune from deleting
+# it. An unchanged image keeps the older rollback image instead.
 R=/root/capellastore-releases; mkdir -p "$R"
 NEW="$(git log --oneline -1)"
 for s in $SERVICES; do
-  n=capella-$s
-  repo=$(docker inspect -f '{{.Config.Image}}' "$n" 2>/dev/null) || { echo "$s: no container running, nothing kept for rollback"; continue; }
+  n=capella-$s; repo=$(docker inspect -f '{{.Config.Image}}' "$n" 2>/dev/null) || { echo "$s: no container, nothing kept for rollback"; continue; }
   repo=${repo%:latest}
-  running=$(docker inspect -f '{{.Image}}' "$n")
-  if [ "$running" = "$(docker image inspect -f '{{.Id}}' "$repo:latest")" ]; then
-    echo "$s: image unchanged, the rollback image stays as it was"; continue
+  if [ -z "$(mf "$repo:pre-deploy")" ]; then echo "$s: running image has no name, nothing kept for rollback"; continue; fi
+  if [ "$(mf "$repo:pre-deploy")" = "$(mf "$repo:latest")" ]; then
+    docker rmi "$repo:pre-deploy" >/dev/null; echo "$s: image unchanged, the rollback image stays as it was"; continue
   fi
-  docker tag "$running" "$repo:previous"
+  docker tag "$repo:pre-deploy" "$repo:previous"; docker rmi "$repo:pre-deploy" >/dev/null
   docker rm -fv "$n-previous" >/dev/null 2>&1 || true
   docker create --network none --name "$n-previous" "$repo:previous" >/dev/null
   if [ -f "$R/$s.current" ]; then cp "$R/$s.current" "$R/$s.previous"; else echo "unknown (deployed before rollback support)" > "$R/$s.previous"; fi

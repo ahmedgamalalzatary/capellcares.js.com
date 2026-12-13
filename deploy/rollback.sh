@@ -34,24 +34,29 @@ exec 9>/root/capellastore-deploy.lock
 flock -n 9 || { echo "a deploy or rollback is running"; exit 1; }
 cd "$DIR"
 R=/root/capellastore-releases
+# Compared by platform manifest digest, tagged by name (see deploy.sh: containerd image store).
+P=$(docker version -f '{{.Server.Os}}/{{.Server.Arch}}')
+mf() { docker image inspect --platform "$P" -f '{{.Descriptor.Digest}}' "$1" 2>/dev/null; }
+cmf() { docker container inspect -f '{{.ImageManifestDescriptor.Digest}}' "$1" 2>/dev/null; }
 
 # Check every service before changing any.
 for s in $SERVICES; do
   n=capella-$s
   repo=$(docker inspect -f '{{.Config.Image}}' "$n" 2>/dev/null) || { echo "$n is not there"; exit 1; }
   repo=${repo%:latest}
-  prev=$(docker image inspect -f '{{.Id}}' "$repo:previous" 2>/dev/null) || { echo "$s: no previous image kept (no deploy since rollback support was added)"; exit 1; }
-  [ "$prev" != "$(docker inspect -f '{{.Image}}' "$n")" ] || { echo "$s: already running the previous image"; exit 1; }
+  [ -n "$(mf "$repo:previous")" ] || { echo "$s: no previous image kept (no changed deploy since rollback support was added)"; exit 1; }
+  [ "$(cmf "$n")" = "$(mf "$repo:latest")" ] || { echo "$s: the running image is not $repo:latest (a deploy failed half-way?); fix by hand"; exit 1; }
+  [ "$(mf "$repo:previous")" != "$(mf "$repo:latest")" ] || { echo "$s: previous and running images are the same"; exit 1; }
 done
 
 # Swap: previous becomes latest, the running image becomes previous (so a second rollback goes forward).
 for s in $SERVICES; do
   n=capella-$s
   repo=$(docker inspect -f '{{.Config.Image}}' "$n"); repo=${repo%:latest}
-  running=$(docker inspect -f '{{.Image}}' "$n")
-  prev=$(docker image inspect -f '{{.Id}}' "$repo:previous")
-  docker tag "$prev" "$repo:latest"
-  docker tag "$running" "$repo:previous"
+  docker tag "$repo:latest" "$repo:swap"
+  docker tag "$repo:previous" "$repo:latest"
+  docker tag "$repo:swap" "$repo:previous"
+  docker rmi "$repo:swap" >/dev/null
   docker rm -fv "$n-previous" >/dev/null 2>&1 || true
   docker create --network none --name "$n-previous" "$repo:previous" >/dev/null
   cur=$(cat "$R/$s.current" 2>/dev/null || echo unknown); old=$(cat "$R/$s.previous" 2>/dev/null || echo unknown)
