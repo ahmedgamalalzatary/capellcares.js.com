@@ -57,30 +57,32 @@ const components = sql`
     FROM expanded e JOIN product_variants v ON v.id = e.variant_id
   )`;
 
-// Round each line, then assign the outstanding cents to the final line.
-// Repeat for the components of a bundle, using their relative catalogue values.
+// Round cumulative shares, then subtract adjacent boundaries. A zero-value line
+// cannot change the boundary, and the final boundary equals the full net amount.
 const allocation = sql`
   line_shares AS (
-    SELECT i.id, i.order_id, s.hour_id, s.net,
-      COALESCE(ROUND(i.line_total * 100 * s.net / NULLIF(s.merchandise, 0)), 0) AS share,
-      MAX(i.id) OVER (PARTITION BY i.order_id) AS last_id
+    SELECT i.id, i.order_id, s.hour_id,
+      COALESCE(ROUND(s.net * SUM(i.line_total) OVER (PARTITION BY i.order_id ORDER BY i.id)
+        / NULLIF(SUM(i.line_total) OVER (PARTITION BY i.order_id), 0)), 0) AS boundary
     FROM selected s JOIN order_items i ON i.order_id = s.id
   ), paid_lines AS (
-    SELECT id, hour_id, CASE WHEN id = last_id THEN
-      net - SUM(IF(id = last_id, 0, share)) OVER (PARTITION BY order_id)
-      ELSE share END AS cents FROM line_shares
+    SELECT id, hour_id,
+      boundary - LAG(boundary, 1, 0) OVER (PARTITION BY order_id ORDER BY id) AS cents
+    FROM line_shares
   ), weighted AS (
-    SELECT c.*, l.hour_id, l.cents, MAX(position_id) OVER w AS last_pos,
-      SUM(weight) OVER w AS total_weight, COUNT(*) OVER w AS parts
+    SELECT c.*, l.hour_id, l.cents, SUM(weight) OVER w AS total_weight,
+      COUNT(*) OVER w AS parts
     FROM components c JOIN paid_lines l ON l.id = c.line_id
     WINDOW w AS (PARTITION BY line_id)
   ), shares AS (
-    SELECT *, ROUND(IF(total_weight > 0, cents * weight / total_weight, cents / parts)) AS portion
+    SELECT *, ROUND(IF(total_weight > 0, cents * SUM(weight) OVER w / total_weight,
+      cents * ROW_NUMBER() OVER w / parts)) AS boundary
     FROM weighted
+    WINDOW w AS (PARTITION BY line_id ORDER BY position_id)
   ), amounts AS (
-    SELECT variant_id, hour_id, units, CASE WHEN position_id = last_pos THEN
-      cents - SUM(IF(position_id = last_pos, 0, portion)) OVER (PARTITION BY line_id)
-      ELSE portion END AS revenue FROM shares
+    SELECT variant_id, hour_id, units,
+      boundary - LAG(boundary, 1, 0) OVER (PARTITION BY line_id ORDER BY position_id) AS revenue
+    FROM shares
   )`;
 
 const sortColumns = {

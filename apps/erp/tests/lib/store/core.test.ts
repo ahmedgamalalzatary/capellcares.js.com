@@ -224,6 +224,51 @@ describe("ERP store", () => {
     expect((store as any).announcements).toHaveLength(1);
   });
 
+  it("keeps the saved layout when an older full refresh finishes late", async () => {
+    const { ErpStore } = await import("@/lib/store/core");
+    const store = new ErpStore();
+    let finish!: () => void;
+    const announcements = new Promise((resolve) => {
+      finish = () => resolve({ items: [{ id: 17 }] });
+    });
+    let layoutId = 1;
+    apiGet.mockImplementation(async (path: string) => {
+      if (path === "/api/erp/announcements") return announcements;
+      if (path === "/api/erp/shop-layout") return { items: [{ id: layoutId }] };
+      return { items: [] };
+    });
+
+    const earlier = store.refetch();
+    layoutId = 2;
+    await store.replaceShopLayout([{ type: "new" }]);
+    expect(store.shopPageBlocks[0]?.id).toBe(2);
+    finish();
+    await earlier;
+    expect(store.shopPageBlocks[0]?.id).toBe(2);
+    expect(store.announcements[0]?.id).toBe(17);
+
+    layoutId = 3;
+    await store.refetch();
+    expect(store.shopPageBlocks[0]?.id).toBe(3);
+  });
+
+  it("discards a late layout reload after the staff session ends", async () => {
+    const { ErpStore } = await import("@/lib/store/core");
+    const store = new ErpStore();
+    let finish!: () => void;
+    const reload = new Promise((resolve) => {
+      finish = () => resolve({ items: [{ id: 2 }] });
+    });
+    apiGet.mockReturnValueOnce(reload);
+    const save = store.replaceShopLayout([{ type: "new" }]);
+    await flush();
+    expect(apiGet).toHaveBeenCalledWith("/api/erp/shop-layout");
+    adminAuthUser = null;
+    finish();
+    await save;
+    expect(store.shopPageBlocks).toEqual([]);
+  });
+
   it("a layout saved but not reloaded is reported as such, and the old layout is not swapped for an empty one", async () => {
     const saved = [{ id: 1, type: "offers", categoryId: null, mediaSection: null, sortOrder: 1 }];
     let layoutLoads = 0;
