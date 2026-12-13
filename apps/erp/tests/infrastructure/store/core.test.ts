@@ -227,7 +227,7 @@ describe("ERP store", () => {
   });
 
   it("keeps the saved layout when an older full refresh finishes late", async () => {
-    const { ErpStore } = await import("@/lib/store/core");
+    const { ErpStore } = await import("@/infrastructure/store/core");
     const store = new ErpStore();
     let finish!: () => void;
     const announcements = new Promise((resolve) => {
@@ -255,7 +255,7 @@ describe("ERP store", () => {
   });
 
   it("discards a late layout reload after the staff session ends", async () => {
-    const { ErpStore } = await import("@/lib/store/core");
+    const { ErpStore } = await import("@/infrastructure/store/core");
     const store = new ErpStore();
     let finish!: () => void;
     const reload = new Promise((resolve) => {
