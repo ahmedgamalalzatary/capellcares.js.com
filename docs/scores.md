@@ -297,7 +297,7 @@ The sections below preserve the original investigation and projections. The foll
 | 5 | Native asynchronous bcrypt at cost 10 accepts existing hashes. One hash and eight concurrent checks took 181 ms locally, compared with 654 ms using bcryptjs. The longest timer gap was 16 ms versus 569 ms. This single run does not establish VPS throughput. |
 | 6 | COD and online reservations combine quantities and lock variants by numeric ID. MySQL deadlock 1213 retries the database transaction once. A second deadlock returns a safe 503. Failure injection verified the retry count and response. With 110 concurrent local COD attempts alternating the order of two variants with 100 units each, 100 orders committed, 10 correctly failed for insufficient stock, and both stock counts reached zero. |
 | 7 | MySQL groups revenue and units, with 62 days of hourly dashboard data. The report returns 20 detail rows initially. Further pages and sorts use `/api/erp/sales/orders`. A local fixture with two standalone lines per accepted order took 182 ms for 6,173 orders and 2,371 ms for 100,000. Bundle and refund workloads require additional measurement. |
-| 8 | [API gzip snippet](../docker/storefront-api-gzip.conf) enabled for the store API only. The configuration passed `nginx -t` before reload. HTML compression stays in Next.js. |
+| 8 | [API gzip snippet](../deploy/nginx/capellastore-api-gzip.conf) enabled for the store API only. The configuration passed `nginx -t` before reload. HTML compression stays in Next.js. |
 
 ---
 
