@@ -135,7 +135,7 @@ services:
     container_name: capella-storefront
     volumes:
       - storefront-images:/app/apps/storefront/.next/cache/images
-    mem_limit: 1280m
+    mem_limit: 1536m
     init: true
     stop_grace_period: 30s
     restart: unless-stopped
