@@ -182,7 +182,7 @@ export function SearchOverlay({ lang, dict, open, onClose, bestsellers = [], cat
                   <h2 id="search-main-categories" className="mb-2 text-base font-bold text-ink">{dict.ask.sections.categories}</h2>
                   <div className={CHIP_LINE}>
                     {categories.map((category) => (
-                      <Link key={category.key} href={category.href} onClick={onClose} className={CHIP}>
+                      <Link key={category.key} prefetch={false} href={category.href} onClick={onClose} className={CHIP}>
                         {category.label}
                       </Link>
                     ))}
@@ -256,6 +256,7 @@ export function SearchOverlay({ lang, dict, open, onClose, bestsellers = [], cat
                         {results.categories.map((category) => (
                           <Link
                             key={category.id}
+                            prefetch={false}
                             href={buildCategoryHref(lang, category)}
                             onClick={onClose}
                             className="rounded-(--radius-pill) border border-(--hairline) bg-canvas px-3 py-1.5 text-xs text-(--ink-2) transition-colors hover:border-warm hover:bg-(--warm-soft)"
