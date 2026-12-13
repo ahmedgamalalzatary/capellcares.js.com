@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ErpForbiddenState } from "@/shared/components/admin/erp-forbidden-state";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminShell } from "@/shell/admin-shell";
 
 /** The shell-wrapped "you don't have permission" screen every guarded page was pasting inline. */
 export function ForbiddenPage({

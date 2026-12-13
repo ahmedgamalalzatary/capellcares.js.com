@@ -8,12 +8,12 @@ import {
   ChartColumn, ChevronLeft, FolderTree, Gift, Images, Layers, LayoutDashboard, Lightbulb,
   LogOut, Menu, Package, Percent, ShoppingBag, Star, TicketPercent, Trash2, Truck, Users, X, type LucideIcon,
 } from "lucide-react";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { OrderReviewFlagAlerts } from "@/features/orders/components/order-review-flag-alerts";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { OrderReviewFlagAlerts } from "@/features/order-alerts/components/order-review-flag-alerts";
 import { cn } from "@/shared/lib/utils";
 import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import type { AdminAuthUser } from "@/infrastructure/session/types";
-import { ThemeMenu } from "./theme-menu";
+import { ThemeMenu } from "@/shell/theme-menu";
 
 interface Crumb { label: string; href?: string }
 

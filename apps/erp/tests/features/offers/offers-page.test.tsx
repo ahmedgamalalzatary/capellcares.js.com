@@ -24,7 +24,7 @@ function makeOffer(id: number, nameAr: string, status: "active" | "inactive") {
 const makeMockState = () => ({ loaded: true, categories: [], offers: [makeOffer(1, "عرض", "active")] });
 let mockState: any = makeMockState();
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin User", email: "admin@capella.test", role: "admin", permissionKeys: ["offers.read", "offers.create", "offers.update", "offers.soft_delete", "offers.toggle_status"] },
     hydrated: true,
@@ -32,7 +32,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 

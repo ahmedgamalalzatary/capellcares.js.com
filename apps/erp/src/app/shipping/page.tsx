@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import type { AdminShipmentListItemDto } from "@capella/shared";
 import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";

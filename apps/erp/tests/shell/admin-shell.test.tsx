@@ -32,11 +32,11 @@ vi.mock("next/link", () => ({
   }
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminShell } from "@/shell/admin-shell";
 
 describe("AdminShell", () => {
   beforeEach(() => {

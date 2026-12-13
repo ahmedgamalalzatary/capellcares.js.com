@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminShell } from "@/shell/admin-shell";
 import { ErpForbiddenState } from "@/shared/components/admin/erp-forbidden-state";
-import { useAdminAuth } from "@/components/providers/admin-auth";
+import { useAdminAuth } from "@/features/auth/admin-auth";
 import { Alert } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";

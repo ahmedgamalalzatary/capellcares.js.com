@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast, Toaster } from "sonner";
-import { OrderReviewFlagAlerts } from "@/features/orders/components/order-review-flag-alerts";
+import { OrderReviewFlagAlerts } from "@/features/order-alerts/components/order-review-flag-alerts";
 
 const { fetchOpenOrderReviewFlags, resolveOrderReviewFlag } = vi.hoisted(() => ({
   fetchOpenOrderReviewFlags: vi.fn(),
@@ -12,7 +12,7 @@ const { fetchOpenOrderReviewFlags, resolveOrderReviewFlag } = vi.hoisted(() => (
 vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ fetchOpenOrderReviewFlags, resolveOrderReviewFlag })
 }));
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({ user: { role: "staff", permissionKeys: ["orders.read"] } })
 }));
 

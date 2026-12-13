@@ -41,7 +41,7 @@ const makeMockState = () => ({
 let mockState: any = makeMockState();
 let permissionKeys = ["shop_media.read", "shop_media.update", "categories.read"];
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin", email: "admin@capella.test", role: "staff", permissionKeys },
     hydrated: true,
@@ -49,7 +49,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 

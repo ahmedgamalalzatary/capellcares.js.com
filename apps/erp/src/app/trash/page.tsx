@@ -2,9 +2,9 @@
 
 import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { Alert } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";

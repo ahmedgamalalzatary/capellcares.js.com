@@ -23,10 +23,10 @@ const state = {
   collections: [{ id: 31, name: { ar: "مجموعة العناية", en: "Care Set" }, categoryId: 1, price: 70, discount: null }]
 };
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: { children: React.ReactNode }) => createElement("div", null, children)
 }));
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({ user: { role: "admin", name: "Admin", email: "admin@test", permissionKeys: [] } })
 }));
 vi.mock("next/navigation", () => ({

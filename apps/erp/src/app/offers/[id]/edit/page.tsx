@@ -3,9 +3,9 @@
 import { use, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import type { RelatedItemRef } from "@capella/shared";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { OfferForm } from "@/features/offers/components/offer-form";
 import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/shared/catalog/related-options";

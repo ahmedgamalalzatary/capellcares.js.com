@@ -1,9 +1,9 @@
 "use client";
 
 import { BarChart3 } from "lucide-react";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { Badge } from "@/shared/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { EmptyState } from "@/shared/components/ui/empty-state";

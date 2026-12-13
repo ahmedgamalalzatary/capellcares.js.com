@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { AttentionStrip } from "@/features/dashboard/components/attention-strip";
 import { CatalogHealth } from "@/features/dashboard/components/catalog-health";
 import { EndingDiscounts } from "@/features/dashboard/components/ending-discounts";

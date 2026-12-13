@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
+import { AdminShell } from "@/shell/admin-shell";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { ForbiddenPage } from "@/shell/permission-gate";
 import { Alert } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { showErrorToast } from "@/shared/lib/errors";

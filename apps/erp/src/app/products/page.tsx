@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
 import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { tableSortSelect } from "@/shared/components/admin/admin-list-header";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminShell } from "@/shell/admin-shell";
 import { Check, CircleDot, FolderTree, Percent, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/infrastructure/session/erp-permissions";

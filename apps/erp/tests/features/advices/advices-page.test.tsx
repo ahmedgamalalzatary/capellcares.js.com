@@ -10,7 +10,7 @@ const { showErrorToast } = vi.hoisted(() => ({ showErrorToast: vi.fn() }));
 
 vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin User", email: "admin@capella.test", role: "admin", permissionKeys: ["advices.read", "advices.create", "advices.update", "advices.delete", "advices.toggle_status"] },
     hydrated: true,
@@ -18,7 +18,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 

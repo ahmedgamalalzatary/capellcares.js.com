@@ -3,15 +3,15 @@
 import { use, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import type { RelatedItemRef } from "@capella/shared";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
 import { CollectionForm } from "@/features/collections/components/collection-form";
 import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/shared/catalog/related-options";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminShell } from "@/shell/admin-shell";
 import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";

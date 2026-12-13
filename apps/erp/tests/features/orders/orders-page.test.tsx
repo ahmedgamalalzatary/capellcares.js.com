@@ -40,11 +40,11 @@ function serverPage(items: unknown[], total = items.length) {
 
 vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 

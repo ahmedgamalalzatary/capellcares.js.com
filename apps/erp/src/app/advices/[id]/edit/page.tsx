@@ -2,9 +2,9 @@
 
 import { use } from "react";
 import { notFound } from "next/navigation";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { AdviceForm } from "@/features/advices/components/advice-form";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";

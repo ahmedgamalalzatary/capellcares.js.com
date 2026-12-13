@@ -2,9 +2,9 @@
 
 import { use } from "react";
 import { notFound } from "next/navigation";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { CategoryForm } from "@/features/categories/components/category-form";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";

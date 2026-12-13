@@ -9,8 +9,8 @@ const fetchOpenOrderReviewFlags = vi.fn();
 const mockedUseAdminAuth = vi.fn();
 let mockState: any;
 
-vi.mock("@/components/providers/admin-auth", () => ({ useAdminAuth: () => mockedUseAdminAuth() }));
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({ useAdminAuth: () => mockedUseAdminAuth() }));
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions, description }: any) => createElement("div", null, description, actions, children)
 }));
 vi.mock("next/link", () => ({

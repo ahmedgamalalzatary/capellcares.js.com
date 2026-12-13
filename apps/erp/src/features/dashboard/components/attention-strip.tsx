@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { AdminOrderReviewFlagDto } from "@capella/shared";
 import { ChevronDown, CircleCheck, Clock, Flag, PackageX, Scale } from "lucide-react";
-import { flagTitles } from "@/lib/order-review-flags";
+import { flagTitles } from "@/features/order-alerts/lib/order-review-flags";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { formatNumber } from "@/shared/lib/format";

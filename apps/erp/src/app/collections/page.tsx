@@ -6,9 +6,9 @@ import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { tableSortSelect } from "@/shared/components/admin/admin-list-header";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { Button } from "@/shared/components/ui/button";
 import { BundlesTable } from "@/features/bundles/components/bundles-table";
 import { useBundlesList } from "@/features/bundles/hooks/use-bundles-list";

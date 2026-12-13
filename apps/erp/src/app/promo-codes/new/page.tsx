@@ -2,9 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { PromoCodeForm } from "@/features/promos/components/promo-code-form";
 import { promoFormFromCode, type PromoCodeDetail, type PromoFormState } from "@/features/promos/lib/promo-form";
 import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";

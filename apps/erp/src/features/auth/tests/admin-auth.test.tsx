@@ -40,7 +40,7 @@ describe("AdminAuthProvider session refresh", () => {
 
     const client = await import("@/infrastructure/api/client");
     const session = await import("@/infrastructure/session/admin-session");
-    const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
+    const { AdminAuthProvider } = await import("@/features/auth/admin-auth");
 
     render(<AdminAuthProvider><div /></AdminAuthProvider>);
 
@@ -71,7 +71,7 @@ describe("AdminAuthProvider session refresh", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const session = await import("@/infrastructure/session/admin-session");
-    const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
+    const { AdminAuthProvider } = await import("@/features/auth/admin-auth");
 
     render(<AdminAuthProvider><div /></AdminAuthProvider>);
 
@@ -94,7 +94,7 @@ describe("AdminAuthProvider session refresh", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const session = await import("@/infrastructure/session/admin-session");
-    const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
+    const { AdminAuthProvider } = await import("@/features/auth/admin-auth");
 
     const view = render(<AdminAuthProvider><div /></AdminAuthProvider>);
     await waitFor(() => expect(session.getAdminAuthUser()).toBeNull());

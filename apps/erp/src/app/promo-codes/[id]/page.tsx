@@ -3,9 +3,9 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PromoCodeStatusAction } from "@capella/shared";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { PromoCodeDetailView } from "@/features/promos/components/promo-code-detail";
 import { PromoCodeReportView } from "@/features/promos/components/promo-code-report";
 import type { PromoCodeReport } from "@/features/promos/lib/promo-report";

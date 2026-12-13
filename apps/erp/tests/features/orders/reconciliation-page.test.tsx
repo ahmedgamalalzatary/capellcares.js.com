@@ -2,10 +2,10 @@ import { createElement } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({ user: { role: "admin", permissionKeys: ["orders.read"] } })
 }));
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: { children: React.ReactNode }) => createElement("div", null, children)
 }));
 const requeuePaymobCallback = vi.fn(async () => {});

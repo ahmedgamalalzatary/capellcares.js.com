@@ -16,11 +16,11 @@ const toggleProductStatus = vi.fn().mockRejectedValue(new Error("toggle failed")
 const upsertProduct = vi.fn().mockResolvedValue(undefined);
 const softDeleteProduct = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 

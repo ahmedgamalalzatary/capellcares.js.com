@@ -2,7 +2,7 @@
 
 import { DropdownMenu } from "radix-ui";
 import { BookOpen, FolderTree, Layers, Package, Plus, Tag } from "lucide-react";
-import { useAdminAuth } from "@/components/providers/admin-auth";
+import { useAdminAuth } from "@/features/auth/admin-auth";
 import { Button } from "@/shared/components/ui/button";
 import { RowMenuLink } from "@/shared/components/ui/row-menu";
 import { canCreateErpModule } from "@/infrastructure/session/erp-permissions";

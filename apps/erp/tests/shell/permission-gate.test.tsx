@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockedUseAdminAuth = vi.fn();
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
@@ -24,7 +24,7 @@ vi.mock("@/infrastructure/store", () => ({
   })
 }));
 
-import { ForbiddenPage } from "@/components/admin/permission-gate";
+import { ForbiddenPage } from "@/shell/permission-gate";
 
 describe("ForbiddenPage", () => {
   beforeEach(() => {
