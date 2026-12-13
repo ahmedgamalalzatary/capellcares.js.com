@@ -8,8 +8,9 @@
 #   bash deploy/deploy.sh storefront --no-warm    skip the cache warm-up
 #
 # Steps: refuse if local commits are unpushed -> one deploy at a time (server lock) -> server checkout
-# must be clean -> git pull -> database backup -> build -> start -> wait until healthy -> public checks
-# -> warm the storefront cache -> delete the backup. On any failure the backup is kept and its path printed.
+# must be clean -> git pull -> database backup -> build -> keep the running images for rollback -> start
+# -> wait until healthy -> public checks -> warm the storefront cache -> delete the backup. On any failure
+# the backup is kept and its path printed. Undo a deploy with: bash deploy/rollback.sh SERVICE...
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
@@ -20,7 +21,7 @@ for arg in "$@"; do
     api|storefront|erp) SERVICES="$SERVICES $arg" ;;
     --no-cache) NOCACHE="--no-cache" ;;
     --no-warm) WARM=0 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) die "unknown argument: $arg (try --help)" ;;
   esac
 done
@@ -50,10 +51,32 @@ echo "BACKUP=$B"
 
 C="docker compose --env-file .env.production"
 $C build $NOCACHE $SERVICES
+
+# Keep the image each container runs now as <image>:previous, for deploy/rollback.sh. A stopped
+# holder container (capella-<service>-previous, never started) keeps the nightly image prune from
+# deleting it. An unchanged image keeps the older rollback image instead.
+R=/root/capellastore-releases; mkdir -p "$R"
+NEW="$(git log --oneline -1)"
+for s in $SERVICES; do
+  n=capella-$s
+  repo=$(docker inspect -f '{{.Config.Image}}' "$n" 2>/dev/null) || { echo "$s: no container running, nothing kept for rollback"; continue; }
+  repo=${repo%:latest}
+  running=$(docker inspect -f '{{.Image}}' "$n")
+  if [ "$running" = "$(docker image inspect -f '{{.Id}}' "$repo:latest")" ]; then
+    echo "$s: image unchanged, the rollback image stays as it was"; continue
+  fi
+  docker tag "$running" "$repo:previous"
+  docker rm -fv "$n-previous" >/dev/null 2>&1 || true
+  docker create --network none --name "$n-previous" "$repo:previous" >/dev/null
+  if [ -f "$R/$s.current" ]; then cp "$R/$s.current" "$R/$s.previous"; else echo "unknown (deployed before rollback support)" > "$R/$s.previous"; fi
+  echo "$s: kept the running image for rollback ($(cat "$R/$s.previous"))"
+done
+
 case " $SERVICES " in
   *" api "*) $C up --detach $SERVICES ;;          # runs the migrate service first
   *)         $C up --detach --no-deps $SERVICES ;; # front ends only: leave the API running
 esac
+for s in $SERVICES; do echo "$NEW" > "$R/$s.current"; done
 
 for s in $SERVICES; do
   n=capella-$s; i=0

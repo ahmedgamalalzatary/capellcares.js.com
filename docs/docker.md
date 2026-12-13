@@ -19,7 +19,8 @@ One-time setup: copy `deploy/deploy.env.example` to `deploy/.env.deploy` (git-ig
 | `bash deploy/deploy.sh api storefront` | Any combination |
 | `bash deploy/deploy.sh storefront --no-cache` | Rebuild without Docker's layer cache (recovery only, see Cache Policy) |
 | `bash deploy/deploy.sh storefront --no-warm` | Skip the cache warm-up |
-| `bash deploy/status.sh` | Deployed commit, containers, public health checks |
+| `bash deploy/rollback.sh storefront` | Undo the last deploy of a service (`api`, `storefront`, `erp`, any combination, or `all`): switches back to the image it ran before, no rebuild. Run again to go forward |
+| `bash deploy/status.sh` | Server checkout, containers, the release each service runs and the one rollback goes back to, public health checks |
 | `bash deploy/logs.sh api [LINES]` | Recent logs of one service (`api`, `storefront`, `erp`, `mysql`, `migrate`, `openwa`) |
 | `bash deploy/warm-cache.sh` | Visit every sitemap page once (about 70 s); also a smoke test |
 | `bash deploy/nginx-apply.sh` | Install `deploy/nginx/*.conf` on the server, `nginx -t`, reload; restores the previous files if the check fails |
@@ -30,12 +31,22 @@ What `deploy.sh` does, in order:
 3. Refuses if the server checkout has local changes.
 4. `git pull --ff-only`.
 5. Database backup to `/root/db-backups/capellastore_predeploy_<time>.sql.gz`, checked for "Dump completed".
-6. `docker compose build` for the chosen services.
+6. `docker compose build` for the chosen services, then keeps the image each container is running as `<image>:previous` for rollback (skipped when the new image is identical, so the older rollback image stays).
 7. `docker compose up --detach`. Storefront/ERP-only deploys use `--no-deps`: without it, Compose re-runs the `migrate` service the storefront depends on through the API, which recreates the API and drops it for a few seconds.
 8. Waits up to 3 minutes for each container to report healthy.
 9. Checks the public API health, storefront and ERP health URLs.
 10. When the storefront was deployed, warms its page cache (`warm-cache.sh`): a new storefront container starts with an empty page cache, and under load its first visitors waited seconds for each page (load test, 2026-12-13).
 11. Deletes the backup. On any failure the backup is kept and its path printed.
+
+### Rollback
+
+`bash deploy/rollback.sh SERVICE...` switches each service back to the image it ran before the last deploy that changed it (about 10 seconds plus the health wait, no rebuild), then runs the public checks and, for the storefront, the cache warm-up. Running it again switches forward.
+
+- Each saved image is `<image>:previous`, held by a stopped container `capella-<service>-previous` (created, never started: no memory or CPU). Without it the server's nightly `docker image prune -af --filter until=24h` would delete the image after a day. That cron is shared with other projects, so leave it as it is.
+- Only the code goes back. The database stays as it is (migrations that ran stay), so an API rollback relies on migrations being additive.
+- The server checkout stays on the newer commit, so the next `deploy.sh` builds it again: revert or fix it on `main` first.
+- `bash deploy/status.sh` shows, per service, the live commit and the one rollback goes back to (kept in `/root/capellastore-releases/`).
+- The first deploy of a service after this was added saves its first rollback image. Until then `rollback.sh` says there is none.
 
 ### Storefront nginx cache
 
