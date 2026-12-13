@@ -18,7 +18,7 @@ describe("sitemap", () => {
   it("lists categories with products and leaves empty ones out", async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
 
-    expect(urls.some((url) => url.endsWith("/category/care"))).toBe(true);
-    expect(urls.some((url) => url.endsWith("/category/empty"))).toBe(false);
+    expect(urls.some((url) => url.endsWith("/category/care-1"))).toBe(true);
+    expect(urls.some((url) => url.includes("/category/empty"))).toBe(false);
   });
 });

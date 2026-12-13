@@ -34,6 +34,15 @@ describe("storefront proxy", () => {
       .toBe("http://localhost/ar/filtered-products?q=care");
   });
 
+  it("moves old ?categoryId= category links to the cacheable path with the id in it", () => {
+    const response = proxy(request("/en/category/curly-hair?categoryId=62&utm_source=x"));
+    expect(response?.status).toBe(308);
+    expect(response?.headers.get("location")).toBe("http://localhost/en/category/curly-hair-62?utm_source=x");
+    expect(proxy(request("/ar/category/curly-hair?id=62")).headers.get("location")).toBe("http://localhost/ar/category/curly-hair-62");
+    expect(proxy(request("/en/category/curly-hair-62")).headers.get("location")).toBeNull();
+    expect(proxy(request("/en/category/curly-hair?categoryId=abc")).headers.get("location")).toBeNull();
+  });
+
   it("lets the locale-neutral Paymob return page restore its browser session", () => {
     const response = proxy(request("/checkout/payment-result?checkoutId=checkout_abc"));
     expect(response?.status).toBe(200);

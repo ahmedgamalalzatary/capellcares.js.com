@@ -171,7 +171,7 @@ describe("ShopMediaStrip carousel", () => {
     const { container } = render(<ShopMediaStrip lang="en" section={section} label="Media" />);
 
     expect(getDesktopStrip(container).querySelector('[aria-label="Media 1"]'))
-      .toHaveAttribute("href", "/en/category/body-lotion?categoryId=2");
+      .toHaveAttribute("href", "/en/category/body-lotion-2");
   });
 
   it("falls back to the home page when a target no longer resolves", () => {

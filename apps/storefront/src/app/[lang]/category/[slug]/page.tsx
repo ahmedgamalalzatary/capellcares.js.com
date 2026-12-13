@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { pickLang } from "@capella/shared";
+import { pickLang, type Category, type Language } from "@capella/shared";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { CategoryPageContent } from "@/components/products/category-page-content";
 import { CategoryComingSoon } from "@/components/products/category-coming-soon";
-import { buildCategoryHref, isListedCategory } from "@/lib/category-links";
+import { buildCategoryHref, isListedCategory, parseCategoryParam } from "@/lib/category-links";
 import {
   fetchCategories,
   fetchProducts,
@@ -14,57 +14,42 @@ import {
 import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/lib/storefront-detail-page";
 import { buildCategoryMetadata, breadcrumbJsonLd } from "@/lib/seo";
 
-function parseCategoryId(value: string | undefined): number | undefined {
-  if (!value || !/^\d+$/.test(value)) {
-    return undefined;
+/** The category a path segment names: `<slug>-<id>` when the id's category has that slug, otherwise an old bare-slug link, which only resolves while that slug is unique. */
+function resolveCategory(categories: Category[], param: string) {
+  const { slug, id } = parseCategoryParam(param);
+  if (id != null) {
+    const byId = getCategoryById(categories, id);
+    if (byId?.slug === slug) {
+      return byId;
+    }
   }
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
+  return getCategoryBySlug(categories, param);
+}
+
+async function loadCategoryPage(lang: Language, param: string) {
+  const categories = await fetchCategories({ lang });
+  const category = requireStorefrontValue(resolveCategory(categories, param));
+  const products = await fetchProducts({ lang, category: category.slug, categoryId: String(category.id) });
+  return { categories, category, products, path: getCategoryPath(categories, category.id) };
 }
 
 export async function generateMetadata({
-  params,
-  searchParams
+  params
 }: {
   params: Promise<{ lang: string; slug: string }>;
-  searchParams: Promise<{ id?: string; categoryId?: string }>;
 }): Promise<Metadata> {
   const { lang, slug } = await resolveStorefrontSlugPageContext(params);
-  const sp = await searchParams;
-  const categoryId = sp.categoryId ?? sp.id;
-  const parsedCategoryId = parseCategoryId(categoryId);
-  const [categories, products] = await Promise.all([
-    fetchCategories({ lang }),
-    fetchProducts({ lang, category: slug, categoryId })
-  ]);
-  const resolvedCategory = parsedCategoryId != null
-    ? getCategoryById(categories, parsedCategoryId)
-    : getCategoryBySlug(categories, slug);
-  const category = requireStorefrontValue(resolvedCategory);
-  const path = getCategoryPath(categories, category.id);
+  const { category, products, path } = await loadCategoryPage(lang, slug);
   return buildCategoryMetadata(lang, category, path, products.filter((p) => p.status === "active").length);
 }
 
 export default async function CategoryPage({
-  params,
-  searchParams
+  params
 }: {
   params: Promise<{ lang: string; slug: string }>;
-  searchParams: Promise<{ id?: string; categoryId?: string }>;
 }) {
   const { lang, slug, dict } = await resolveStorefrontSlugPageContext(params);
-  const sp = await searchParams;
-  const categoryId = sp.categoryId ?? sp.id;
-  const parsedCategoryId = parseCategoryId(categoryId);
-  const [categories, products] = await Promise.all([
-    fetchCategories({ lang }),
-    fetchProducts({ lang, category: slug, categoryId })
-  ]);
-  const resolvedCategory = parsedCategoryId != null
-    ? getCategoryById(categories, parsedCategoryId)
-    : getCategoryBySlug(categories, slug);
-  const category = requireStorefrontValue(resolvedCategory);
-  const path = getCategoryPath(categories, category.id);
+  const { categories, category, products, path } = await loadCategoryPage(lang, slug);
   const categoryName = pickLang(category.name, lang);
   const subCats = categories.filter((c) => c.parentId === category.id && isListedCategory(c));
   const subtreeCategoryIds = new Set<number>([category.id]);
@@ -123,4 +108,7 @@ export default async function CategoryPage({
   );
 }
 
-export const dynamic = "force-dynamic";
+// Category pages are built on first visit and then served from the page cache.
+export function generateStaticParams() {
+  return [];
+}

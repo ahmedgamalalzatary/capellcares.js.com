@@ -24,9 +24,9 @@ vi.mock("@/components/products/grid/product-grid", () => ({
 }));
 
 vi.mock("@/lib/storefront-detail-page", () => ({
-  resolveStorefrontSlugPageContext: async () => ({
+  resolveStorefrontSlugPageContext: async (params: Promise<{ slug: string }>) => ({
     lang: "en",
-    slug: "curly-hair",
+    slug: (await params).slug,
     dict: {
       common: { breadcrumbHome: "Home" },
       nav: { products: "Products", viewAllCategory: "All {name}" },
@@ -90,10 +90,9 @@ const hairCategories = [
 ];
 
 describe("category page", () => {
-  it("resolves duplicate slugs by categoryId and keeps links scoped to that branch", async () => {
+  it("resolves duplicate slugs by the id in the path and keeps links scoped to that branch", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "curly-hair" }),
-      searchParams: Promise.resolve({ categoryId: "62" })
+      params: Promise.resolve({ lang: "en", slug: "curly-hair-62" })
     }));
 
     expect(fetchProducts).toHaveBeenCalledWith({ lang: "en", category: "curly-hair", categoryId: "62" });
@@ -106,27 +105,37 @@ describe("category page", () => {
 
   it("scopes the grid filters to the category the page is showing", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "curly-hair" }),
-      searchParams: Promise.resolve({ categoryId: "62" })
+      params: Promise.resolve({ lang: "en", slug: "curly-hair-62" })
     }));
 
     expect(screen.getByTestId("product-grid")).toHaveTextContent("scoped:62");
   });
 
-  it("rejects ambiguous slug lookup when categoryId is invalid", async () => {
+  it("returns not found for a duplicate slug with no id instead of guessing a branch", async () => {
     await expect(CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "curly-hair" }),
-      searchParams: Promise.resolve({ categoryId: "abc" })
+      params: Promise.resolve({ lang: "en", slug: "curly-hair" })
     })).rejects.toThrow("notFound");
 
-    expect(fetchProducts).toHaveBeenCalledWith({ lang: "en", category: "curly-hair", categoryId: "abc" });
     expect(notFound).toHaveBeenCalled();
+  });
+
+  it("returns not found when the id in the path belongs to a different slug", async () => {
+    await expect(CategoryPage({
+      params: Promise.resolve({ lang: "en", slug: "curly-hair-8" })
+    })).rejects.toThrow("notFound");
+  });
+
+  it("still opens an old bare-slug link when the slug is unique", async () => {
+    render(await CategoryPage({
+      params: Promise.resolve({ lang: "en", slug: "hair-tonic" })
+    }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Hair Tonic" })).toBeInTheDocument();
   });
 
   it("shows the page heading as just the name for a parent category", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "hair-care" }),
-      searchParams: Promise.resolve({ categoryId: "8" })
+      params: Promise.resolve({ lang: "en", slug: "hair-care-8" })
     }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Hair Care" })).toBeInTheDocument();
@@ -134,8 +143,7 @@ describe("category page", () => {
 
   it("shows the page heading as just the name for a leaf category", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "curly-hair" }),
-      searchParams: Promise.resolve({ categoryId: "62" })
+      params: Promise.resolve({ lang: "en", slug: "curly-hair-62" })
     }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Curly Hair" })).toBeInTheDocument();
@@ -143,8 +151,7 @@ describe("category page", () => {
 
   it("opens the grid on the two-column layout", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "hair-care" }),
-      searchParams: Promise.resolve({ categoryId: "8" })
+      params: Promise.resolve({ lang: "en", slug: "hair-care-8" })
     }));
 
     expect(screen.getByTestId("product-grid")).toHaveAttribute("data-initial-cols", "2");
@@ -152,8 +159,7 @@ describe("category page", () => {
 
   it("toggles header filter pills as a multi-select source for the grid", async () => {
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "curly-hair" }),
-      searchParams: Promise.resolve({ categoryId: "8" })
+      params: Promise.resolve({ lang: "en", slug: "hair-care-8" })
     }));
 
     const hairTonicPill = screen.getByRole("button", { name: "Hair Tonic" });
@@ -175,8 +181,7 @@ describe("category page", () => {
   it("shows coming soon instead of an empty grid when the category has no products", async () => {
     vi.mocked(fetchCategories).mockResolvedValueOnce(hairCategories as any);
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "conditioner" }),
-      searchParams: Promise.resolve({ categoryId: "69" })
+      params: Promise.resolve({ lang: "en", slug: "conditioner-69" })
     }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Conditioner" })).toBeInTheDocument();
@@ -188,8 +193,7 @@ describe("category page", () => {
   it("leaves empty sub-categories out of the pills and filters but keeps them for name lookup", async () => {
     vi.mocked(fetchCategories).mockResolvedValueOnce(hairCategories as any);
     render(await CategoryPage({
-      params: Promise.resolve({ lang: "en", slug: "hair-care" }),
-      searchParams: Promise.resolve({ categoryId: "8" })
+      params: Promise.resolve({ lang: "en", slug: "hair-care-8" })
     }));
 
     expect(screen.getByRole("button", { name: "Hair Tonic" })).toBeInTheDocument();

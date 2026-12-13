@@ -1,6 +1,7 @@
 import type { Metadata, MetadataRoute } from "next";
 import { defaultLanguage, getEffectiveVariantPrice, pickLang, type Category, type Collection, type Language, type Offer, type Product, type ReviewPage } from "@capella/shared";
 import { BRAND_NAME, FALLBACK_SITE_URL } from "@/constants/brand";
+import { buildCategoryPath } from "@/lib/category-links";
 
 function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL?.trim() || FALLBACK_SITE_URL;
@@ -134,11 +135,11 @@ export function buildCategoryMetadata(lang: Language, category: Category, path: 
   return {
     title,
     description,
-    alternates: buildLocalizedAlternates(lang, `/category/${category.slug}`),
+    alternates: buildLocalizedAlternates(lang, buildCategoryPath(category)),
     openGraph: {
       title: joinTitle([title, BRAND_NAME]),
       description,
-      url: absoluteUrl(localizePath(lang, `/category/${category.slug}`))
+      url: absoluteUrl(localizePath(lang, buildCategoryPath(category)))
     },
     twitter: {
       card: "summary_large_image",

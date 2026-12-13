@@ -139,7 +139,7 @@ describe("ShopMegaMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /shop/i }));
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Skin Care" }));
 
-    expect(screen.getByRole("link", { name: "All Skin Care →" })).toHaveAttribute("href", "/en/category/skin-care?categoryId=10");
+    expect(screen.getByRole("link", { name: "All Skin Care →" })).toHaveAttribute("href", "/en/category/skin-care-10");
   });
 
   it("omits categoryId from the root category link when the active category id is missing", () => {
@@ -164,7 +164,7 @@ describe("ShopMegaMenu", () => {
     expect(screen.getByRole("link", { name: "All Skin Care →" })).toHaveAttribute("href", "/en/category/skin-care");
   });
 
-  it("adds categoryId to child category links so duplicate slugs stay on the right branch", () => {
+  it("adds the category id to child category links so duplicate slugs stay on the right branch", () => {
     render(createElement(ShopMegaMenu, {
       lang: "en",
       dict,
@@ -175,8 +175,8 @@ describe("ShopMegaMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /shop/i }));
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Skin Care" }));
 
-    expect(screen.getByRole("link", { name: "Cleansers" })).toHaveAttribute("href", "/en/category/cleansers?categoryId=102");
-    expect(screen.getByRole("link", { name: "Serums" })).toHaveAttribute("href", "/en/category/serums?categoryId=101");
+    expect(screen.getByRole("link", { name: "Cleansers" })).toHaveAttribute("href", "/en/category/cleansers-102");
+    expect(screen.getByRole("link", { name: "Serums" })).toHaveAttribute("href", "/en/category/serums-101");
   });
 
   it("sorts category tabs by sortOrder even when menuEntries arrive unsorted", () => {

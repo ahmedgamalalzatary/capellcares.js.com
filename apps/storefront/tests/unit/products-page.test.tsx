@@ -120,7 +120,7 @@ describe("products page", () => {
 });
 
 describe("product detail page breadcrumb", () => {
-  it("links each category crumb with its categoryId so the category page resolves the right branch", async () => {
+  it("links each category crumb with its category id so the category page resolves the right branch", async () => {
     render(await ProductDetailsPage({
       params: Promise.resolve({ lang: "en", slug: "rose-serum" })
     }));
@@ -129,17 +129,17 @@ describe("product detail page breadcrumb", () => {
     expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute("href", "/en/products");
     expect(screen.getByRole("link", { name: "Care" })).toHaveAttribute(
       "href",
-      "/en/category/care?categoryId=1"
+      "/en/category/care-1"
     );
     expect(screen.getByRole("link", { name: "Serums" })).toHaveAttribute(
       "href",
-      "/en/category/serums?categoryId=2"
+      "/en/category/serums-2"
     );
     expect(screen.queryByRole("link", { name: "Rose Serum" })).toBeNull();
     expect(screen.getByText("Rose Serum")).toBeInTheDocument();
   });
 
-  it("emits the same categoryId-scoped urls in the breadcrumb JSON-LD", async () => {
+  it("emits the same id-scoped urls in the breadcrumb JSON-LD", async () => {
     render(await ProductDetailsPage({
       params: Promise.resolve({ lang: "en", slug: "rose-serum" })
     }));
@@ -147,8 +147,8 @@ describe("product detail page breadcrumb", () => {
     expect(breadcrumbJsonLd).toHaveBeenCalledWith([
       { name: "Home", url: "/en/shop" },
       { name: "Products", url: "/en/products" },
-      { name: "Care", url: "/en/category/care?categoryId=1" },
-      { name: "Serums", url: "/en/category/serums?categoryId=2" },
+      { name: "Care", url: "/en/category/care-1" },
+      { name: "Serums", url: "/en/category/serums-2" },
       { name: "Rose Serum" }
     ]);
   });

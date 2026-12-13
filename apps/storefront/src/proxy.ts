@@ -18,6 +18,17 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`/${defaultLocale}${pathname}`, request.url));
   }
 
+  // Old category links carried the id as ?categoryId= (or ?id=); the id now lives in the path so the page can be cached.
+  const categoryMatch = /^\/(?:ar|en)\/category\/([^/]+)$/.exec(pathname);
+  const legacyCategoryId = request.nextUrl.searchParams.get("categoryId") ?? request.nextUrl.searchParams.get("id");
+  if (categoryMatch && legacyCategoryId && /^\d+$/.test(legacyCategoryId)) {
+    const target = new URL(request.url);
+    target.pathname = `/${first}/category/${categoryMatch[1]}-${legacyCategoryId}`;
+    target.searchParams.delete("categoryId");
+    target.searchParams.delete("id");
+    return NextResponse.redirect(target, 308);
+  }
+
   if (pathname === `/${first}/products` &&
       ["q", "category", "categoryId"].some((key) => request.nextUrl.searchParams.has(key))) {
     const target = new URL(request.url);

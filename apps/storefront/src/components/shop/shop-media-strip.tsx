@@ -14,6 +14,7 @@ import Link from "next/link";
 import type { Language, ShopMediaSection } from "@capella/shared";
 import { resolveMediaUrl } from "@/lib/api/client/normalizers";
 import { NavArrow } from "@/components/ui/nav-arrow";
+import { buildCategoryHref } from "@/lib/category-links";
 import {
   SHOP_MEDIA_AUTOPLAY_MS as AUTOPLAY_MS,
   SHOP_MEDIA_SWIPE_THRESHOLD_PX as SWIPE_THRESHOLD_PX,
@@ -54,7 +55,7 @@ function buildShopMediaHref(
       return targetSlug ? `/${lang}/collections/${targetSlug}` : home;
     case "category":
       return targetSlug
-        ? `/${lang}/category/${targetSlug}${targetId == null ? "" : `?categoryId=${targetId}`}`
+        ? buildCategoryHref(lang, { slug: targetSlug, id: targetId ?? undefined })
         : home;
     default:
       return home;

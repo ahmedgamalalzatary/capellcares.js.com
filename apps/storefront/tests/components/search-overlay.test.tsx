@@ -142,7 +142,7 @@ describe("SearchOverlay", () => {
     expect(screen.getByText("Rose Serum").closest("a")).toHaveAttribute("href", "/en/products/rose-serum");
     expect(screen.getByRole("link", { name: "Rose Serums" })).toHaveAttribute(
       "href",
-      "/en/category/face-serums?categoryId=2"
+      "/en/category/face-serums-2"
     );
     expect(screen.getByRole("link", { name: /Rose Offer/ })).toHaveAttribute("href", "/en/offers/rose-offer");
     expect(screen.getByRole("link", { name: /Rose Routine/ })).toHaveAttribute(
@@ -244,8 +244,8 @@ describe("SearchOverlay", () => {
   });
   const bestsellers = Array.from({ length: 12 }, (_, index) => popular(index + 1));
   const categories = [
-    { key: "c1", label: "Scooters", href: "/en/category/scooters?categoryId=1" },
-    { key: "c2", label: "Lego", href: "/en/category/lego?categoryId=2" }
+    { key: "c1", label: "Scooters", href: "/en/category/scooters-1" },
+    { key: "c2", label: "Lego", href: "/en/category/lego-2" }
   ];
 
   it("before typing, shows 6 best-seller names, the main categories and 10 best-seller cards", () => {

@@ -266,7 +266,7 @@ describe("HeaderMobileDrawer", () => {
     }));
 
     fireEvent.click(screen.getByRole("button", { name: "العناية" }));
-    expect(screen.getByRole("link", { name: "سيروم" })).toHaveAttribute("href", "/ar/category/serums?categoryId=2");
+    expect(screen.getByRole("link", { name: "سيروم" })).toHaveAttribute("href", "/ar/category/serums-2");
     // The drawer renders only the second-level category cards; deeper grandchild levels are no longer surfaced as their own links.
     expect(screen.queryByRole("link", { name: "فيتامين سي" })).toBeNull();
   });
@@ -296,7 +296,7 @@ describe("HeaderMobileDrawer", () => {
     }));
 
     fireEvent.click(screen.getByRole("button", { name: "العناية" }));
-    expect(screen.getByRole("link", { name: "كل العناية ←" })).toHaveAttribute("href", "/ar/category/care?categoryId=1");
+    expect(screen.getByRole("link", { name: "كل العناية ←" })).toHaveAttribute("href", "/ar/category/care-1");
   });
 
   it("omits categoryId from slug-only root category links when the group id is missing", () => {

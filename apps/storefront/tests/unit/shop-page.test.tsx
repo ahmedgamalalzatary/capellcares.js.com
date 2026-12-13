@@ -372,7 +372,7 @@ describe("shop page", () => {
     const row = screen.getByRole("region", { name: "Categories" });
     const links = Array.from(row.querySelectorAll("a"));
     // Body has its English picture; Hair falls back to its Arabic one; Face (no picture), Oils (sub-category) and Empty (no products) stay out.
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/en/category/body?categoryId=21", "/en/category/hair?categoryId=22"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/en/category/body-21", "/en/category/hair-22"]);
     expect(links.map((link) => link.querySelector("img")?.getAttribute("src"))).toEqual([
       expect.stringContaining("body-en.jpg"),
       expect.stringContaining("hair-ar.jpg")
@@ -412,7 +412,7 @@ describe("shop page", () => {
 
     const section = screen.getByRole("region", { name: "Body" });
     expect(within(section).getAllByText(/^(Argan Oil|Body Lotion)$/).map((card) => card.textContent)).toEqual(["Argan Oil", "Body Lotion"]);
-    expect(within(section).getByRole("link", { name: "All products" })).toHaveAttribute("href", "/en/category/body?categoryId=21");
+    expect(within(section).getByRole("link", { name: "All products" })).toHaveAttribute("href", "/en/category/body-21");
     expect(headingsInOrder()).toEqual(["Offers", "Body"]);
   });
 
