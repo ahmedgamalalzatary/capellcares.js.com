@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Gift, Pencil, Plus, Trash2 } from "lucide-react";
+import { Gift, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import type { AddonOwnerType, AddonQtyMode, AddonTriggerType, AdminItemAddonDto, ItemAddonInput, Product } from "@capella/shared";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
+import { Input, InputWithIcon, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { SwitchField } from "@/components/ui/switch";
 import { api } from "@/lib/api/client";
@@ -34,6 +34,11 @@ function addonState(addon: AdminItemAddonDto, now = new Date()): { label: string
 
 const formatDate = (value: string) => new Date(value).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
 
+function matchesSearch(query: string, ...fields: (string | null)[]) {
+  const text = fields.join(" ").toLowerCase();
+  return query.trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
+}
+
 /**
  * Free add-ons of one product, offer or collection: buying it adds a free product to the order at 0 between two dates.
  * A product's add-on can be earned by any of its sizes or by one size. Any promo code the customer applies replaces them.
@@ -43,11 +48,19 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
   const [addons, setAddons] = useState<AdminItemAddonDto[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [search, setSearch] = useState("");
+  const [productSearch, setProductSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const variantOptions = useMemo(() => products.filter((item) => !item.deletedAt).flatMap((item) =>
-    item.variants.map((variant) => ({ id: variant.id, label: `${item.name.ar} — ${variant.size}` }))), [products]);
+    item.variants.map((variant) => ({ id: variant.id, label: `${item.name.ar} — ${variant.size}`, nameEn: item.name.en }))), [products]);
+
+  const visibleAddons = addons?.filter((addon) =>
+    matchesSearch(search, addon.addonNameAr ?? "منتج محذوف", addon.addonNameEn, addon.addonSizeLabel));
+  const matchingOptions = draft ? variantOptions.filter((option) =>
+    matchesSearch(productSearch, option.label, option.nameEn)) : [];
+  const selectedOption = variantOptions.find((option) => String(option.id) === draft?.addonItemId);
 
   const load = useCallback(() => {
     setLoadError(null);
@@ -65,6 +78,7 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
   };
 
   const openNew = () => {
+    setProductSearch("");
     const now = new Date();
     const inMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     setFormError(null);
@@ -73,6 +87,7 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
   };
 
   const openEdit = (addon: AdminItemAddonDto) => {
+    setProductSearch("");
     setFormError(null);
     setDraft({ id: addon.id, trigger: `${addon.triggerType}:${addon.triggerId}`, addonItemId: String(addon.addonItemId), addonQty: String(addon.addonQty),
       qtyMode: addon.qtyMode, startsAt: toDateTimeLocal(addon.startsAt), endsAt: toDateTimeLocal(addon.endsAt), active: addon.status === "active" });
@@ -124,8 +139,13 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
         {addons === null && !loadError ? <p className="text-sm text-text-muted">جارٍ التحميل…</p> : null}
         {addons?.length === 0 ? <p className="text-sm text-text-muted">لا توجد إضافات مجانية.</p> : null}
         {addons && addons.length > 0 ? (
+          <InputWithIcon icon={<Search />} type="search" className="mb-3" aria-label="بحث في الإضافات المجانية"
+            placeholder="ابحثي باسم المنتج أو المقاس" value={search} onChange={(event) => setSearch(event.target.value)} />
+        ) : null}
+        {addons?.length && !visibleAddons?.length ? <p role="status" className="text-sm text-text-muted">لا توجد نتائج.</p> : null}
+        {visibleAddons?.length ? (
           <ul className="grid gap-3">
-            {addons.map((addon) => {
+            {visibleAddons.map((addon) => {
               const state = addonState(addon);
               const trigger = triggerLabel(addon);
               return (
@@ -153,6 +173,7 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
       </CardBody>
 
       <Modal
+        className="sm:max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto]"
         open={draft !== null}
         title={draft?.id ? "تعديل الإضافة المجانية" : "إضافة منتج مجاني"}
         onClose={() => setDraft(null)}
@@ -174,10 +195,21 @@ export function ItemAddonsPanel({ ownerType, ownerId, product }: { ownerType: Ad
               </Field>
             ) : null}
             <Field label="المنتج المجاني" htmlFor="addon-item">
-              <Select id="addon-item" value={draft.addonItemId} onChange={(event) => setDraft({ ...draft, addonItemId: event.target.value })}>
-                <option value="">اختاري المنتج…</option>
-                {variantOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-              </Select>
+              <InputWithIcon id="addon-item" icon={<Search />} type="search" aria-label="بحث عن منتج مجاني"
+                placeholder="ابحثي باسم المنتج أو المقاس" value={productSearch} onChange={(event) => setProductSearch(event.target.value)} />
+              <div key={productSearch} role="radiogroup" aria-label="نتائج بحث المنتج المجاني"
+                className="h-42 overflow-y-auto overscroll-contain rounded-control p-1">
+                {matchingOptions.map((option) => (
+                  <label key={option.id} className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-sm text-text transition-colors hover:bg-hover has-checked:bg-surface has-checked:font-medium has-checked:text-text-strong pointer-coarse:min-h-11">
+                    <input type="radio" className="size-4 shrink-0" name="addon-item" value={option.id}
+                      checked={draft.addonItemId === String(option.id)}
+                      onChange={(event) => setDraft({ ...draft, addonItemId: event.target.value })} />
+                    <span className="min-w-0 break-words">{option.label}</span>
+                  </label>
+                ))}
+                {!matchingOptions.length ? <p role="status" className="grid h-full place-items-center text-sm text-text-muted">لا توجد نتائج.</p> : null}
+              </div>
+              {selectedOption ? <p role="status" className="text-sm text-text-2">المختار: {selectedOption.label}</p> : null}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="الكمية" htmlFor="addon-qty">

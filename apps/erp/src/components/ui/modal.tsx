@@ -13,12 +13,13 @@ interface Props {
   footer?: ReactNode;
   children: ReactNode;
   size?: "sm" | "md" | "lg";
+  className?: string;
 }
 
 const WIDTH = { sm: "sm:max-w-sm", md: "sm:max-w-md", lg: "sm:max-w-2xl" } as const;
 
 /** Centered dialog on desktop, bottom sheet on phones. Focus trap, Escape and outside-click come from Radix. */
-export function Modal({ open, title, description, onClose, footer, children, size = "md" }: Props) {
+export function Modal({ open, title, description, onClose, footer, children, size = "md", className }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <Dialog.Portal>
@@ -32,6 +33,7 @@ export function Modal({ open, title, description, onClose, footer, children, siz
             "sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-well",
             "data-[state=open]:animate-in data-[state=open]:fade-in-0 max-sm:data-[state=open]:slide-in-from-bottom-8 sm:data-[state=open]:zoom-in-95",
             WIDTH[size],
+            className,
           )}
         >
           <header className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
