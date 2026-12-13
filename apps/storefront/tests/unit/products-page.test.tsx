@@ -31,6 +31,12 @@ vi.mock("@/components/products/grid/product-grid", () => ({
     )
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => urlParams
+}));
+
+let urlParams = new URLSearchParams();
+
 vi.mock("@/components/products/product-detail", () => ({
   ProductDetail: () => createElement("div", { "data-testid": "product-detail" })
 }));
@@ -96,26 +102,21 @@ import { fetchProducts } from "@/lib/api/client";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
 describe("products page", () => {
-  it("fetches category-scoped products from the API when a category id filter is present", async () => {
-    render(await ProductsPage({
-      params: Promise.resolve({ lang: "en" }),
-      searchParams: Promise.resolve({ q: "rose", categoryId: "2" })
-    }));
+  it("loads the whole catalog once, so every filtered URL shares one cached page", async () => {
+    urlParams = new URLSearchParams();
+    render(await ProductsPage({ params: Promise.resolve({ lang: "en" }) }));
 
-    expect(fetchProducts).toHaveBeenCalledWith({ lang: "en", category: undefined, categoryId: "2" });
-    expect(screen.getByTestId("product-grid")).toHaveTextContent("products:2,1");
-    expect(screen.getByTestId("product-grid")).toHaveTextContent("initial:2");
-    expect(screen.getByTestId("product-grid")).toHaveTextContent("search:rose");
+    expect(fetchProducts).toHaveBeenLastCalledWith({ lang: "en" });
+    expect(screen.getByTestId("product-grid")).toHaveTextContent("products:2,1;initial:none;search:");
   });
 
-  it("falls back to slug-based category lookup when categoryId is invalid", async () => {
-    render(await ProductsPage({
-      params: Promise.resolve({ lang: "en" }),
-      searchParams: Promise.resolve({ category: "serums", categoryId: "abc" })
-    }));
+  it("applies the search text and category from the URL in the browser", async () => {
+    urlParams = new URLSearchParams("q=rose&categoryId=2");
+    render(await ProductsPage({ params: Promise.resolve({ lang: "en" }) }));
 
-    expect(fetchProducts).toHaveBeenCalledWith({ lang: "en", category: "serums", categoryId: "abc" });
+    expect(fetchProducts).toHaveBeenLastCalledWith({ lang: "en" });
     expect(screen.getByTestId("product-grid")).toHaveTextContent("initial:2");
+    expect(screen.getByTestId("product-grid")).toHaveTextContent("search:rose");
   });
 });
 

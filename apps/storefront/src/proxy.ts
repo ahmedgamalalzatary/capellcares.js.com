@@ -29,12 +29,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
 
-  if (pathname === `/${first}/products` &&
-      ["q", "category", "categoryId"].some((key) => request.nextUrl.searchParams.has(key))) {
-    const target = new URL(request.url);
-    target.pathname = `/${first}/filtered-products`;
-    return NextResponse.rewrite(target);
-  }
   return NextResponse.next();
 }
 

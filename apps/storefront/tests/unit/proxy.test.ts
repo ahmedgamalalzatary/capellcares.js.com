@@ -28,10 +28,9 @@ describe("storefront proxy", () => {
     expect(response?.headers.get("location")).toBe(`http://localhost/${defaultLanguage}/products`);
   });
 
-  it("keeps product filters out of cached listings", () => {
+  it("serves filtered product URLs from the one cached listing page", () => {
     expect(proxy(request("/en/products")).headers.get("x-middleware-rewrite")).toBeNull();
-    expect(proxy(request("/ar/products?q=care")).headers.get("x-middleware-rewrite"))
-      .toBe("http://localhost/ar/filtered-products?q=care");
+    expect(proxy(request("/ar/products?q=care")).headers.get("x-middleware-rewrite")).toBeNull();
   });
 
   it("moves old ?categoryId= category links to the cacheable path with the id in it", () => {
