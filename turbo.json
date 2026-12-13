@@ -31,6 +31,10 @@
         "EXPO_PUBLIC_API_URL"
       ]
     },
+    "test:e2e": {
+      "cache": false,
+      "passThroughEnv": ["NODE_ENV", "CI", "NEXT_PUBLIC_API_URL", "EXPO_PUBLIC_API_URL"]
+    },
     "test:coverage": {
       "dependsOn": ["^build"],
       "passThroughEnv": [

@@ -21,9 +21,11 @@
     "test:mobile": "turbo run test --filter=@capella/mobile --filter=@capella/api --concurrency=4",
     "test:web": "turbo run test --filter=@capella/storefront --filter=@capella/erp --filter=@capella/api --concurrency=4",
     "test:db": "turbo run test --filter=@capella/database --filter=@capella/api --concurrency=1",
-    "test:apps": "turbo run test --filter=@capella/storefront --filter=@capella/erp --filter=@capella/mobile --filter=@capella/shared --concurrency=4"
+    "test:apps": "turbo run test --filter=@capella/storefront --filter=@capella/erp --filter=@capella/mobile --filter=@capella/shared --concurrency=4",
+    "test:e2e": "turbo run test:e2e --concurrency=1"
   },
   "devDependencies": {
+    "@playwright/test": "1.60.0",
     "@typescript-eslint/eslint-plugin": "^8.60.1",
     "@typescript-eslint/parser": "^8.60.1",
     "eslint": "^10.4.1",

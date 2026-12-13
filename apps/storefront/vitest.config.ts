@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     maxWorkers: "75%",
     fileParallelism: true,
-    exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"]
+    exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**", "e2e/**"]
   },
   resolve: {
     alias: {
