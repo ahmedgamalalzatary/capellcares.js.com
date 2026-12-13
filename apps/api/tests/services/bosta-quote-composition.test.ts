@@ -3,6 +3,7 @@ import test, { beforeEach } from "node:test";
 import { db } from "@capella/database/src/db";
 import { shippingRates } from "@capella/database/drizzle/schema";
 import { createBostaQuoteService } from "../../src/modules/shipping/bosta/bosta-quote-composition.js";
+import { ShippingQuoteUnavailableError } from "../../src/modules/shipping/bosta/bosta-quote.service.js";
 import { loadBostaConfig } from "../../src/modules/shipping/bosta/bosta-config.js";
 import { BostaResponseValidationError } from "../../src/modules/shipping/bosta/bosta-client.js";
 import { BOSTA_RESPONSE_CONTRACT } from "../helpers/bosta.js";
@@ -52,9 +53,20 @@ test("real adapters save a live rate and a fresh service loads it during pricing
     { ...SETTINGS, accountId: "other-account" }, { ...SETTINGS, pickupCity: "Alexandria" },
     { ...SETTINGS, responseContract: { ...BOSTA_RESPONSE_CONTRACT, unit: "minor" as const } }
   ]) {
-    await assert.rejects(createBostaQuoteService(CONFIG, different, provider(() => new Response(null, { status: 503 }))).quote(REQUEST));
+    const seen: URL[] = [];
+    await assert.rejects(createBostaQuoteService(CONFIG, different, provider(() => new Response(null, { status: 503 }), seen)).quote(REQUEST),
+      (error: unknown) => error instanceof ShippingQuoteUnavailableError,
+      "a changed account or contract must refuse the rate instead of reusing another identity");
+    assert.ok(seen.some(url => url.pathname.endsWith("/pricing/shipment/calculator")),
+      "the changed identity still prices live before refusing the mismatched saved rate");
   }
-  await assert.rejects(outage.quote({ ...REQUEST, paymentMethod: "cod", codAmountCents: 500_000 }));
+  const codSeen: URL[] = [];
+  await assert.rejects(createBostaQuoteService(CONFIG, SETTINGS, provider(() => new Response(null, { status: 503 }), codSeen))
+    .quote({ ...REQUEST, paymentMethod: "cod", codAmountCents: 500_000 }),
+    (error: unknown) => error instanceof ShippingQuoteUnavailableError,
+    "a COD context without its own saved rate must not reuse the prepaid rate");
+  assert.ok(codSeen.some(url => url.pathname.endsWith("/pricing/shipment/calculator")),
+    "the COD context prices live before refusing the mismatched saved rate");
 });
 
 test("malformed pricing and definitive rejection never become saved success through real adapters", async () => {
@@ -71,10 +83,16 @@ test("inactive or unverified pricing/account settings do not request or load a q
   let calls = 0;
   const fetchImpl: typeof fetch = async () => { calls++; return Response.json(DISTRICTS); };
   await assert.rejects(createBostaQuoteService(loadBostaConfig({}), SETTINGS, fetchImpl).quote(REQUEST), /inactive/i);
-  for (const settings of [{ ...SETTINGS, accountVerified: false }, { ...SETTINGS, accountEvidence: "" },
-    { ...SETTINGS, responseContract: { ...BOSTA_RESPONSE_CONTRACT, vatIncluded: false } },
-    { ...SETTINGS, sizeMapping: {} }]) {
-    await assert.rejects(createBostaQuoteService(CONFIG, settings, fetchImpl).quote(REQUEST));
+  const inactiveSettings: Array<[Record<string, unknown>, RegExp]> = [
+    [{ ...SETTINGS, accountVerified: false }, /account\/pickup\/COD-unit contract is unverified/i],
+    [{ ...SETTINGS, accountEvidence: "" }, /account\/pickup\/COD-unit contract is unverified/i],
+    [{ ...SETTINGS, responseContract: { ...BOSTA_RESPONSE_CONTRACT, vatIncluded: false } }, /response\/unit\/VAT\/fee contract is unverified/i],
+    [{ ...SETTINGS, sizeMapping: {} }, /No verified Bosta pricing-size mapping/i]
+  ];
+  for (const [settings, expected] of inactiveSettings) {
+    await assert.rejects(createBostaQuoteService(CONFIG, settings as never, fetchImpl).quote(REQUEST),
+      (error: unknown) => error instanceof Error && expected.test(error.message),
+      `the quote must fail for ${expected.source}`);
   }
   assert.equal(calls, 0);
 });

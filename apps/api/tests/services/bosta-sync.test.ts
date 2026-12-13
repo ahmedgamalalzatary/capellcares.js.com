@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ZodError } from "zod";
 import { syncEnvironment as env, syncSettings, webhookFixture, readFixture } from "../helpers/bosta-sync.js";
 
 async function runtime(environment = env, fetchImpl: typeof fetch = async () => { throw new Error("Unexpected network call"); }) {
@@ -10,10 +11,15 @@ async function runtime(environment = env, fetchImpl: typeof fetch = async () => 
 
 test("synchronization stays off by default and rejects unverified account, webhook or read contracts", async () => {
   assert.equal(await runtime({ ...env, BOSTA_SYNC_ENABLED: "false" }), null);
-  for (const settings of [{ ...syncSettings, accountVerified: false },
-    { ...syncSettings, webhookContract: { ...syncSettings.webhookContract, verified: false } },
-    { ...syncSettings, readContract: { ...syncSettings.readContract, verified: false } }]) {
-    await assert.rejects(runtime({ ...env, BOSTA_SYNC_SETTINGS_JSON: JSON.stringify(settings) }));
+  const unverified: Array<[Record<string, unknown>, string]> = [
+    [{ ...syncSettings, accountVerified: false }, "accountVerified"],
+    [{ ...syncSettings, webhookContract: { ...syncSettings.webhookContract, verified: false } }, "webhookContract.verified"],
+    [{ ...syncSettings, readContract: { ...syncSettings.readContract, verified: false } }, "readContract.verified"]
+  ];
+  for (const [settings, expectedPath] of unverified) {
+    await assert.rejects(runtime({ ...env, BOSTA_SYNC_SETTINGS_JSON: JSON.stringify(settings) }),
+      (error: unknown) => error instanceof ZodError && error.issues.some(issue => issue.path.join(".") === expectedPath),
+      `${expectedPath} must be the rejected contract`);
   }
 });
 
@@ -73,9 +79,20 @@ test("missing collection/proof never fabricates paid evidence and malformed stat
   const event = await value.read("5108002", "reference");
   assert.equal(event.collectedAmountCents, null);
   assert.equal(event.confirmedDelivery, null);
-  for (const invalid of [{ state: {} }, { updatedAt: "not a date" }, { trackingNumber: "another" }, { collection: { amount: 0.001, confirmed: true } }]) {
-    changes = invalid;
-    await assert.rejects(value.read("5108002", "reference"));
+  const invalidCases: Array<[Record<string, unknown>, (error: unknown) => boolean, string]> = [
+    [{ state: {} }, (error) => error instanceof ZodError &&
+      error.issues.some(issue => issue.path[0] === "data" && issue.path[1] === "state"),
+      "a malformed state object"],
+    [{ updatedAt: "not a date" }, (error) => error instanceof ZodError && error.issues.some(issue => issue.code === "invalid_string"),
+      "an unparseable event time"],
+    [{ trackingNumber: "another" }, (error) => error instanceof Error && /correlation/i.test(error.message),
+      "a mismatched tracking number"],
+    [{ collection: { amount: 0.001, confirmed: true } }, (error) => error instanceof Error && /Invalid carrier collection amount/.test(error.message),
+      "an over-precise collection amount"]
+  ];
+  for (const [invalidChanges, predicate, label] of invalidCases) {
+    changes = invalidChanges;
+    await assert.rejects(value.read("5108002", "reference"), predicate, `${label} must be rejected as itself`);
   }
 });
 

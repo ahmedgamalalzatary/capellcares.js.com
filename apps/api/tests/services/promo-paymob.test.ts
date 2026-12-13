@@ -113,7 +113,9 @@ test("a payment provider rejection gives the held use back", async () => {
   const { payload: body } = await payload();
   const codeId = await createCode();
   const { PaymobProviderError } = await import("../../src/modules/payments/paymob/paymob-client.js");
-  await assert.rejects(initiate(body, async () => { throw new PaymobProviderError("rejected", { status: 400 }); }));
+  await assert.rejects(initiate(body, async () => { throw new PaymobProviderError("rejected", { status: 400 }); }),
+    (error: unknown) => error instanceof PaymobProviderError,
+    "the provider rejection itself must surface, not an unrelated setup failure");
   assert.deepEqual((await uses(codeId)).map((use) => [use.state, use.releaseReason]), [["released", "payment_failed"]]);
 });
 

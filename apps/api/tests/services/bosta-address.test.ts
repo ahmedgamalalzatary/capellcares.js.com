@@ -4,6 +4,7 @@ import {
   normalizeDistrictsResponse,
   BostaAddressService
 } from "../../src/modules/shipping/bosta/bosta-address.service.js";
+import { BostaResponseValidationError } from "../../src/modules/shipping/bosta/bosta-client.js";
 
 // Controlled fixture mirroring GET /cities/getAllDistricts.
 const DISTRICTS_PAYLOAD = {
@@ -123,7 +124,10 @@ test("failed and malformed address downloads are retried rather than cached", as
       if (failure instanceof Error) throw failure;
       return failure;
     });
-    await assert.rejects(service.findDistrict("d-nasr"));
+    await assert.rejects(service.findDistrict("d-nasr"), failure instanceof Error
+      ? (error: unknown) => error instanceof Error && /provider unavailable/.test(error.message)
+      : (error: unknown) => error instanceof BostaResponseValidationError && /malformed/i.test(error.message),
+      failure instanceof Error ? "a provider failure must surface as itself" : "a null payload must fail as malformed data");
     recovered = true;
     assert.equal(await service.isDeliverable("d-nasr"), true);
   }

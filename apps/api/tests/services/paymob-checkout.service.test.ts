@@ -1300,9 +1300,40 @@ test("a rolled-back payment leaves no audit row claiming it was processed", asyn
   const [attempt] = await db.select().from(paymentAttempts).where(eq(paymentAttempts.paymobOrderId, "9413"));
   await db.update(checkoutSessions).set({ shippingSnapshot: "not-valid-snapshot" })
     .where(eq(checkoutSessions.id, attempt!.checkoutSessionId));
-  await assert.rejects(processPaymobTransaction(duplicate, { audit: { transaction: duplicate } }));
+  await assert.rejects(processPaymobTransaction(duplicate, { audit: { transaction: duplicate } }),
+    (error: unknown) => error instanceof SyntaxError,
+    "the corrupt shipping snapshot must be the cause, not an earlier failure");
   assert.equal((await db.select().from(orders).where(eq(orders.email, "rollback2@example.com"))).length, 0,
     "no order survives the rollback");
+  assert.equal((await db.select().from(paymentWebhookEvents)).length, 0,
+    "and no audit row claims it was processed");
+});
+
+test("a failure after the order insert rolls the order and its audit row back", async () => {
+  const { initiatePaymobCheckout } = await import("../../src/modules/checkout/paymob-checkout.service.js");
+  const { processPaymobTransaction } = await import("../../src/modules/payments/paymob/paymob-transaction.service.js");
+  const ids = await getBaselineIds();
+  await initiatePaymobCheckout({
+    payload: { fullName: "Rollback Three", phone: "01012345678", email: "rollback3@example.com", governorate: "Cairo",
+      cityArea: "Nasr City", addressLine: "Street 1", buildingApartment: "1", paymentMethod: "paymob",
+      items: [{ type: "product", variantId: ids.firstVariantId, qty: 1 }] },
+    idempotencyKey: "15151515-1515-4515-8515-151515151515",
+    config, notificationUrl, redirectionUrl,
+    createIntention: async () => ({ intentionId: "pi_rollback3", orderId: 9414, clientSecret: "s", checkoutUrl: "https://checkout" })
+  });
+  const [attempt] = await db.select().from(paymentAttempts).where(eq(paymentAttempts.paymobOrderId, "9414"));
+  const [session] = await db.select().from(checkoutSessions).where(eq(checkoutSessions.id, attempt!.checkoutSessionId));
+  // Keep every amount identical and corrupt only the item reference: the order row inserts, then the order item fails its foreign key, so the rollback is observed after a write rather than before processing.
+  const lines = JSON.parse(session!.cartSnapshot) as Array<Record<string, unknown>>;
+  lines[0]!.variantId = 2_147_483_647;
+  await db.update(checkoutSessions).set({ cartSnapshot: JSON.stringify(lines) })
+    .where(eq(checkoutSessions.id, session!.id));
+  const duplicate = { ...paidTransaction(9414, 8414) };
+  await assert.rejects(processPaymobTransaction(duplicate, { audit: { transaction: duplicate } }),
+    (error: unknown) => (error as { cause?: { code?: string } }).cause?.code === "ER_NO_REFERENCED_ROW_2",
+    "the failure must be the order item foreign key, after the order row was inserted");
+  assert.equal((await db.select().from(orders).where(eq(orders.email, "rollback3@example.com"))).length, 0,
+    "the inserted order must be rolled back");
   assert.equal((await db.select().from(paymentWebhookEvents)).length, 0,
     "and no audit row claims it was processed");
 });

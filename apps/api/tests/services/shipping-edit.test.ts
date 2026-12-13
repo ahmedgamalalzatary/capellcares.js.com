@@ -115,6 +115,12 @@ function observation(f: Awaited<ReturnType<typeof shippingSyncFixture>>, changed
     carrier: { notes: changed ? "Handle with care" : "Original", size: changed ? "MEDIUM" : "SMALL" }, raw: {} };
 }
 
+/** A read that proves the carrier now holds the edited phone, taken after the write so it can confirm the edit. */
+function observationWithRecipient(f: Awaited<ReturnType<typeof shippingSyncFixture>>, phone = "+201099998888") {
+  const base = observation(f, true);
+  return { ...base, atMs: 6_000, carrier: { ...base.carrier, recipient: { phone } } };
+}
+
 test("uncertain linked edits block another write and synchronization confirms them without resending", async () => {
   const f = await shippingSyncFixture();
   const actor = await admin();
@@ -228,11 +234,16 @@ test("an edit field without verified merchant evidence never reaches the provide
 
 test("a documented field edits without extra merchant evidence", async () => {
   const f = await shippingSyncFixture(true);
-  let reads = 0;
+  const updates: Array<Record<string, any>> = [];
   const edit = { sync: f.runtime, editableFields: new Set<string>(),
-    async read() { reads += 1; return { observation: observation(f), editable: true, prePickup: true }; },
-    async update() { return { success: true }; } };
+    async read() { return { observation: observationWithRecipient(f), editable: true, prePickup: true }; },
+    async update(trackingNumber: string, payload: Record<string, any>) { updates.push(payload); return { trackingNumber, payload }; } };
   // The recipient phone is inside the documented public schema, so the evidence gate must let it through to the carrier.
-  await applyShippingNoMoneyEdit(f.order.id, { recipient: { phone: "01099998888" } }, await admin(), edit as never).catch(() => {});
-  assert.ok(reads > 0, "the documented recipient phone must not be blocked by the field gate");
+  const result = await applyShippingNoMoneyEdit(f.order.id, { recipient: { phone: "01099998888" } }, await admin(), edit as never);
+  assert.equal(result.linked, true, "the documented recipient phone must not be blocked by the field gate");
+  assert.equal(updates.length, 1, "the carrier receives exactly one update");
+  assert.equal(updates[0]!.receiver.phone, "+201099998888", "the outbound payload carries the normalized new phone");
+  const jobs = await shippingWorkItemsMeta(f.order.id);
+  assert.equal(jobs.find(job => String(job.operation) === "edit_delivery")?.status, "succeeded",
+    "the confirming read matches the saved phone, so the edit is confirmed instead of left uncertain");
 });

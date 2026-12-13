@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 import { eq } from "drizzle-orm";
+import { ZodError } from "zod";
 import { db } from "@capella/database/src/db";
 import { orders, orderStateHistory, shipments, shipmentEvents, orderReviewFlags, productVariants } from "@capella/database/drizzle/schema";
 import { resetApiTestDatabase, createTestAdminUser } from "../helpers/database.js";
@@ -94,7 +95,11 @@ test("manual states reject unknown/inactive actors, denied orders and attempts t
   const staffId = await createTestAdminUser({ name: "Unpermitted", email: "unpermitted-state@example.test", passwordHash: "unused" });
   await assert.rejects(api.recordOrderManualState(f.order.id, { state: "preparing" }, staffId), /permission|authorized/i);
   const actorId = await actor();
-  await assert.rejects(api.recordOrderManualState(f.order.id, { state: "preparing", totalAmount: 0 }, actorId));
+  await assert.rejects(api.recordOrderManualState(f.order.id, { state: "preparing", totalAmount: 0 }, actorId),
+    (error: unknown) => error instanceof ZodError &&
+      error.issues.some(issue => issue.code === "unrecognized_keys" && issue.keys.includes("totalAmount")),
+    "a money field must be refused by name, not silently ignored");
+  assert.equal((await currentOrder(f.order.id)).totalAmount, f.order.totalAmount, "the locked total stays unchanged");
   await db.update(orders).set({ paymentStatus: "denied" }).where(eq(orders.id, f.order.id));
   await assert.rejects(api.recordOrderManualState(f.order.id, { state: "preparing" }, actorId), /locked|denied/i);
   assert.equal((await db.select().from(orderStateHistory)).length, 0);

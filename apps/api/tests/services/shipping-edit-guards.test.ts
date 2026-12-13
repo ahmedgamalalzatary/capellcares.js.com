@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 import { eq } from "drizzle-orm";
+import { ZodError } from "zod";
 import { db } from "@capella/database/src/db";
 import { orders, shippingWorkItems } from "@capella/database/drizzle/schema";
 import { resetApiTestDatabase } from "../helpers/database.js";
@@ -41,7 +42,14 @@ test("the guard locks customer amounts/items for COD and Paymob and blocks denie
   for (const paymentMethod of ["cod", "paymob"] as const) {
     await db.update(orders).set({ paymentMethod, paymentStatus: "accepted", providerPaymentStatus: paymentMethod === "paymob" ? "succeeded" : null });
     for (const patch of [{ items: [] }, { qty: 1 }, { totalAmount: 132.29 }, { shippingAmountCents: 9729 }, { cod: 132.29 }]) {
-      await assert.rejects(guard(f.order.id, patch));
+      const field = Object.keys(patch)[0]!;
+      await assert.rejects(guard(f.order.id, patch),
+        (error: unknown) => error instanceof ZodError &&
+          error.issues.some(issue => issue.code === "unrecognized_keys" && issue.keys.includes(field)),
+        `the forbidden field ${field} must be refused by name, not by an unrelated failure`);
+      const [unchanged] = await db.select().from(orders).where(eq(orders.id, f.order.id));
+      assert.equal(unchanged.totalAmount, f.order.totalAmount, `a refused ${field} edit never changes the locked total`);
+      assert.equal(unchanged.shippingAmountCents, f.order.shippingAmountCents, `a refused ${field} edit never changes the locked shipping amount`);
     }
     assert.deepEqual(await guard(f.order.id, { notes: "Safe" }), { notes: "Safe" });
   }

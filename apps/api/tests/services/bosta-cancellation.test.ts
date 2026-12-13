@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ZodError } from "zod";
 import { readFixture } from "../helpers/bosta-sync.js";
 import { cancellationEnvironment } from "../helpers/bosta-cancellation.js";
 async function resolve(env: Record<string, string | undefined>, fetchImpl: typeof fetch) {
@@ -9,11 +10,17 @@ async function resolve(env: Record<string, string | undefined>, fetchImpl: typeo
 }
 
 test("cancellation gates prohibit provider writes until account restrictions, sync and custody proof are verified", async () => {
-  const noCalls: typeof fetch = async () => { throw new Error("Provider call forbidden"); };
+  let providerCalls = 0;
+  const noCalls: typeof fetch = async () => { providerCalls += 1; throw new Error("Provider call forbidden"); };
   assert.equal(await resolve({ ...cancellationEnvironment, BOSTA_CANCELLATION_ENABLED: "false" }, noCalls), null);
   assert.equal(await resolve({ ...cancellationEnvironment, BOSTA_ENABLED: "false" }, noCalls), null);
-  await assert.rejects(resolve({ ...cancellationEnvironment, BOSTA_CANCELLATION_SETTINGS_JSON: "{}" }, noCalls));
-  await assert.rejects(resolve({ ...cancellationEnvironment, BOSTA_SYNC_ENABLED: "false" }, noCalls));
+  await assert.rejects(resolve({ ...cancellationEnvironment, BOSTA_CANCELLATION_SETTINGS_JSON: "{}" }, noCalls),
+    (error: unknown) => error instanceof ZodError,
+    "empty cancellation settings must fail settings validation");
+  await assert.rejects(resolve({ ...cancellationEnvironment, BOSTA_SYNC_ENABLED: "false" }, noCalls),
+    (error: unknown) => error instanceof Error && /matching synchronization account/i.test(error.message),
+    "disabled synchronization must fail the account gate, not settings parsing");
+  assert.equal(providerCalls, 0, "neither refusal may contact the provider");
 });
 
 test("adapter reads correlated cancellation/printing/custody evidence and uses the documented DELETE endpoint", async () => {

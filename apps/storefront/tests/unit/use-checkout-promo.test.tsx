@@ -249,13 +249,24 @@ it("prices the code again when checkout says its sale replacements changed, so t
   await waitFor(() => expect(state.price.mock.calls.length).toBeGreaterThan(calls));
 });
 
-it("prices the code again when checkout says the total changed", async () => {
-  state.submit.mockRejectedValue(Object.assign(new Error("Changed"), { code: "CHECKOUT_AMOUNT_CHANGED" }));
+it("prices the code again when checkout says the total changed, then submits the new total", async () => {
+  state.submit.mockRejectedValueOnce(Object.assign(new Error("Changed"), { code: "CHECKOUT_AMOUNT_CHANGED" }));
+  let productsCents = 9000;
+  state.quote.mockImplementation(async (input: { paymentMethod: string }) => ({ quoteId: `quote_${productsCents}`,
+    shippingAmountCents: 5000, size: "small", rateIdentity: "fixture", quotedAt: new Date().toISOString(),
+    productsTotalCents: productsCents, amountCents: productsCents + 5000, codAmountCents: productsCents + 5000,
+    paymentMethod: input.paymentMethod, address }));
   const { result } = renderHook(() => useCheckout({ lang: "en", dict: getDict("en") }));
   await waitFor(() => expect(result.current.promo.productsTotal).toBe(90));
   await fill(result);
-  await waitFor(() => expect(result.current.shipping.quote?.quoteId).toBe("quote_promo"));
-  const calls = state.price.mock.calls.length;
+  await waitFor(() => expect(result.current.totalAmount).toBe(140));
+  // The server says the total moved: the refreshed price changes the cart total and therefore the next amount sent.
+  state.price.mockResolvedValue({ ...applied, productsTotal: 80,
+    items: [{ ...applied.items[0], lineTotal: 80, promoDiscount: 20 }] });
+  productsCents = 8000;
   await act(async () => result.current.placeOrder());
-  await waitFor(() => expect(state.price.mock.calls.length).toBeGreaterThan(calls));
+  await waitFor(() => expect(result.current.totalAmount).toBe(130));
+  state.submit.mockResolvedValueOnce({ kind: "cod_order", id: 2, orderCode: "ABCD-002", paymentStatus: "pending" });
+  await act(async () => result.current.placeOrder());
+  expect(state.submit).toHaveBeenLastCalledWith(expect.objectContaining({ expectedAmountCents: 13000 }), "token", expect.anything());
 });

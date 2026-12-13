@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ZodError } from "zod";
 import { destination } from "../helpers/checkout-shipping.js";
 import { deliverySettings, deliveryEnvironment as env, deliveryRateIdentity } from "../helpers/bosta-delivery.js";
 const order = { id: 7, orderCode: "ABCD-007", fullName: "Buyer Name", phone: "01012345678", email: "buyer@example.com",
@@ -41,9 +42,17 @@ test("delivery payload uses locked shipping-inclusive COD and English contents, 
 test("sending stays off by default and unverified account/default/insurance/lookup settings block provider calls", async () => {
   assert.equal(await adapter({ ...env, BOSTA_SHIPMENT_SENDING_ENABLED: "false" }), null);
   assert.equal(await adapter({ ...env, BOSTA_ENABLED: "false" }), null);
-  for (const change of [{ accountVerified: false }, { pickupDefaultsVerified: false }, { noInsuranceVerified: false },
-    { lookupContract: { ...deliverySettings.lookupContract, verified: false } }, { codUnit: "minor" }]) {
-    await assert.rejects(adapter({ ...env, BOSTA_DELIVERY_SETTINGS_JSON: JSON.stringify({ ...deliverySettings, ...change }) }));
+  const invalidSettings: Array<[Record<string, unknown>, string]> = [
+    [{ accountVerified: false }, "accountVerified"],
+    [{ pickupDefaultsVerified: false }, "pickupDefaultsVerified"],
+    [{ noInsuranceVerified: false }, "noInsuranceVerified"],
+    [{ lookupContract: { ...deliverySettings.lookupContract, verified: false } }, "lookupContract.verified"],
+    [{ codUnit: "minor" }, "codUnit"]
+  ];
+  for (const [change, expectedPath] of invalidSettings) {
+    await assert.rejects(adapter({ ...env, BOSTA_DELIVERY_SETTINGS_JSON: JSON.stringify({ ...deliverySettings, ...change }) }),
+      (error: unknown) => error instanceof ZodError && error.issues.some(issue => issue.path.join(".") === expectedPath),
+      `${expectedPath} must be the setting that blocks the provider`);
   }
 });
 
