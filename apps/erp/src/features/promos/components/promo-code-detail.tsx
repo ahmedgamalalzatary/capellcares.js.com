@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import type { PromoCatalog } from "../lib/promo-catalog";
+import { formatPromoDateTime } from "../lib/format-promo-date-time";
 import {
   describePromoBenefits,
   PROMO_EVENT_LABELS,
@@ -17,10 +18,6 @@ import {
   PROMO_STATUS_TONES,
   type PromoCodeDetail
 } from "../lib/promo-form";
-
-export function formatPromoDateTime(value: string) {
-  return new Date(value).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (

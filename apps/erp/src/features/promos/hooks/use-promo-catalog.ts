@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useStore } from "@/infrastructure/store";
-import { buildPromoCatalog } from "./promo-catalog";
+import { buildPromoCatalog } from "../lib/promo-catalog";
 
 export function usePromoCatalog() {
   const products = useStore((s) => s.products);

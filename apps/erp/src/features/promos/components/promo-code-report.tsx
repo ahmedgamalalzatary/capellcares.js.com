@@ -7,7 +7,7 @@ import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { percent, RELEASE_REASON_LABELS, type PromoCodeReport } from "../lib/promo-report";
-import { formatPromoDateTime } from "./promo-code-detail";
+import { formatPromoDateTime } from "../lib/format-promo-date-time";
 
 function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
