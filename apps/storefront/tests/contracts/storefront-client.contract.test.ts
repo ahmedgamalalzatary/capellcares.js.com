@@ -140,7 +140,7 @@ describe("storefront client contracts", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/v1/products"),
       expect.objectContaining({
-        next: { revalidate: 10 },
+        next: { revalidate: 60 },
         headers: { "x-lang": "en" }
       })
     );

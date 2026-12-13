@@ -22,7 +22,8 @@ export function generateStaticParams() {
   return [];
 }
 
-export const revalidate = 10;
+// Cached pages are rebuilt at most once a minute; edits made in the ERP still show at once, because the ERP calls /api/revalidate right after saving. (Was 10 s: under load, rebuilding every visited page every 10 s kept the storefront near a full core, 2026-12-13 load test.)
+export const revalidate = 60;
 
 export async function generateMetadata({
   params

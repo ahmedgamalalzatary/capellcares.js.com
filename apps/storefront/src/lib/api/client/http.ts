@@ -35,7 +35,8 @@ export async function getJSON<T>(
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      next: { revalidate: 10 },
+      // Same as the page cache time in app/[lang]/layout.tsx: a page is cached for the shortest time of its data.
+      next: { revalidate: 60 },
       headers: resolvedLang ? { "x-lang": resolvedLang } : undefined
     });
   } catch (error) {
