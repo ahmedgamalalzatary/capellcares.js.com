@@ -21,7 +21,7 @@ import { formatMoney } from "@/shared/lib/format";
 import { orderPaymentBadge, paymentStatusLabel } from "@/shared/lib/payment-status";
 import { getStore } from "@/infrastructure/store";
 import { cn } from "@/shared/lib/utils";
-import { ShippingActions } from "@/components/admin/shipping-actions";
+import { ShippingActions } from "@/features/shipping/components/shipping-actions";
 import { carrierStateLabels, custodyLabels } from "@/features/shipping/lib/labels";
 import { orderSavings } from "@/features/orders/lib/order-savings";
 

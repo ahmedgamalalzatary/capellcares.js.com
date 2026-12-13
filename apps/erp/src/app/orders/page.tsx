@@ -2,56 +2,27 @@
 
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
-import type { OrderSummary } from "@capella/shared";
 import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { ForbiddenPage } from "@/shell/permission-gate";
-import { useAdminAuth } from "@/features/auth/admin-auth";
 import { AdminShell } from "@/shell/admin-shell";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { OrdersTable } from "@/features/orders/components/orders-table";
 import { canReadErpModule } from "@/infrastructure/session/erp-permissions";
-import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/shared/lib/format";
-import { paymentStatusFilterOptions, paymentStatusLabel } from "@/shared/lib/payment-status";
+import { formatNumber } from "@/shared/lib/format";
+import { paymentStatusFilterOptions } from "@/shared/lib/payment-status";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
-import { useServerPage } from "@/shared/hooks/use-server-page";
-import type { ListSchema } from "@/shared/lib/pagination";
-import { ORDER_SORT_KEYS, type OrderSortKey } from "@/features/orders/components/orders-table";
+import { useOrdersPage } from "@/features/orders/hooks/use-orders-page";
 
 export default function OrdersPage() {
-  const { user } = useAdminAuth();
+  const page = useOrdersPage();
+  const { list, server, payment, from, to, narrowed } = page;
 
-  if (!canReadErpModule(user, "orders")) {
+  if (!canReadErpModule(page.user, "orders")) {
     return (
       <ForbiddenPage title="الطلبات" crumbs={[{ label: "الطلبات" }]} message="لا تملكين صلاحية الوصول إلى الطلبات." />
     );
   }
-
-  return <OrdersPageContent />;
-}
-
-const ORDERS_LIST = {
-  filters: {
-    payment: { default: "all", values: ["all", ...Object.keys(paymentStatusLabel)] },
-    from: { default: "", accepts: isDateKey },
-    to: { default: "", accepts: isDateKey }
-  },
-  sortKeys: ORDER_SORT_KEYS
-} satisfies ListSchema<"payment" | "from" | "to", OrderSortKey>;
-
-// The address keeps calendar days; the server compares exact instants, so send the viewer's own day bounds.
-const ordersRequest = (filters: Record<"payment" | "from" | "to", string>) => ({
-  payment: filters.payment === "all" ? undefined : filters.payment,
-  from: filters.from ? localDayStart(filters.from) : undefined,
-  to: filters.to ? localDayEnd(filters.to) : undefined
-});
-
-function OrdersPageContent() {
-  const list = usePaginatedList({ listId: "orders", schema: ORDERS_LIST, searchDelay: 300, toRequest: ordersRequest });
-  const server = useServerPage<OrderSummary>(list.ready ? `/api/erp/orders?${list.requestQuery}` : null);
-  const { payment, from, to } = list.state.filters;
-  const narrowed = Boolean(list.state.q) || payment !== "all" || Boolean(from) || Boolean(to);
 
   return (
     <AdminShell
