@@ -14,8 +14,9 @@ import { ShippingActions } from "@/components/admin/shipping-actions";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { ShipmentsTable, type ShippingSortKey } from "@/features/shipping/components/shipments-table";
 import { carrierStateLabels } from "@/features/shipping/lib/labels";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/shared/lib/format";
 import type { ListSchema } from "@/shared/lib/pagination";
 

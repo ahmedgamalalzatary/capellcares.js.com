@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import type { Category } from "@capella/shared";
 import { sortByIdOrder, useListReorder } from "@/shared/hooks/use-list-reorder";
-import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { sortRows } from "@/shared/lib/table-sort";
 import { buildCategoryTreeOptions, isInCategoryTree } from "@/shared/catalog/category-tree";
 import { showErrorToast } from "@/shared/lib/errors";
-import { canUpdateErpModule } from "@/lib/erp-permissions";
+import { canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
 import type { BundleEntity } from "@/features/bundles/types";
 

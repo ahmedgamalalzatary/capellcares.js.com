@@ -60,13 +60,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push })
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => mockedUseStore(selector),
   getStore: () => ({ refetch }),
 }));
 
 const apiPost = vi.fn().mockResolvedValue({ ok: true });
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: {
     post: (path: string, body?: unknown) => apiPost(path, body)
   }

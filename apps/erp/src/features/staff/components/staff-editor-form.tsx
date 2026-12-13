@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { Alert } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";

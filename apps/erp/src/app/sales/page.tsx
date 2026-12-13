@@ -9,14 +9,15 @@ import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { SortableTH, Table, TableState, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
-import { canReadErpModule } from "@/lib/erp-permissions";
+import { canReadErpModule } from "@/infrastructure/session/erp-permissions";
 import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
 import { paymentStatusLabel, paymentStatusTone } from "@/shared/lib/payment-status";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/infrastructure/store";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { useLocalList, usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
+import { useLocalList, usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
 import type { ListSchema } from "@/shared/lib/pagination";
-import type { SalesAnalytics } from "@/lib/store/types";
+import type { SalesAnalytics } from "@/infrastructure/store/types";
 
 const productAccessors = {
   name: (item: SalesAnalytics["productTotals"][number]) => item.productName,

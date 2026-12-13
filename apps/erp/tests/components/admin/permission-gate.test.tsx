@@ -17,7 +17,7 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     fetchOpenOrderReviewFlags: vi.fn().mockResolvedValue([]),
     resolveOrderReviewFlag: vi.fn()

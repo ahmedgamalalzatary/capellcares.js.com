@@ -42,7 +42,7 @@ const makeMockState = () => ({
 
 let mockState: any = makeMockState();
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({
     upsertAdvice,

@@ -7,8 +7,8 @@ import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { AdviceForm } from "@/features/advices/components/advice-form";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function EditAdvicePage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();

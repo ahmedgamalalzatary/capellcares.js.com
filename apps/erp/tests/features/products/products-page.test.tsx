@@ -28,7 +28,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: {
     uploadMedia,
     uploadImage: uploadMedia
@@ -42,7 +42,7 @@ vi.mock("next/link", () => ({
   }
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     loaded: true,
     products: [{

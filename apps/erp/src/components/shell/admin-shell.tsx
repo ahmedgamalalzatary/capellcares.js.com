@@ -11,8 +11,8 @@ import {
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { OrderReviewFlagAlerts } from "@/features/orders/components/order-review-flag-alerts";
 import { cn } from "@/shared/lib/utils";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import type { AdminAuthUser } from "@/lib/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import type { AdminAuthUser } from "@/infrastructure/session/types";
 import { ThemeMenu } from "./theme-menu";
 
 interface Crumb { label: string; href?: string }

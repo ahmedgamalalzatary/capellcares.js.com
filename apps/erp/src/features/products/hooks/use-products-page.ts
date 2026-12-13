@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { compareByScopedOrdering, type Product } from "@capella/shared";
-import { getStore, useStore } from "@/lib/store";
+import { getStore, useStore } from "@/infrastructure/store";
 import { showErrorToast } from "@/shared/lib/errors";
 import { buildCategoryTreeOptions } from "@/shared/catalog/category-tree";
 import { moveItem } from "@/shared/lib/array";
 import { sortRows } from "@/shared/lib/table-sort";
 import type { ListSchema } from "@/shared/lib/pagination";
-import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import { PRODUCT_SORT_COLUMNS, productSortAccessors, type ProductSortKey } from "@/features/products/components/products-table";
 
 const PRODUCTS_LIST = {

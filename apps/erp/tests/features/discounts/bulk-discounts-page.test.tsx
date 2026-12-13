@@ -32,11 +32,11 @@ vi.mock("@/components/providers/admin-auth", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: (value: typeof state) => unknown) => selector(state),
   getStore: () => ({ refetch })
 }));
-vi.mock("@/lib/api/client", () => ({ api: { post: apiPost } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { post: apiPost } }));
 
 import DiscountsPage from "@/app/discounts/page";
 

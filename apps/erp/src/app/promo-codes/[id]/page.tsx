@@ -11,8 +11,8 @@ import { PromoCodeReportView } from "@/features/promos/components/promo-code-rep
 import type { PromoCodeReport } from "@/features/promos/lib/promo-report";
 import { promoErrorMessage, type PromoCodeDetail } from "@/features/promos/lib/promo-form";
 import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { showErrorToast } from "@/shared/lib/errors";
 
 export default function PromoCodeDetailPage() {

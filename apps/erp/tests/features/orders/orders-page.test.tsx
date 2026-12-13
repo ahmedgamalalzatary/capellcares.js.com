@@ -38,7 +38,7 @@ function serverPage(items: unknown[], total = items.length) {
   return { items, pagination: { page: 1, pageSize: 20, total, totalPages: Math.ceil(total / 20) } };
 }
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
 vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()

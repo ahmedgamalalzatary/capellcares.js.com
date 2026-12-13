@@ -12,7 +12,7 @@ const { fetchOpenOrderReviewFlags, resolveOrderReviewFlag, toastWarning } = vi.h
   toastWarning: vi.fn()
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ fetchOpenOrderReviewFlags, resolveOrderReviewFlag })
 }));
 

@@ -5,7 +5,7 @@ import { BookOpen, FolderTree, Layers, Package, Plus, Tag } from "lucide-react";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { Button } from "@/shared/components/ui/button";
 import { RowMenuLink } from "@/shared/components/ui/row-menu";
-import { canCreateErpModule } from "@/lib/erp-permissions";
+import { canCreateErpModule } from "@/infrastructure/session/erp-permissions";
 import { cn } from "@/shared/lib/utils";
 
 const items = [

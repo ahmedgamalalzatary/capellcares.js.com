@@ -9,7 +9,7 @@ import { tableSortSelect } from "@/shared/components/admin/admin-list-header";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { Check, CircleDot, FolderTree, Percent, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/lib/erp-permissions";
+import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { PRODUCT_SORT_COLUMNS, ProductsTable } from "@/features/products/components/products-table";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { useProductsPage } from "@/features/products/hooks/use-products-page";

@@ -9,20 +9,20 @@ vi.mock("next/navigation", () => ({
 const upsertOffer = vi.fn().mockResolvedValue(undefined);
 const upsertCollection = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ upsertOffer, upsertCollection })
 }));
 
-vi.mock("@/components/forms/editor-form-parts", () => ({
+vi.mock("@/shared/components/forms/editor-form-parts", () => ({
   BilingualEditorField: () => createElement("div"),
   BilingualNameFields: () => createElement("div"),
 }));
 
-vi.mock("@/components/forms/entity-media-upload", () => ({
+vi.mock("@/shared/components/forms/entity-media-upload", () => ({
   EntityMediaUpload: () => createElement("div")
 }));
 
-vi.mock("@/components/forms/related-items-field", () => ({
+vi.mock("@/shared/components/forms/related-items-field", () => ({
   RelatedItemsField: () => createElement("div")
 }));
 

@@ -6,7 +6,7 @@ import { moveItem } from "@/shared/lib/array";
 import { getDescendantCategoryIds } from "@/shared/catalog/category-tree";
 import { showErrorToast } from "@/shared/lib/errors";
 import { slugifyFormName } from "@/shared/catalog/slug";
-import { useHoverImageFields } from "@/hooks/use-hover-image-fields";
+import { useHoverImageFields } from "@/shared/hooks/use-hover-image-fields";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
 import type {
   BundleEntity,

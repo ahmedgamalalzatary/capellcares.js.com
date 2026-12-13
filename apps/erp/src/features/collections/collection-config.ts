@@ -1,6 +1,6 @@
 import { Layers } from "lucide-react";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 
 export const collectionConfig: BundleConfig = {
   kind: "collection",

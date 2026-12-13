@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/infrastructure/store";
 import { buildPromoCatalog } from "./promo-catalog";
 
 export function usePromoCatalog() {

@@ -32,7 +32,7 @@ const products = Array.from({ length: 45 }, (_, index) => ({
   updatedAt: ""
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     loaded: true,
     products,

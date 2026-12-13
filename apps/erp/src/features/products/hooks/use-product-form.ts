@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { resolveLocalizedEntityMediaUrl, type Product, type ProductVariant, type RelatedItemRef } from "@capella/shared";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 import { showErrorToast } from "@/shared/lib/errors";
 import { slugifyFormName } from "@/shared/catalog/slug";
-import { useHoverImageFields } from "@/hooks/use-hover-image-fields";
+import { useHoverImageFields } from "@/shared/hooks/use-hover-image-fields";
 import type { ProductFormErrors, ProductFormProps, Requirement } from "@/features/products/types";
 
 const REQUIREMENT_ERROR: Record<string, string> = {

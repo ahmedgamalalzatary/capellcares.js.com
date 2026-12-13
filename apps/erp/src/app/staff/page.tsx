@@ -10,9 +10,9 @@ import { AdminShell } from "@/components/shell/admin-shell";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { Button } from "@/shared/components/ui/button";
 import { StaffTable } from "@/features/staff/components/staff-table";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { usePaginatedList } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { sortRows } from "@/shared/lib/table-sort";
 

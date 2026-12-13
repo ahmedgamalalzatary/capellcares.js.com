@@ -43,10 +43,10 @@ vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => useAdminAuth()
 }));
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet, post: apiPost, del: apiDel } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet, post: apiPost, del: apiDel } }));
 vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     products: [{
       id: 7,

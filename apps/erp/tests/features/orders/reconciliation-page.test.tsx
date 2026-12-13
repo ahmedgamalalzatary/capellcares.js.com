@@ -22,7 +22,7 @@ const fetchPaymobReconciliation = vi.fn(async () => ({
     reason: "REFUND_VERIFICATION_UNRESOLVED", ageMs: 3600_000
   }]
 }));
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ fetchPaymobReconciliation, requeuePaymobCallback })
 }));
 

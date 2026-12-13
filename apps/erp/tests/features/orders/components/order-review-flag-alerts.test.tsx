@@ -9,7 +9,7 @@ const { fetchOpenOrderReviewFlags, resolveOrderReviewFlag } = vi.hoisted(() => (
   resolveOrderReviewFlag: vi.fn()
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ fetchOpenOrderReviewFlags, resolveOrderReviewFlag })
 }));
 vi.mock("@/components/providers/admin-auth", () => ({

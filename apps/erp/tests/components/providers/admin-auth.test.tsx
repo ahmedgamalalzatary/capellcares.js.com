@@ -38,7 +38,8 @@ describe("AdminAuthProvider session refresh", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = await import("@/lib/api/client");
+    const client = await import("@/infrastructure/api/client");
+    const session = await import("@/infrastructure/session/admin-session");
     const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
 
     render(<AdminAuthProvider><div /></AdminAuthProvider>);
@@ -56,7 +57,7 @@ describe("AdminAuthProvider session refresh", () => {
 
     expect(refreshCalls()).toHaveLength(1);
     expect(fetchMock.mock.calls.filter(([candidate]) => String(candidate).endsWith("/api/erp/orders"))).toHaveLength(1);
-    expect(client.getAdminAuthUser()).toEqual(user);
+    expect(session.getAdminAuthUser()).toEqual(user);
   });
 
   it("signs the user out when the session refresh itself fails", async () => {
@@ -69,7 +70,7 @@ describe("AdminAuthProvider session refresh", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = await import("@/lib/api/client");
+    const session = await import("@/infrastructure/session/admin-session");
     const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
 
     render(<AdminAuthProvider><div /></AdminAuthProvider>);
@@ -79,7 +80,7 @@ describe("AdminAuthProvider session refresh", () => {
     });
 
     // A refresh that fails leaves nobody signed in.
-    await waitFor(() => expect(client.getAdminAuthUser()).toBeNull());
+    await waitFor(() => expect(session.getAdminAuthUser()).toBeNull());
   });
 
   it("does not retry a failed refresh on every render", async () => {
@@ -92,11 +93,11 @@ describe("AdminAuthProvider session refresh", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const client = await import("@/lib/api/client");
+    const session = await import("@/infrastructure/session/admin-session");
     const { AdminAuthProvider } = await import("@/components/providers/admin-auth");
 
     const view = render(<AdminAuthProvider><div /></AdminAuthProvider>);
-    await waitFor(() => expect(client.getAdminAuthUser()).toBeNull());
+    await waitFor(() => expect(session.getAdminAuthUser()).toBeNull());
 
     view.rerender(<AdminAuthProvider><div /></AdminAuthProvider>);
     view.rerender(<AdminAuthProvider><div /></AdminAuthProvider>);

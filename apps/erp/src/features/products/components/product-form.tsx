@@ -8,7 +8,7 @@ import { StepCount, Stepper } from "@/shared/components/admin/stepper";
 import { useWizardSteps } from "@/shared/hooks/use-wizard-steps";
 import { Alert } from "@/shared/components/ui/alert";
 import { Swatch } from "@/shared/components/ui/badge";
-import { StatusChoice } from "@/components/forms/status-choice";
+import { StatusChoice } from "@/shared/components/forms/status-choice";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Field } from "@/shared/components/ui/field";
@@ -16,11 +16,11 @@ import { Input, InputWithAddon, Textarea } from "@/shared/components/ui/input";
 import { SwitchField } from "@/shared/components/ui/switch";
 import { formatNumber } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
-import { CategoryPicker } from "@/components/forms/category-picker";
-import { BilingualEditorField, BilingualNameFields } from "@/components/forms/editor-form-parts";
-import { HoverImageUpload } from "@/components/forms/hover-image-upload";
-import { ProductMediaUpload } from "@/components/forms/entity-media-upload";
-import { RelatedItemsField } from "@/components/forms/related-items-field";
+import { CategoryPicker } from "@/shared/components/forms/category-picker";
+import { BilingualEditorField, BilingualNameFields } from "@/shared/components/forms/editor-form-parts";
+import { HoverImageUpload } from "@/shared/components/forms/hover-image-upload";
+import { ProductMediaUpload } from "@/shared/components/forms/entity-media-upload";
+import { RelatedItemsField } from "@/shared/components/forms/related-items-field";
 import type { ProductFormProps } from "@/features/products/types";
 
 const STEPS = [

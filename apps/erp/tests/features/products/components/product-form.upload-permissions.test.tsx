@@ -18,7 +18,7 @@ const { uploadImage, uploadMedia } = vi.hoisted(() => ({
 
 const upsertProduct = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   API_BASE: "http://localhost:4000",
   api: {
     uploadImage,
@@ -30,7 +30,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     upsertProduct
   })

@@ -8,8 +8,8 @@ import { CatalogHealth } from "@/features/dashboard/components/catalog-health";
 import { EndingDiscounts } from "@/features/dashboard/components/ending-discounts";
 import { PromoAttentionCard } from "@/features/dashboard/components/promo-attention";
 import type { PromoAttention } from "@/features/promos/lib/promo-report";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { NewMenu } from "@/features/dashboard/components/new-menu";
 import { rangeLabels, SalesPulse } from "@/features/dashboard/components/sales-pulse";
 import { StockAlerts } from "@/features/dashboard/components/stock-alerts";
@@ -25,8 +25,8 @@ import {
   type DashboardRange,
 } from "@/features/dashboard/lib/metrics";
 import { usePaymentSummary } from "@/features/dashboard/hooks/use-payment-summary";
-import { canReadErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canReadErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 const ranges: DashboardRange[] = ["today", "7d", "30d"];
 

@@ -9,8 +9,8 @@ import { CategoryForm } from "@/features/categories/components/category-form";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function EditCategoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();

@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Field } from "@/shared/components/ui/field";
 import { Input, Select, Textarea } from "@/shared/components/ui/input";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 
 const actions = {
   manual_state: "تحديث الحالة اليدوية", retry: "إعادة محاولة الإرسال", reconcile: "التحقق من النتيجة لدى بوسطة",

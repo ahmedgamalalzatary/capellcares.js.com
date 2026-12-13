@@ -11,10 +11,10 @@ import { Field } from "@/shared/components/ui/field";
 import { Input, InputWithIcon, Select } from "@/shared/components/ui/input";
 import { Modal } from "@/shared/components/ui/modal";
 import { SwitchField } from "@/shared/components/ui/switch";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { formatNumber } from "@/shared/lib/format";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/infrastructure/store";
 import { toDateTimeLocal, toIsoOrEmpty } from "@/features/discounts/lib/discount";
 
 const QTY_MODE_LABELS: Record<AddonQtyMode, string> = {

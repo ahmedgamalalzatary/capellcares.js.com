@@ -43,7 +43,7 @@ vi.mock("@/components/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => mockedUseStore(selector),
   getStore: () => ({
     toggleCollectionStatus,

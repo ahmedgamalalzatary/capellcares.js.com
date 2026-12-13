@@ -8,13 +8,14 @@ import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { ReviewsTable } from "@/features/reviews/components/reviews-table";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { showErrorToast } from "@/shared/lib/errors";
 import { formatNumber } from "@/shared/lib/format";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 
 const REVIEWS_LIST = {
   filters: {

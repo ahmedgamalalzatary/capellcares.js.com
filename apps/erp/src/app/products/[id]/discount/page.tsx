@@ -18,10 +18,10 @@ import { Input, InputWithAddon, Select } from "@/shared/components/ui/input";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { SwitchField } from "@/shared/components/ui/switch";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
-import { canReadErpModule, hasErpPermission } from "@/lib/erp-permissions";
-import { api } from "@/lib/api/client";
+import { canReadErpModule, hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
-import { getStore, useStore } from "@/lib/store";
+import { getStore, useStore } from "@/infrastructure/store";
 import { buildDiscountState, toDateTimeLocal, toIsoOrEmpty, type VariantDiscountState } from "@/features/discounts/lib/discount";
 
 export default function ProductDiscountPage({ params }: { params: Promise<{ id: string }> }) {

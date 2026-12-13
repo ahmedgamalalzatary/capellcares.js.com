@@ -9,7 +9,7 @@ import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/co
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
 import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
-import { Thumb } from "@/components/ui/thumb";
+import { Thumb } from "@/shared/components/ui/thumb";
 import type { SortState } from "@/shared/hooks/use-table-sort";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import type { BundleConfig } from "@/features/bundles/bundle-config";

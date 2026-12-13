@@ -13,9 +13,9 @@ import { Button } from "@/shared/components/ui/button";
 import { BundlesTable } from "@/features/bundles/components/bundles-table";
 import { useBundlesList } from "@/features/bundles/hooks/use-bundles-list";
 import { offerConfig } from "@/features/offers/offer-config";
-import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
+import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
 import { formatNumber } from "@/shared/lib/format";
-import { useStore } from "@/lib/store";
+import { useStore } from "@/infrastructure/store";
 
 export default function OffersListPage() {
   const { user } = useAdminAuth();

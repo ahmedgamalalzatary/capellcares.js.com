@@ -11,17 +11,17 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Field } from "@/shared/components/ui/field";
 import { Select } from "@/shared/components/ui/input";
-import { resolveMediaSrc, validateImageFile } from "@/lib/media";
-import { useImageUpload } from "@/hooks/use-image-upload";
-import { ImageActions } from "@/components/forms/image-actions";
-import { LangSlotRow } from "@/components/forms/media-frame";
-import { api, type ErpUploadContext } from "@/lib/api/client";
+import { resolveMediaSrc, validateImageFile } from "@/shared/lib/media";
+import { useImageUpload } from "@/shared/hooks/use-image-upload";
+import { ImageActions } from "@/shared/components/forms/image-actions";
+import { LangSlotRow } from "@/shared/components/forms/media-frame";
+import { api, type ErpUploadContext } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { buildCategoryTreeOptions, getDescendantCategoryIds } from "@/shared/catalog/category-tree";
 import { showErrorToast } from "@/shared/lib/errors";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 import { cn } from "@/shared/lib/utils";
-import { BilingualNameFields } from "@/components/forms/editor-form-parts";
+import { BilingualNameFields } from "@/shared/components/forms/editor-form-parts";
 import { slugifyFormName } from "@/shared/catalog/slug";
 
 interface Props {

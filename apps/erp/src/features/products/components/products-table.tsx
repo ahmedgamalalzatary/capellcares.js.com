@@ -12,9 +12,9 @@ import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components
 import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
 import type { SortState } from "@/shared/hooks/use-table-sort";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { Thumb } from "@/components/ui/thumb";
-import type { AdminAuthUser } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { Thumb } from "@/shared/components/ui/thumb";
+import type { AdminAuthUser } from "@/infrastructure/session/types";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { formatMoney, formatMoneyRange, formatNumber } from "@/shared/lib/format";
 import { LOW_STOCK_LIMIT } from "@/shared/catalog/stock";
 

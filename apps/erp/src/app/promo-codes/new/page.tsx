@@ -8,8 +8,8 @@ import { AdminShell } from "@/components/shell/admin-shell";
 import { PromoCodeForm } from "@/features/promos/components/promo-code-form";
 import { promoFormFromCode, type PromoCodeDetail, type PromoFormState } from "@/features/promos/lib/promo-form";
 import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { showErrorToast } from "@/shared/lib/errors";
 
 const crumbs = [{ label: "أكواد الخصم", href: "/promo-codes" }, { label: "كود جديد" }];

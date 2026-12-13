@@ -8,7 +8,7 @@ import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
 import { FoldButton } from "@/shared/components/admin/fold-button";
 import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/components/ui/row-menu";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { Thumb } from "@/components/ui/thumb";
+import { Thumb } from "@/shared/components/ui/thumb";
 import { formatNumber } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 

@@ -13,12 +13,12 @@ import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { getStore } from "@/lib/store";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { getStore } from "@/infrastructure/store";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { useLocalList } from "@/hooks/use-paginated-list";
+import { useLocalList } from "@/shared/hooks/use-paginated-list";
 import type { ListSchema } from "@/shared/lib/pagination";
-import type { PaymobCallbackProblem as CallbackProblem, PaymobReconciliationItem as ReconciliationItem } from "@/lib/store/types";
+import type { PaymobCallbackProblem as CallbackProblem, PaymobReconciliationItem as ReconciliationItem } from "@/infrastructure/store/types";
 
 const QUEUE_LIST = { filters: {}, sortKeys: [] } satisfies ListSchema<never, never>;
 const NO_SORT = {};

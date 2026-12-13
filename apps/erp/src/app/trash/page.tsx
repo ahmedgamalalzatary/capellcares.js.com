@@ -9,7 +9,7 @@ import { Alert } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { canRestoreErpModule, hasErpPermission } from "@/lib/erp-permissions";
+import { canRestoreErpModule, hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { formatNumber } from "@/shared/lib/format";
 import { DeletedList } from "@/features/trash/components/deleted-list";
 import { useTrashPage } from "@/features/trash/hooks/use-trash-page";

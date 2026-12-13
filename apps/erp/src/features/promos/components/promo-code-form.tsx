@@ -11,7 +11,7 @@ import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Field } from "@/shared/components/ui/field";
 import { Input, Select } from "@/shared/components/ui/input";
 import { SwitchField } from "@/shared/components/ui/switch";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { GIFT_TYPE_LABELS, TARGET_TYPE_LABELS, type PromoCatalog } from "../lib/promo-catalog";
 import {

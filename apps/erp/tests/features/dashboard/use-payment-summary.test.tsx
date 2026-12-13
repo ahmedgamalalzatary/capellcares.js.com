@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
 import { usePaymentSummary } from "@/features/dashboard/hooks/use-payment-summary";
 

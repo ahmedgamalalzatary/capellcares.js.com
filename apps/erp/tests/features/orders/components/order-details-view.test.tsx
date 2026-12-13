@@ -26,7 +26,7 @@ vi.mock("next/link", () => ({
   }
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     fetchOrder,
     updateOrderPaymentStatus,

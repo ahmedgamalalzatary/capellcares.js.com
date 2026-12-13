@@ -12,8 +12,8 @@ import { Field } from "@/shared/components/ui/field";
 import { Select } from "@/shared/components/ui/input";
 import { PromoCodesTable } from "@/features/promos/components/promo-codes-table";
 import type { PromoCodeSummary } from "@/features/promos/lib/promo-form";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 import { showErrorToast } from "@/shared/lib/errors";
 
 export default function PromoCodesPage() {

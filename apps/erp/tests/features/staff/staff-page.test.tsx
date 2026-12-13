@@ -21,8 +21,8 @@ vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/lib/api/client", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/api/client")>("@/lib/api/client");
+vi.mock("@/infrastructure/api/client", async () => {
+  const actual = await vi.importActual<typeof import("@/infrastructure/api/client")>("@/infrastructure/api/client");
   return {
     ...actual,
     API_BASE: ""
@@ -30,7 +30,7 @@ vi.mock("@/lib/api/client", async () => {
 });
 
 import StaffManagementPage from "@/app/staff/page";
-import { setAdminAuthHydrated } from "@/lib/api/client";
+import { setAdminAuthHydrated } from "@/infrastructure/session/admin-session";
 
 describe("StaffManagementPage", () => {
   beforeEach(() => {

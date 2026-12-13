@@ -12,10 +12,10 @@ import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
-import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function EditCollectionPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();

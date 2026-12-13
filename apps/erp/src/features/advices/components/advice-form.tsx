@@ -7,14 +7,14 @@ import type { Advice } from "@capella/shared";
 import { StepCount, Stepper } from "@/shared/components/admin/stepper";
 import { useWizardSteps } from "@/shared/hooks/use-wizard-steps";
 import { Swatch } from "@/shared/components/ui/badge";
-import { StatusChoice } from "@/components/forms/status-choice";
+import { StatusChoice } from "@/shared/components/forms/status-choice";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Field } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 import { cn } from "@/shared/lib/utils";
-import { BilingualEditorField, BilingualNameFields } from "@/components/forms/editor-form-parts";
+import { BilingualEditorField, BilingualNameFields } from "@/shared/components/forms/editor-form-parts";
 
 interface Props {
   mode: "new" | "edit";

@@ -5,7 +5,7 @@ import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { daysPhrase, salesPulse, type DashboardRange } from "@/features/dashboard/lib/metrics";
 import { formatMoney, formatNumber } from "@/shared/lib/format";
-import type { SalesBucket } from "@/lib/store/types";
+import type { SalesBucket } from "@/infrastructure/store/types";
 import { cn } from "@/shared/lib/utils";
 
 export const rangeLabels: Record<DashboardRange, string> = { today: "اليوم", "7d": "7 أيام", "30d": "30 يومًا" };

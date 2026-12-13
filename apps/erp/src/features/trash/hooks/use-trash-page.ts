@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { AdminReview } from "@capella/shared";
-import { getStore, useStore } from "@/lib/store";
-import { api } from "@/lib/api/client";
+import { getStore, useStore } from "@/infrastructure/store";
+import { api } from "@/infrastructure/api/client";
 import { showErrorToast } from "@/shared/lib/errors";
 import { formatDateShort } from "@/shared/lib/format";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
 import type { ListSchema } from "@/shared/lib/pagination";
 import type { HardDeleteTarget, TrashListRow, TrashTab, TrashTabConfig } from "@/features/trash/types";
 

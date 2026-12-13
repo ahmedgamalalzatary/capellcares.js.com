@@ -1,6 +1,6 @@
 import type { Offer, Product, VariantDiscount } from "@capella/shared";
 import { LOW_STOCK_LIMIT } from "@/shared/catalog/stock";
-import type { SalesBucket as SaleOrder } from "@/lib/store/types";
+import type { SalesBucket as SaleOrder } from "@/infrastructure/store/types";
 
 export type DashboardRange = "today" | "7d" | "30d";
 

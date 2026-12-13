@@ -11,10 +11,10 @@ import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { ProductForm } from "@/features/products/components/product-form";
 import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
 import { buildRelatedOptions } from "@/shared/catalog/related-options";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
-import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();

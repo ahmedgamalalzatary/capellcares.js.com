@@ -5,8 +5,8 @@ import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { OfferForm } from "@/features/offers/components/offer-form";
 import { buildRelatedOptions } from "@/shared/catalog/related-options";
-import { canCreateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { canCreateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function NewOfferPage() {
   const { user } = useAdminAuth();

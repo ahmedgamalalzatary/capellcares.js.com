@@ -12,8 +12,8 @@ import { Select } from "@/shared/components/ui/input";
 import { moveItem as moveArrayItem } from "@/shared/lib/array";
 import { buildCategoryTreeOptions, type CategoryTreeOption } from "@/shared/catalog/category-tree";
 import { showErrorToast } from "@/shared/lib/errors";
-import { getStore, ShopLayoutReloadError } from "@/lib/store";
-import type { ShopPageBlockPayload } from "@/lib/store/types";
+import { getStore, ShopLayoutReloadError } from "@/infrastructure/store";
+import type { ShopPageBlockPayload } from "@/infrastructure/store/types";
 import { SectionEditor } from "@/features/shop-media/components/section-editor";
 import {
   findSectionError,

@@ -7,10 +7,10 @@ const products = [
   { name: { ar: "بلسم", en: "Conditioner" }, variants: [{ id: 2, size: "500ml" }] }
 ];
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (select: (state: { products: typeof products }) => unknown) => select({ products })
 }));
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: { get: async () => ({
     items: products.map(({ name, variants: [variant] }) => ({
       id: variant.id, addonItemId: variant.id, addonNameAr: name.ar, addonNameEn: name.en,

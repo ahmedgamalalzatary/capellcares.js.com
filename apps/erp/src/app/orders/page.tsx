@@ -10,11 +10,12 @@ import { AdminShell } from "@/components/shell/admin-shell";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { OrdersTable } from "@/features/orders/components/orders-table";
-import { canReadErpModule } from "@/lib/erp-permissions";
+import { canReadErpModule } from "@/infrastructure/session/erp-permissions";
 import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/shared/lib/format";
 import { paymentStatusFilterOptions, paymentStatusLabel } from "@/shared/lib/payment-status";
 import { SmartPagination } from "@/shared/components/admin/smart-pagination";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { ORDER_SORT_KEYS, type OrderSortKey } from "@/features/orders/components/orders-table";
 

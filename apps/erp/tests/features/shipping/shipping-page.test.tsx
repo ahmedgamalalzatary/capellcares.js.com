@@ -19,9 +19,9 @@ vi.mock("@/components/shell/admin-shell", () => ({
     createElement("div", { "data-title": title }, children)
 }));
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     runBulkShippingAction,
     fetchOpenOrderReviewFlags: vi.fn().mockResolvedValue([])

@@ -16,8 +16,8 @@ vi.mock("@/components/shell/admin-shell", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({ fetchPaymobReconciliation, fetchOpenOrderReviewFlags })
 }));

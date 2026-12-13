@@ -11,7 +11,7 @@ import { useAdminAuth } from "@/components/providers/admin-auth";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { getErrorMessage } from "@/shared/lib/errors";
 
 export default function StaffEditPage({ params }: { params: Promise<{ id: string }> }) {

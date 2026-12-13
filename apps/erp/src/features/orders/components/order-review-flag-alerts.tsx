@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import type { AdminOrderReviewFlagDto } from "@capella/shared";
 import { useAdminAuth } from "@/components/providers/admin-auth";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 import { flagTitles } from "@/lib/order-review-flags";
 
 const POLL_MS = 60_000;

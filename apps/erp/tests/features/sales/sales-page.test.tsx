@@ -1,10 +1,10 @@
 import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 import { formatMoney } from "@/shared/lib/format";
 
-vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn() } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: vi.fn() } }));
 
 vi.mock("@/components/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
@@ -17,7 +17,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     loaded: true,
     sales: {

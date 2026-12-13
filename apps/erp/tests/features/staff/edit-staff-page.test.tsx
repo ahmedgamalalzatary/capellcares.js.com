@@ -10,7 +10,7 @@ const mockedUseAdminAuth = vi.fn(() => ({
 const apiGet = vi.fn();
 const apiPut = vi.fn();
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: {
     get: (path: string) => apiGet(path),
     put: (path: string, body?: unknown) => apiPut(path, body)

@@ -1,7 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { API_BASE, getAdminAuthUser, refreshAdminSession, setAdminAccessToken, setAdminAuthHydrated, setAdminAuthUser, subscribeAdminSessionInvalidation, type AdminAuthUser } from "@/lib/api/client";
+import { API_BASE, refreshAdminSession } from "@/infrastructure/api/client";
+import {
+  getAdminAuthUser,
+  setAdminAccessToken,
+  setAdminAuthHydrated,
+  setAdminAuthUser,
+  subscribeAdminSessionInvalidation
+} from "@/infrastructure/session/admin-session";
+import type { AdminAuthUser } from "@/infrastructure/session/types";
 interface AdminAuthValue {
   user: AdminAuthUser | null;
   hydrated: boolean;

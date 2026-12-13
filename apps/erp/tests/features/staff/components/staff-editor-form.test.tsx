@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { get, post, put } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({ api: { get, post, put } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get, post, put } }));
 
 import { StaffEditorForm } from "@/features/staff/components/staff-editor-form";
 import { createEmptyStaffForm } from "@/features/staff/lib/staff-form-state";

@@ -8,7 +8,7 @@ import { flagTitles } from "@/lib/order-review-flags";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { formatNumber } from "@/shared/lib/format";
-import { getStore } from "@/lib/store";
+import { getStore } from "@/infrastructure/store";
 import { cn } from "@/shared/lib/utils";
 
 /** Null means that check failed to load. */

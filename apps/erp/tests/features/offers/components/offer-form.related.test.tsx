@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   API_BASE: "",
   api: {
     uploadImage: vi.fn(),
@@ -16,11 +16,11 @@ vi.mock("@/lib/api/client", () => ({
   }
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ upsertOffer })
 }));
 
-vi.mock("@/components/forms/entity-media-upload", () => ({
+vi.mock("@/shared/components/forms/entity-media-upload", () => ({
   EntityMediaUpload: ({ value, onChange }: any) => createElement(
     "button",
     {

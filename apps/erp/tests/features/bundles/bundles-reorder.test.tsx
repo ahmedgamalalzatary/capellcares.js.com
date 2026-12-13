@@ -63,7 +63,7 @@ const storeState = vi.hoisted(() => ({
   categories: [] as any[]
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(storeState),
   getStore: () => ({
     softDeleteOffer: vi.fn(),
