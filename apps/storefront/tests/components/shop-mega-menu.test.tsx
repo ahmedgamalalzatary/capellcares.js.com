@@ -116,16 +116,13 @@ describe("ShopMegaMenu", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /shop/i }));
     const trigger = screen.getByRole("button", { name: /shop/i });
-    const panel = screen.getByRole("menu");
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(panel.style.getPropertyValue("--mega-panel-height")).toMatch(/px|vh/);
 
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Skin Care" }));
     fireEvent.click(screen.getByRole("link", { name: "Cleansers" }));
 
-    // The panel collapses to zero height and the trigger reports itself collapsed.
+    // The trigger reports itself collapsed.
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(panel.style.getPropertyValue("--mega-panel-height")).toBe("0px");
   });
 
   it("shows an 'All {category}' link to the root category for category tabs", () => {

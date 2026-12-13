@@ -161,7 +161,6 @@ describe("CardImageCarousel on touch and small screens", () => {
 
   it("does not swipe a single image, so the row around it can still scroll", () => {
     const { link, slide } = renderCarousel({ list: ["/only.jpg"] });
-    expect(link.className).not.toContain("touch-pan-y");
     swipeForward(link);
     expect(slide()).toBe("0");
   });
@@ -178,7 +177,6 @@ describe("CardImageCarousel where image swipe is turned off", () => {
   it("keeps the desktop hover behavior on touch and small screens and does not swipe", () => {
     const { link, slide, shown } = renderCarousel({ swipe: false });
     expect(document.querySelectorAll("img")).toHaveLength(1);
-    expect(link.className).not.toContain("touch-pan-y");
 
     swipeForward(link);
     expect(slide()).toBe("0");

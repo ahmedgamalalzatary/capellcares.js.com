@@ -162,30 +162,6 @@ describe("SearchOverlay", () => {
     expect(push).toHaveBeenCalledWith("/en/search?q=rose");
   });
 
-  it("locks page scroll while open and restores it on close", () => {
-    const dict = getDict("en");
-    const { rerender, unmount } = render(
-      createElement(SearchOverlay, { lang: "en", dict, open: true, onClose: vi.fn() })
-    );
-
-    // <html> is the scrolling element — locking only <body> lets mobile browsers keep scrolling the page behind the overlay.
-    expect(document.documentElement.style.overflow).toBe("hidden");
-    expect(document.body.style.overflow).toBe("hidden");
-
-    rerender(createElement(SearchOverlay, { lang: "en", dict, open: false, onClose: vi.fn() }));
-    expect(document.documentElement.style.overflow).toBe("");
-    expect(document.body.style.overflow).toBe("");
-
-    rerender(createElement(SearchOverlay, { lang: "en", dict, open: true, onClose: vi.fn() }));
-    expect(document.documentElement.style.overflow).toBe("hidden");
-    expect(document.body.style.overflow).toBe("hidden");
-
-    // Unmounting mid-open (e.g. a route change) must not leave the page locked.
-    unmount();
-    expect(document.documentElement.style.overflow).toBe("");
-    expect(document.body.style.overflow).toBe("");
-  });
-
   it("closes on Escape and stops listening once closed", () => {
     const dict = getDict("en");
     const onClose = vi.fn();

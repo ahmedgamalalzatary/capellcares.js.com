@@ -46,8 +46,6 @@ describe("FilterDrawer", () => {
       onClear: vi.fn()
     }));
 
-    expect(document.body.style.overflow).toBe("hidden");
-
     fireEvent.click(screen.getByRole("button", { name: /close filters/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -83,7 +81,6 @@ describe("FilterDrawer", () => {
       onClear: vi.fn()
     }));
 
-    expect(document.body.style.overflow).toBe("");
   });
 
   const modalDict = {

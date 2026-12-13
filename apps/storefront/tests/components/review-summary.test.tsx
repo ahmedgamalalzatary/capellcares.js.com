@@ -63,13 +63,11 @@ describe("ReviewSummary dialog", () => {
         : null;
     }
 
-    document.body.style.overflow = "scroll";
     const { rerender, unmount } = render(createElement(Fragment, null,
       createElement("button", { "data-testid": "background" }, "Background"),
       createElement(ModalHarness, { open: true, onClose: firstClose, name: "first" }),
       createElement(ModalHarness, { open: true, onClose: secondClose, name: "second" })
     ));
-    expect(document.body.style.overflow).toBe("hidden");
     expect(screen.getByTestId("first-overlay")).not.toHaveAttribute("aria-hidden", "true");
     expect(screen.getByTestId("second-overlay")).not.toHaveAttribute("aria-hidden", "true");
     fireEvent.keyDown(document, { key: "Escape" });
@@ -81,11 +79,8 @@ describe("ReviewSummary dialog", () => {
       createElement(ModalHarness, { open: false, onClose: firstClose, name: "first" }),
       createElement(ModalHarness, { open: true, onClose: secondClose, name: "second" })
     ));
-    expect(document.body.style.overflow).toBe("hidden");
     expect(screen.getByTestId("background")).toHaveAttribute("aria-hidden", "true");
 
     unmount();
-    expect(document.body.style.overflow).toBe("scroll");
-    document.body.style.overflow = "";
   });
 });

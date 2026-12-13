@@ -29,13 +29,14 @@ export default defineConfig({
       env: { PORT: String(STUB_API_PORT) }
     },
     {
-      command: `pnpm exec next dev --webpack -p ${APP_PORT}`,
+      // Dev mode did not hydrate client components in this workspace (Next 16 webpack dev), so the pilot
+      // builds and serves the real production output. Build time is part of the startup budget.
+      command: `pnpm exec next build --webpack && pnpm exec next start -p ${APP_PORT}`,
       url: `http://127.0.0.1:${APP_PORT}/en/about`,
       reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
+      timeout: 300_000,
       env: {
-        // Next refuses to run dev under a production NODE_ENV, and the shell may leak it.
-        NODE_ENV: "development",
+        NODE_ENV: "production",
         NEXT_PUBLIC_API_URL: `http://127.0.0.1:${STUB_API_PORT}`,
         NEXT_TELEMETRY_DISABLED: "1"
       }

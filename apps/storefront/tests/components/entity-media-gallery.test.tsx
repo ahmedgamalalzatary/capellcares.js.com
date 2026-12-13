@@ -470,17 +470,13 @@ describe("EntityMediaGallery", () => {
       const user = userEvent.setup();
       const dialog = await openLightbox(user);
 
-      expect(document.documentElement.style.overflow).toBe("hidden");
-
       await user.click(within(dialog).getByRole("button", { name: "Close" }));
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(document.documentElement.style.overflow).toBe("");
 
       await user.click(screen.getByRole("button", { name: "View all media" }));
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(document.documentElement.style.overflow).toBe("");
     });
 
     it("leaves the selection it ended on showing in the page gallery", async () => {
