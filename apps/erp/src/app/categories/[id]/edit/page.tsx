@@ -6,9 +6,9 @@ import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { CategoryForm } from "@/features/categories/components/category-form";
-import { Alert } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
-import { FormSkeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/shared/components/ui/alert";
+import { Card } from "@/shared/components/ui/card";
+import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
 import { useStore } from "@/lib/store";
 

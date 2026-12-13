@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { type StaffUser } from "@/features/staff/types";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import { StaffTable } from "@/features/staff/components/staff-table";
 import { api } from "@/lib/api/client";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
-import { sortRows } from "@/lib/table-sort";
+import type { ListSchema } from "@/shared/lib/pagination";
+import { sortRows } from "@/shared/lib/table-sort";
 
 const staffSortAccessors = {
   name: (staffUser: StaffUser) => staffUser.name,

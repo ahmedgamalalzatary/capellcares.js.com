@@ -3,7 +3,7 @@
 import { Fragment, useMemo } from "react";
 import { ChevronLeft } from "lucide-react";
 import type { Category } from "@capella/shared";
-import { Select } from "@/components/ui/input";
+import { Select } from "@/shared/components/ui/input";
 
 interface Props {
   categories: Category[];

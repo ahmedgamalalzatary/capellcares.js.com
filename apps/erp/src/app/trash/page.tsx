@@ -1,16 +1,16 @@
 "use client";
 
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { canRestoreErpModule, hasErpPermission } from "@/lib/erp-permissions";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@/shared/lib/format";
 import { DeletedList } from "@/features/trash/components/deleted-list";
 import { useTrashPage } from "@/features/trash/hooks/use-trash-page";
 

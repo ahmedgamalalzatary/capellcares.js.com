@@ -5,11 +5,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { AdminOrderReviewFlagDto } from "@capella/shared";
 import { ChevronDown, CircleCheck, Clock, Flag, PackageX, Scale } from "lucide-react";
 import { flagTitles } from "@/lib/order-review-flags";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/format";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { formatNumber } from "@/shared/lib/format";
 import { getStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 /** Null means that check failed to load. */
 type Counts = { reconciliation: number | null; flags: AdminOrderReviewFlagDto[] | null };

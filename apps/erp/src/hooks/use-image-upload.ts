@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api, type ErpUploadContext } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/shared/lib/errors";
 import { validateImageFile } from "@/lib/media";
 
 /** Shared single-image upload: validates, calls the API and exposes busy/error state. */

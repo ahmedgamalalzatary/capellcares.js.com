@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { Truck } from "lucide-react";
 import type { AdminShipmentListItemDto } from "@capella/shared";
-import { TableEmptyRow } from "@/components/admin/list-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatDate, formatMoney } from "@/lib/format";
-import { orderPaymentBadge } from "@/lib/payment-status";
-import type { SortState } from "@/hooks/use-table-sort";
+import { TableEmptyRow } from "@/shared/components/admin/list-table";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatDate, formatMoney } from "@/shared/lib/format";
+import { orderPaymentBadge } from "@/shared/lib/payment-status";
+import type { SortState } from "@/shared/hooks/use-table-sort";
 import { carrierStateLabels, custodyLabels, flagLabels, kindLabels, manualStateLabels, sizeLabels, workItemStatusLabels } from "@/features/shipping/lib/labels";
 
 export type ShippingSortKey =

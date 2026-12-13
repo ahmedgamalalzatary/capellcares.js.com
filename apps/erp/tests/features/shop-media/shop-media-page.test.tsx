@@ -85,7 +85,7 @@ vi.mock("sonner", () => ({
   }
 }));
 
-vi.mock("@/lib/errors", () => ({
+vi.mock("@/shared/lib/errors", () => ({
   showErrorToast
 }));
 

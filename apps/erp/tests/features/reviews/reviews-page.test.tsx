@@ -11,7 +11,7 @@ const { auth, get, post, del, showErrorToast } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api/client", () => ({ api: { get, post, del } }));
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => auth
 }));

@@ -1,15 +1,15 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { FoldButton } from "@/components/admin/fold-button";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { moveItem as moveArrayItem } from "@/lib/array";
+import { FoldButton } from "@/shared/components/admin/fold-button";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Input } from "@/shared/components/ui/input";
+import { Switch } from "@/shared/components/ui/switch";
+import { moveItem as moveArrayItem } from "@/shared/lib/array";
 import type { EditableAnnouncement } from "@/features/shop-media/types";
 
 type AnnouncementsEditorProps = {

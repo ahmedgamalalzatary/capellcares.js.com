@@ -6,13 +6,13 @@ import type { RelatedItemRef } from "@capella/shared";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Alert } from "@/components/ui/alert";
-import { FormSkeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/shared/components/ui/alert";
+import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { ProductForm } from "@/features/products/components/product-form";
 import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
-import { buildRelatedOptions } from "@/lib/related-options";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
 import { api } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/shared/lib/errors";
 import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
 import { useStore } from "@/lib/store";
 

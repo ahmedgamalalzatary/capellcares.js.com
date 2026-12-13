@@ -1,5 +1,5 @@
 import type { Category, Product } from "@capella/shared";
-import type { RelatedOption } from "@/lib/related-options";
+import type { RelatedOption } from "@/shared/catalog/related-options";
 
 export interface ProductFormProps {
   mode: "new" | "edit";

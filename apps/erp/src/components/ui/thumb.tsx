@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
 import { resolveMediaSrc } from "@/lib/media";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 const SIZES = { sm: "size-9", md: "size-11", lg: "size-16", xl: "size-24" } as const;
 

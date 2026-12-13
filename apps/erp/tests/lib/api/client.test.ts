@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/errors", () => ({
+vi.mock("@/shared/lib/errors", () => ({
   showErrorToast: vi.fn()
 }));
 

@@ -44,7 +44,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
 }));
 
 vi.mock("@/lib/api/client", () => ({ api: { get: apiGet, post: apiPost, del: apiDel } }));
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
 vi.mock("@/lib/store", () => ({
   useStore: (selector: any) => selector({

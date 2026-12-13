@@ -1,5 +1,5 @@
 import { resolveApiBase } from "@capella/shared/api/base";
-import { showErrorToast } from "@/lib/errors";
+import { showErrorToast } from "@/shared/lib/errors";
 
 export const API_BASE = resolveApiBase();
 

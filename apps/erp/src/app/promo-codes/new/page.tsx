@@ -10,7 +10,7 @@ import { promoFormFromCode, type PromoCodeDetail, type PromoFormState } from "@/
 import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";
 import { api } from "@/lib/api/client";
 import { hasErpPermission } from "@/lib/erp-permissions";
-import { showErrorToast } from "@/lib/errors";
+import { showErrorToast } from "@/shared/lib/errors";
 
 const crumbs = [{ label: "أكواد الخصم", href: "/promo-codes" }, { label: "كود جديد" }];
 

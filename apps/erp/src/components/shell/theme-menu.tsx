@@ -2,7 +2,7 @@
 
 import { DropdownMenu } from "radix-ui";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
-import { useThemePreference, type ThemePreference } from "@/lib/theme";
+import { useThemePreference, type ThemePreference } from "@/shared/theme/theme";
 
 const OPTIONS: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
   { value: "light", label: "فاتح", icon: Sun },

@@ -8,11 +8,11 @@ import type { StaffUser } from "@/features/staff/types";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Alert } from "@/components/ui/alert";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { FormSkeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/shared/components/ui/alert";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { api } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/shared/lib/errors";
 
 export default function StaffEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { user, hydrated } = useAdminAuth();

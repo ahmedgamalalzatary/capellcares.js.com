@@ -1,8 +1,8 @@
 "use client";
 
 import { RefreshCw, Trash2, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FileButton } from "@/components/ui/file-button";
+import { Button } from "@/shared/components/ui/button";
+import { FileButton } from "@/shared/components/ui/file-button";
 import { IMAGE_ACCEPT } from "@/lib/media";
 
 interface Props {

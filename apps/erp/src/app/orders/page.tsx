@@ -3,19 +3,19 @@
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import type { OrderSummary } from "@capella/shared";
-import { AdminListHeader } from "@/components/admin/admin-list-header";
+import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import { OrdersTable } from "@/features/orders/components/orders-table";
 import { canReadErpModule } from "@/lib/erp-permissions";
-import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/lib/format";
-import { paymentStatusFilterOptions, paymentStatusLabel } from "@/lib/payment-status";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/shared/lib/format";
+import { paymentStatusFilterOptions, paymentStatusLabel } from "@/shared/lib/payment-status";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
 import { ORDER_SORT_KEYS, type OrderSortKey } from "@/features/orders/components/orders-table";
 
 export default function OrdersPage() {

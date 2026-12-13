@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api/client";
-import { formatMoney } from "@/lib/format";
+import { formatMoney } from "@/shared/lib/format";
 
 vi.mock("@/lib/api/client", () => ({ api: { get: vi.fn() } }));
 

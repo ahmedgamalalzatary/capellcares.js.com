@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { resolveLocalizedEntityMediaUrl, type Product, type ProductVariant, type RelatedItemRef } from "@capella/shared";
 import { getStore } from "@/lib/store";
-import { showErrorToast } from "@/lib/errors";
-import { slugifyFormName } from "@/lib/slug";
+import { showErrorToast } from "@/shared/lib/errors";
+import { slugifyFormName } from "@/shared/catalog/slug";
 import { useHoverImageFields } from "@/hooks/use-hover-image-fields";
 import type { ProductFormErrors, ProductFormProps, Requirement } from "@/features/products/types";
 

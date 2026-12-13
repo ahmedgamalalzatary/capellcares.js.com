@@ -64,7 +64,7 @@ vi.mock("@/lib/store", () => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
 import ShopMediaPage from "@/app/shop-media/page";
 

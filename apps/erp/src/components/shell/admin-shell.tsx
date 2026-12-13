@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { OrderReviewFlagAlerts } from "@/features/orders/components/order-review-flag-alerts";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import { hasErpPermission } from "@/lib/erp-permissions";
 import type { AdminAuthUser } from "@/lib/api/client";
 import { ThemeMenu } from "./theme-menu";

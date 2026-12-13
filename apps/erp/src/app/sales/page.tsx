@@ -4,18 +4,18 @@ import { BarChart3 } from "lucide-react";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SortableTH, Table, TableState, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { Badge } from "@/shared/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { SortableTH, Table, TableState, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
 import { canReadErpModule } from "@/lib/erp-permissions";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
-import { paymentStatusLabel, paymentStatusTone } from "@/lib/payment-status";
+import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
+import { paymentStatusLabel, paymentStatusTone } from "@/shared/lib/payment-status";
 import { useStore } from "@/lib/store";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { useLocalList, usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
 import type { SalesAnalytics } from "@/lib/store/types";
 
 const productAccessors = {

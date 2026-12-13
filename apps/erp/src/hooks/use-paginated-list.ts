@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Paged } from "@capella/shared";
 import { api } from "@/lib/api/client";
-import type { SmartPaginationProps } from "@/components/admin/smart-pagination";
-import { defaultListState, pageSlice, parseListState, serializeListState, type ListSchema, type ListState } from "@/lib/pagination";
-import { nextSort, sortRows, type SortAccessors, type SortState } from "@/lib/table-sort";
+import type { SmartPaginationProps } from "@/shared/components/admin/smart-pagination";
+import { defaultListState, pageSlice, parseListState, serializeListState, type ListSchema, type ListState } from "@/shared/lib/pagination";
+import { nextSort, sortRows, type SortAccessors, type SortState } from "@/shared/lib/table-sort";
 
 const BASE_KEYS = ["page", "q", "sort", "dir"];
 const sessionKey = (listId: string) => `capella-erp-list:${listId}`;

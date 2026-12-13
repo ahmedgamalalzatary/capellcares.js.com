@@ -13,7 +13,7 @@ import { promoErrorMessage, type PromoCodeDetail } from "@/features/promos/lib/p
 import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";
 import { api } from "@/lib/api/client";
 import { hasErpPermission } from "@/lib/erp-permissions";
-import { showErrorToast } from "@/lib/errors";
+import { showErrorToast } from "@/shared/lib/errors";
 
 export default function PromoCodeDetailPage() {
   const { user } = useAdminAuth();

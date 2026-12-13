@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { Language } from "@capella/shared";
-import { Alert } from "@/components/ui/alert";
+import { Alert } from "@/shared/components/ui/alert";
 import { api, type ErpUploadContext } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/shared/lib/errors";
 import { resolveMediaSrc, validateImageFile } from "@/lib/media";
 import { LangSlotRow } from "./media-frame";
 

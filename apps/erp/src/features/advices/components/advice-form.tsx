@@ -4,16 +4,16 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Advice } from "@capella/shared";
-import { StepCount, Stepper } from "@/components/admin/stepper";
-import { useWizardSteps } from "@/hooks/use-wizard-steps";
-import { Swatch } from "@/components/ui/badge";
+import { StepCount, Stepper } from "@/shared/components/admin/stepper";
+import { useWizardSteps } from "@/shared/hooks/use-wizard-steps";
+import { Swatch } from "@/shared/components/ui/badge";
 import { StatusChoice } from "@/components/forms/status-choice";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Input } from "@/shared/components/ui/input";
 import { getStore } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import { BilingualEditorField, BilingualNameFields } from "@/components/forms/editor-form-parts";
 
 interface Props {

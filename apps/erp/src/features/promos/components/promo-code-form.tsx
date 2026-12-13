@@ -4,15 +4,15 @@ import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Wand2, X } from "lucide-react";
 import { generatePromoCode, type PromoTargetInput } from "@capella/shared";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Input, Select } from "@/components/ui/input";
-import { SwitchField } from "@/components/ui/switch";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Input, Select } from "@/shared/components/ui/input";
+import { SwitchField } from "@/shared/components/ui/switch";
 import { api } from "@/lib/api/client";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { GIFT_TYPE_LABELS, TARGET_TYPE_LABELS, type PromoCatalog } from "../lib/promo-catalog";
 import {
   createEmptyPromoForm,

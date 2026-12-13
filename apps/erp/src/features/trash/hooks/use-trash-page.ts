@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import type { AdminReview } from "@capella/shared";
 import { getStore, useStore } from "@/lib/store";
 import { api } from "@/lib/api/client";
-import { showErrorToast } from "@/lib/errors";
-import { formatDateShort } from "@/lib/format";
+import { showErrorToast } from "@/shared/lib/errors";
+import { formatDateShort } from "@/shared/lib/format";
 import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
 import type { HardDeleteTarget, TrashListRow, TrashTab, TrashTabConfig } from "@/features/trash/types";
 
 // The open tab is part of the remembered view, so switching tabs starts that tab from its first page.

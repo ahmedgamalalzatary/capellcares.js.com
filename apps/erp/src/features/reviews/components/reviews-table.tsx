@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import type { AdminReviewPage, ReviewEntityType } from "@capella/shared";
-import { TableEmptyRow, TableSkeletonRows } from "@/components/admin/list-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { RowMenu, RowMenuItem } from "@/components/ui/row-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatDate } from "@/lib/format";
+import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { RowMenu, RowMenuItem } from "@/shared/components/ui/row-menu";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatDate } from "@/shared/lib/format";
 
 function entityLabel(type: ReviewEntityType) {
   if (type === "product") return "منتج";

@@ -4,7 +4,7 @@ import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { ProductForm } from "@/features/products/components/product-form";
-import { buildRelatedOptions } from "@/lib/related-options";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
 import { canCreateErpModule } from "@/lib/erp-permissions";
 import { useStore } from "@/lib/store";
 

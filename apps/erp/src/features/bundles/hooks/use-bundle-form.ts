@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { resolveLocalizedEntityMediaUrl, type EntityMedia, type RelatedItemRef } from "@capella/shared";
-import { moveItem } from "@/lib/array";
-import { getDescendantCategoryIds } from "@/lib/category-tree";
-import { showErrorToast } from "@/lib/errors";
-import { slugifyFormName } from "@/lib/slug";
+import { moveItem } from "@/shared/lib/array";
+import { getDescendantCategoryIds } from "@/shared/catalog/category-tree";
+import { showErrorToast } from "@/shared/lib/errors";
+import { slugifyFormName } from "@/shared/catalog/slug";
 import { useHoverImageFields } from "@/hooks/use-hover-image-fields";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
 import type {

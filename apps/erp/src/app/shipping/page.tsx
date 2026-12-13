@@ -2,22 +2,22 @@
 
 import { useEffect, useState } from "react";
 import type { AdminShipmentListItemDto } from "@capella/shared";
-import { AdminListHeader } from "@/components/admin/admin-list-header";
+import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { ShippingActions } from "@/components/admin/shipping-actions";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { ShipmentsTable, type ShippingSortKey } from "@/features/shipping/components/shipments-table";
 import { carrierStateLabels } from "@/features/shipping/lib/labels";
 import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
 import { hasErpPermission } from "@/lib/erp-permissions";
-import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/lib/format";
-import type { ListSchema } from "@/lib/pagination";
+import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/shared/lib/format";
+import type { ListSchema } from "@/shared/lib/pagination";
 
 const SECTIONS = [
   { key: "all", label: "كل الشحنات" },

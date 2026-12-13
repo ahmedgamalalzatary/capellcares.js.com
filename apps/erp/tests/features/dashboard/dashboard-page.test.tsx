@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
+import { formatMoney } from "@/shared/lib/format";
 
 const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
 const fetchPaymobReconciliation = vi.fn();

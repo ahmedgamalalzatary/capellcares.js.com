@@ -1,4 +1,4 @@
-import { useCollapsedSet } from "@/hooks/use-collapsed-set";
+import { useCollapsedSet } from "@/shared/hooks/use-collapsed-set";
 
 export const CATEGORIES_COLLAPSED_STORAGE_KEY = "erp:categories:collapsed";
 

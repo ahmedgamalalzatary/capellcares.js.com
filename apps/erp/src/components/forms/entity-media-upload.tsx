@@ -3,15 +3,15 @@
 import { useRef, useState } from "react";
 import type { EntityMedia, Language } from "@capella/shared";
 import { Film, ImagePlus, Trash2 } from "lucide-react";
-import { Alert } from "@/components/ui/alert";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { Button } from "@/components/ui/button";
+import { Alert } from "@/shared/components/ui/alert";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { Button } from "@/shared/components/ui/button";
 import { api, type ErpUploadContext } from "@/lib/api/client";
 import { IMAGE_ACCEPT, VIDEO_ACCEPT } from "@/lib/media";
-import { getErrorMessage } from "@/lib/errors";
-import { moveItem } from "@/lib/array";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/shared/lib/errors";
+import { moveItem } from "@/shared/lib/array";
+import { formatNumber } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 import { LangSlotRow } from "./media-frame";
 
 interface Props {

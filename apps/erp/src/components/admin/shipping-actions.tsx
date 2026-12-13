@@ -3,11 +3,11 @@
 import { useId, useRef, useState } from "react";
 import type { AdminOrderDto, ShipmentEdit, ShippingBulkRequest, ShippingBulkResult } from "@capella/shared";
 import { shipmentEditSchema } from "@capella/shared";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Input, Select, Textarea } from "@/shared/components/ui/input";
 import { getStore } from "@/lib/store";
 
 const actions = {

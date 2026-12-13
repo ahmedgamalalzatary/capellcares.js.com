@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { daysPhrase, type endingDiscounts } from "@/features/dashboard/lib/metrics";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 /** Small chip naming a field's language ("ع" / "EN"). */
 export function LangTag({ lang, className }: { lang: "ar" | "en"; className?: string }) {

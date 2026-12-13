@@ -14,7 +14,7 @@ import { NewMenu } from "@/features/dashboard/components/new-menu";
 import { rangeLabels, SalesPulse } from "@/features/dashboard/components/sales-pulse";
 import { StockAlerts } from "@/features/dashboard/components/stock-alerts";
 import { TopSellers } from "@/features/dashboard/components/top-sellers";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import {
   catalogHealth,
   endingDiscounts,

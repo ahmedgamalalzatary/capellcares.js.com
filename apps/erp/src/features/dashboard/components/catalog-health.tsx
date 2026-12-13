@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Check, FileText, ImageOff, Languages, Search } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import type { catalogHealth, HealthCheck } from "@/features/dashboard/lib/metrics";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatNumber } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 
 const checks: Array<{ key: HealthCheck; label: string; icon: ReactNode }> = [
   { key: "image", label: "بدون صورة", icon: <ImageOff /> },

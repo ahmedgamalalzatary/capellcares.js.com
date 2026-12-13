@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { TicketPercent } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import type { PromoAttention } from "@/features/promos/lib/promo-report";
 import { formatPromoDateTime } from "@/features/promos/components/promo-code-detail";
 

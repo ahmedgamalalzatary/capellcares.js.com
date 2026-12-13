@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { Popover } from "radix-ui";
 import { Plus, Search, X } from "lucide-react";
 import type { RelatedItemRef, RelatedItemType } from "@capella/shared";
-import { Badge } from "@/components/ui/badge";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { Button } from "@/components/ui/button";
-import { InputWithIcon } from "@/components/ui/input";
-import type { RelatedOption } from "@/lib/related-options";
-import { moveItem } from "@/lib/array";
+import { Badge } from "@/shared/components/ui/badge";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { Button } from "@/shared/components/ui/button";
+import { InputWithIcon } from "@/shared/components/ui/input";
+import type { RelatedOption } from "@/shared/catalog/related-options";
+import { moveItem } from "@/shared/lib/array";
 
 interface Props {
   value: RelatedItemRef[];

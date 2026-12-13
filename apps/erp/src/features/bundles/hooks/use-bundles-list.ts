@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { Category } from "@capella/shared";
-import { sortByIdOrder, useListReorder } from "@/hooks/use-list-reorder";
+import { sortByIdOrder, useListReorder } from "@/shared/hooks/use-list-reorder";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
-import { sortRows } from "@/lib/table-sort";
-import { buildCategoryTreeOptions, isInCategoryTree } from "@/lib/category-tree";
-import { showErrorToast } from "@/lib/errors";
+import type { ListSchema } from "@/shared/lib/pagination";
+import { sortRows } from "@/shared/lib/table-sort";
+import { buildCategoryTreeOptions, isInCategoryTree } from "@/shared/catalog/category-tree";
+import { showErrorToast } from "@/shared/lib/errors";
 import { canUpdateErpModule } from "@/lib/erp-permissions";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
 import type { BundleEntity } from "@/features/bundles/types";

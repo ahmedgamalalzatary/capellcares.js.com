@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { Badge } from "@/shared/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 import { percent, RELEASE_REASON_LABELS, type PromoCodeReport } from "../lib/promo-report";
 import { formatPromoDateTime } from "./promo-code-detail";
 

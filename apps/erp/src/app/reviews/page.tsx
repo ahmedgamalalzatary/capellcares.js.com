@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import type { AdminReview } from "@capella/shared";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { AdminListHeader } from "@/components/admin/admin-list-header";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
 import { ReviewsTable } from "@/features/reviews/components/reviews-table";
 import { api } from "@/lib/api/client";
-import { showErrorToast } from "@/lib/errors";
-import { formatNumber } from "@/lib/format";
+import { showErrorToast } from "@/shared/lib/errors";
+import { formatNumber } from "@/shared/lib/format";
 import { hasErpPermission } from "@/lib/erp-permissions";
 
 const REVIEWS_LIST = {

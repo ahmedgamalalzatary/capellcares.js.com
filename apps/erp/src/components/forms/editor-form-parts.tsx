@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, type ChangeEvent } from "react";
-import { Field } from "@/components/ui/field";
-import { Input, Textarea } from "@/components/ui/input";
+import { Field } from "@/shared/components/ui/field";
+import { Input, Textarea } from "@/shared/components/ui/input";
 import { LangTag } from "@/components/forms/lang-tag";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 interface LocalizedTextFieldProps {
   lang: "ar" | "en";

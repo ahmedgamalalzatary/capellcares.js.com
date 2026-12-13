@@ -1,7 +1,7 @@
 "use client";
 
-import { Swatch } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Swatch } from "@/shared/components/ui/badge";
+import { cn } from "@/shared/lib/utils";
 
 export interface StatusChoiceOption<T extends string> {
   value: T;

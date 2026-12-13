@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
 import type { OrderSummary } from "@capella/shared";
-import { TableEmptyRow, TableSkeletonRows } from "@/components/admin/list-table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatDate, formatMoney } from "@/lib/format";
-import { orderPaymentBadge } from "@/lib/payment-status";
-import type { SortState } from "@/hooks/use-table-sort";
+import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatDate, formatMoney } from "@/shared/lib/format";
+import { orderPaymentBadge } from "@/shared/lib/payment-status";
+import type { SortState } from "@/shared/hooks/use-table-sort";
 
 export type OrderSortKey = "code" | "customer" | "email" | "total" | "payment" | "date";
 

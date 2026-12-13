@@ -3,24 +3,24 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Check, CircleDot, Plus } from "lucide-react";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader } from "@/components/admin/admin-list-header";
-import { tableSortSelect } from "@/components/admin/admin-list-header";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader } from "@/shared/components/admin/admin-list-header";
+import { tableSortSelect } from "@/shared/components/admin/admin-list-header";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import { ADVICE_SORT_COLUMNS, AdvicesTable } from "@/features/advices/components/advices-table";
 import type { Advice } from "@capella/shared";
 import { canCreateErpModule, canReadErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/lib/erp-permissions";
-import { formatNumber } from "@/lib/format";
-import { showErrorToast } from "@/lib/errors";
+import { formatNumber } from "@/shared/lib/format";
+import { showErrorToast } from "@/shared/lib/errors";
 import { getStore, useStore } from "@/lib/store";
-import { sortByIdOrder, useListReorder } from "@/hooks/use-list-reorder";
+import { sortByIdOrder, useListReorder } from "@/shared/hooks/use-list-reorder";
 import { usePaginatedList } from "@/hooks/use-paginated-list";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import type { ListSchema } from "@/lib/pagination";
-import { sortRows } from "@/lib/table-sort";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
+import { sortRows } from "@/shared/lib/table-sort";
 
 const ADVICES_LIST = {
   filters: { status: { default: "all", values: ["all", "active", "inactive"] } },

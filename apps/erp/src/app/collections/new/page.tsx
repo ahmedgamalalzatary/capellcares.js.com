@@ -1,7 +1,7 @@
 "use client";
 
 import { CollectionForm } from "@/features/collections/components/collection-form";
-import { buildRelatedOptions } from "@/lib/related-options";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
 import { ForbiddenPage } from "@/components/admin/permission-gate";
 import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";

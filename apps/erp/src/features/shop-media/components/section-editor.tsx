@@ -2,20 +2,20 @@
 
 import type { ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { FoldButton } from "@/components/admin/fold-button";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { FoldButton } from "@/shared/components/admin/fold-button";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Select } from "@/shared/components/ui/input";
+import { Switch } from "@/shared/components/ui/switch";
 import type { ShopMediaTargetType } from "@capella/shared";
-import { StatusBadge } from "@/components/admin/status-badge";
+import { StatusBadge } from "@/shared/components/admin/status-badge";
 import { SingleImageField } from "@/components/forms/single-image-field";
 import { Thumb } from "@/components/ui/thumb";
 import { resolveMediaSrc } from "@/lib/media";
-import type { CategoryTreeOption } from "@/lib/category-tree";
+import type { CategoryTreeOption } from "@/shared/catalog/category-tree";
 import { isDetailTargetType } from "@/features/shop-media/lib/editable-section";
 import type { EditableItem, EditableSection } from "@/features/shop-media/types";
 

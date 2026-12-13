@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLocalList, usePaginatedList } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import type { ListSchema } from "@/shared/lib/pagination";
 
 const schema = {
   filters: { status: { default: "all", values: ["all", "active", "inactive"] } },

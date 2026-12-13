@@ -3,10 +3,10 @@
 import { DropdownMenu } from "radix-ui";
 import { BookOpen, FolderTree, Layers, Package, Plus, Tag } from "lucide-react";
 import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Button } from "@/components/ui/button";
-import { RowMenuLink } from "@/components/ui/row-menu";
+import { Button } from "@/shared/components/ui/button";
+import { RowMenuLink } from "@/shared/components/ui/row-menu";
 import { canCreateErpModule } from "@/lib/erp-permissions";
-import { cn } from "@/lib/utils";
+import { cn } from "@/shared/lib/utils";
 
 const items = [
   { module: "products", href: "/products/new", label: "منتج جديد", icon: <Package /> },

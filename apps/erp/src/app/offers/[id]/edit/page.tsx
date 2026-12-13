@@ -8,12 +8,12 @@ import { useAdminAuth } from "@/components/providers/admin-auth";
 import { AdminShell } from "@/components/shell/admin-shell";
 import { OfferForm } from "@/features/offers/components/offer-form";
 import { ItemAddonsPanel } from "@/features/addons/components/item-addons-panel";
-import { buildRelatedOptions } from "@/lib/related-options";
-import { Alert } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
-import { FormSkeleton } from "@/components/ui/skeleton";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
+import { Alert } from "@/shared/components/ui/alert";
+import { Card } from "@/shared/components/ui/card";
+import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { api } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/shared/lib/errors";
 import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
 import { useStore } from "@/lib/store";
 

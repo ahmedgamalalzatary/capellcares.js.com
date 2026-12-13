@@ -4,7 +4,7 @@ import { Roboto, Tajawal } from "next/font/google";
 import "./globals.css";
 import { AdminAuthProvider } from "@/components/providers/admin-auth";
 import { ErpToaster } from "@/components/providers/erp-toaster";
-import { themeBootScript } from "@/lib/theme-script";
+import { themeBootScript } from "@/shared/theme/theme-script";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],

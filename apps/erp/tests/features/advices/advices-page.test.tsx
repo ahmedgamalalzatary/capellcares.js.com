@@ -8,7 +8,7 @@ const upsertAdvice = vi.fn().mockResolvedValue(undefined);
 const deleteAdvice = vi.fn().mockResolvedValue(undefined);
 const { showErrorToast } = vi.hoisted(() => ({ showErrorToast: vi.fn() }));
 
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
 vi.mock("@/components/providers/admin-auth", () => ({
   useAdminAuth: () => ({
