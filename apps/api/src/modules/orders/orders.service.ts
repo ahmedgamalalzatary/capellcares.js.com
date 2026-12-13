@@ -86,6 +86,8 @@ function giftPricing(basePrice: number) {
     snapshotDiscountValue: null, snapshotDiscountStartsAt: null, snapshotDiscountEndsAt: null };
 }
 
+class UnavailableItemError extends Error {}
+
 /** One cart line priced from the database (sale discounts included), or the code's gift at its normal price. */
 async function priceLine(item: CheckoutLineInput, gift = false): Promise<any> {
   if (item.qty <= 0) throw new Error("Quantity must be positive");
@@ -119,7 +121,7 @@ async function priceLine(item: CheckoutLineInput, gift = false): Promise<any> {
         )
       )
       .limit(1);
-    if (!variant) throw new Error(`Variant not found: ${item.variantId}`);
+    if (!variant) throw new UnavailableItemError(`Variant not found: ${item.variantId}`);
     const basePrice = Number(variant.sellingPrice);
     const pricing = gift ? giftPricing(basePrice) : resolveEffectiveDiscountedPrice({
       basePrice,
@@ -169,7 +171,7 @@ async function priceLine(item: CheckoutLineInput, gift = false): Promise<any> {
         )
       )
       .limit(1);
-    if (!collection) throw new Error(`Collection not found: ${collectionId}`);
+    if (!collection) throw new UnavailableItemError(`Collection not found: ${collectionId}`);
     const discount = gift ? null : (await loadBundleDiscountsRepo("collection", [collectionId])).get(collectionId) ?? null;
     const pricing = gift ? giftPricing(Number(collection.fixedPrice)) : resolveEffectiveDiscountedPrice({
       basePrice: Number(collection.fixedPrice),
@@ -207,7 +209,7 @@ async function priceLine(item: CheckoutLineInput, gift = false): Promise<any> {
       )
     )
     .limit(1);
-  if (!offer) throw new Error(`Offer not found: ${offerId}`);
+  if (!offer) throw new UnavailableItemError(`Offer not found: ${offerId}`);
   const discount = gift ? null : (await loadBundleDiscountsRepo("offer", [offerId])).get(offerId) ?? null;
   const pricing = gift ? giftPricing(Number(offer.fixedPrice)) : resolveEffectiveDiscountedPrice({
     basePrice: Number(offer.fixedPrice),
@@ -247,7 +249,7 @@ async function addStockNeeds(item: any, needs: Map<number, number>) {
       .from(collectionItems).innerJoin(productVariants, eq(productVariants.id, collectionItems.variantId))
       .where(eq(collectionItems.collectionId, item.collectionId))
       .orderBy(asc(collectionItems.id));
-  if (components.length === 0) throw new Error(`No components found for ${item.itemType}`);
+  if (components.length === 0) throw new UnavailableItemError(`No components found for ${item.itemType}`);
   item.snapshotComponents = components.map((component) => ({
     variantId: component.variantId, qty: component.qty, unitPrice: Number(component.unitPrice), sizeLabel: component.sizeLabel
   }));
@@ -287,7 +289,8 @@ export async function priceCheckout(
       const fits = stock.length === freeNeeds.size && stock.every((row) => (needs.get(row.id) ?? 0) + freeNeeds.get(row.id)! <= row.stockQty);
       if (!fits) return { line: null, needs: freeNeeds, priced: line };
       return { line: { ...line, unitPrice: 0, lineTotal: 0 }, needs: freeNeeds, priced: line };
-    } catch {
+    } catch (error) {
+      if (!(error instanceof UnavailableItemError)) throw error;
       return { line: null, needs: new Map<number, number>(), priced: line ?? null };
     }
   };
