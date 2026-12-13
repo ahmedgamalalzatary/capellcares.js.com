@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDict, pickLang } from "@capella/shared";
-import { AdviceSection } from "@/components/products/advice-section";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { SearchResults } from "@/components/search/search-results";
-import { fetchAdvices, fetchCategories, fetchCollections, fetchOffers, fetchProducts } from "@/lib/api/client";
-import { isSearchableBundle, matchesBilingualName } from "@/lib/storefront-search";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
+import { AdviceSection } from "@/features/products/components/advice-section";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { SearchResults } from "@/features/search/components/search-results";
+import { fetchAdvices, fetchCategories, fetchCollections, fetchOffers, fetchProducts } from "@/infrastructure/api/client";
+import { isSearchableBundle, matchesBilingualName } from "@/features/search/lib/storefront-search";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
 
 /** Global search results: the page behind the header dropdown's "View all".
  * It carries every kind the dropdown previews — products, categories, offers and collections — which /products?q= could not; products come back filtered by the catalog (their matching spans keywords too) while the rest use the same bilingual matcher the dropdown uses, so the page can never contradict the preview that led here. */

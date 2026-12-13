@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { getDict, pickLang } from "@capella/shared";
-import { AdviceSection } from "@/components/products/advice-section";
-import { ProductCard } from "@/components/products/product-card";
-import { ShopMediaStrip } from "@/components/shop/shop-media-strip";
-import { SectionCard } from "@/components/shop/section-card";
-import { ShopCategoryRow } from "@/components/shop/shop-category-row";
-import { ShopRowSection } from "@/components/shop/shop-row-section";
-import { buildCategoryHref } from "@/lib/category-links";
-import { pickCategoryRowProducts } from "@/lib/shop-category-section";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
-import { loadShopPageData } from "@/lib/storefront-static-data";
-import { buildShopMetadata } from "@/lib/seo";
+import { AdviceSection } from "@/features/products/components/advice-section";
+import { ProductCard } from "@/features/catalog/components/product-card";
+import { ShopMediaStrip } from "@/features/shop/components/shop-media-strip";
+import { SectionCard } from "@/features/catalog/components/section-card";
+import { ShopCategoryRow } from "@/features/shop/components/shop-category-row";
+import { ShopRowSection } from "@/features/shop/components/shop-row-section";
+import { buildCategoryHref } from "@/shared/lib/category-links";
+import { pickCategoryRowProducts } from "@/features/shop/lib/shop-category-section";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
+import { loadShopPageData } from "@/server/storefront-static-data";
+import { buildShopMetadata } from "@/server/seo";
 
 export async function generateMetadata({
   params

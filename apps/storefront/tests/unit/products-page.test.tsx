@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { getCategoryById, getCategoryPath, getOffersForProduct } from "@/lib/api/client/selectors";
+import { getCategoryById, getCategoryPath, getOffersForProduct } from "@/infrastructure/api/client/selectors";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
@@ -18,11 +18,11 @@ vi.mock("@capella/shared", async () => {
   };
 });
 
-vi.mock("@/components/products/advice-section", () => ({
+vi.mock("@/features/products/components/advice-section", () => ({
   AdviceSection: () => createElement("section", null, "Advice")
 }));
 
-vi.mock("@/components/products/grid/product-grid", () => ({
+vi.mock("@/features/catalog/components/grid/product-grid", () => ({
   ProductGrid: ({ products, initialCategory, initialSearch }: any) =>
     createElement(
       "div",
@@ -37,15 +37,15 @@ vi.mock("next/navigation", () => ({
 
 let urlParams = new URLSearchParams();
 
-vi.mock("@/components/products/product-detail", () => ({
+vi.mock("@/features/products/components/product-detail", () => ({
   ProductDetail: () => createElement("div", { "data-testid": "product-detail" })
 }));
 
-vi.mock("@/lib/storefront-page-context", () => ({
+vi.mock("@/server/storefront-page-context", () => ({
   resolveStorefrontLang: async () => "en"
 }));
 
-vi.mock("@/lib/storefront-detail-page", () => ({
+vi.mock("@/server/storefront-detail-page", () => ({
   resolveStorefrontSlugPageContext: async () => ({
     lang: "en",
     slug: "rose-serum",
@@ -58,14 +58,14 @@ vi.mock("@/lib/storefront-detail-page", () => ({
   StorefrontJsonLd: () => createElement("div", { "data-testid": "json-ld" })
 }));
 
-vi.mock("@/lib/seo", () => ({
+vi.mock("@/server/seo", () => ({
   buildProductsMetadata: vi.fn(),
   buildProductMetadata: vi.fn(),
   breadcrumbJsonLd: vi.fn(() => ({})),
   productJsonLd: vi.fn(() => ({}))
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchProducts: vi.fn(async () => ([
     { id: 2, status: "active" },
     { id: 1, status: "active" }
@@ -98,8 +98,8 @@ vi.mock("@/lib/api/client", () => ({
 
 import ProductsPage from "@/app/[lang]/filtered-products/page";
 import ProductDetailsPage from "@/app/[lang]/products/[slug]/page";
-import { fetchProducts } from "@/lib/api/client";
-import { breadcrumbJsonLd } from "@/lib/seo";
+import { fetchProducts } from "@/infrastructure/api/client";
+import { breadcrumbJsonLd } from "@/server/seo";
 
 describe("products page", () => {
   it("loads the whole catalog once, so every filtered URL shares one cached page", async () => {

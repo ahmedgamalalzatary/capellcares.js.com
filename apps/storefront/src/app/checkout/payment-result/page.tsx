@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getPendingCheckoutLang } from "@/lib/paymob-browser-session";
+import { getPendingCheckoutLang } from "@/features/payments/lib/paymob-browser-session";
 
 export default function PaymobReturnPage() {
   const router = useRouter();

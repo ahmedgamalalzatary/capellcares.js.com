@@ -10,15 +10,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/components/providers/cart-provider", () => ({
+vi.mock("@/features/cart/state/cart-provider", () => ({
   useCart: () => ({ add: vi.fn(), lines: [], count: 0, setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(), keyOf: vi.fn() })
 }));
 
-vi.mock("@/components/providers/wishlist-provider", () => ({
+vi.mock("@/features/wishlist/state/wishlist-provider", () => ({
   useWishlist: () => ({ has: () => false, toggle: vi.fn(), ids: [] })
 }));
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/features/auth/state/auth-provider", () => ({
   useAuth: () => ({ user: { id: 1 } })
 }));
 
@@ -73,19 +73,19 @@ vi.mock("@capella/shared", async () => {
   };
 });
 
-vi.mock("@/components/layout/breadcrumb", () => ({
+vi.mock("@/shared/components/breadcrumb", () => ({
   Breadcrumb: ({ items }: any) => createElement("nav", null, items.map((item: any) => item.label).join(" / "))
 }));
 
-vi.mock("@/components/collections/collection-detail", () => ({
+vi.mock("@/features/collections/components/collection-detail", () => ({
   CollectionDetail: ({ collection }: any) => createElement("div", { "data-testid": "collection-detail" }, collection.name.en)
 }));
 
-vi.mock("@/lib/storefront-page-context", () => ({
+vi.mock("@/server/storefront-page-context", () => ({
   resolveStorefrontLang: async () => "en"
 }));
 
-vi.mock("@/lib/storefront-detail-page", () => ({
+vi.mock("@/server/storefront-detail-page", () => ({
   resolveStorefrontSlugPageContext: async () => ({
     lang: "en",
     slug: "skin-care-set",
@@ -241,7 +241,7 @@ const {
     ]))
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchCollections,
   fetchCollectionBySlug,
   fetchCollectionDetailBySlug,

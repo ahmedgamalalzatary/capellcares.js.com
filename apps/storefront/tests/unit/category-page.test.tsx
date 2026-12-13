@@ -10,11 +10,11 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
 
-vi.mock("@/components/layout/breadcrumb", () => ({
+vi.mock("@/shared/components/breadcrumb", () => ({
   Breadcrumb: ({ items }: any) => createElement("nav", null, items.map((item: any) => item.label).join(" / "))
 }));
 
-vi.mock("@/components/products/grid/product-grid", () => ({
+vi.mock("@/features/catalog/components/grid/product-grid", () => ({
   ProductGrid: ({ categories, categoryLookupCategories, initialCategory, initialCols, lockCategory, headerCategoryIds, scopedCategoryId }: any) =>
     createElement(
       "div",
@@ -23,7 +23,7 @@ vi.mock("@/components/products/grid/product-grid", () => ({
     )
 }));
 
-vi.mock("@/lib/storefront-detail-page", () => ({
+vi.mock("@/server/storefront-detail-page", () => ({
   resolveStorefrontSlugPageContext: async (params: Promise<{ slug: string }>) => ({
     lang: "en",
     slug: (await params).slug,
@@ -47,12 +47,12 @@ vi.mock("next/navigation", () => ({
   notFound
 }));
 
-vi.mock("@/lib/seo", () => ({
+vi.mock("@/server/seo", () => ({
   buildCategoryMetadata: vi.fn(),
   breadcrumbJsonLd: vi.fn(() => ({}))
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchCategories: vi.fn(async () => ([
     { id: 8, parentId: null, slug: "hair-care", name: { ar: "الشعر", en: "Hair Care" }, isLeaf: false },
     { id: 59, parentId: 8, slug: "hair-tonic", name: { ar: "تونك الشعر", en: "Hair Tonic" }, isLeaf: false },
@@ -79,7 +79,7 @@ vi.mock("@/lib/api/client", () => ({
 }));
 
 import CategoryPage from "@/app/[lang]/category/[slug]/page";
-import { fetchCategories, fetchProducts } from "@/lib/api/client";
+import { fetchCategories, fetchProducts } from "@/infrastructure/api/client";
 
 const hairCategories = [
   { id: 8, parentId: null, slug: "hair-care", name: { ar: "الشعر", en: "Hair Care" }, isLeaf: false, hasProducts: true },

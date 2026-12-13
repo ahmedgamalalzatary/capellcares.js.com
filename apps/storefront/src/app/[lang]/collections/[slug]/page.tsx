@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { pickLang } from "@capella/shared";
-import { CollectionDetail } from "@/components/collections/collection-detail";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { fetchCategories, fetchCollectionBySlug, fetchCollectionDetailBySlug, fetchProducts } from "@/lib/api/client";
-import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/lib/storefront-detail-page";
-import { breadcrumbJsonLd, buildCollectionMetadata, collectionJsonLd } from "@/lib/seo";
+import { CollectionDetail } from "@/features/collections/components/collection-detail";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { fetchCategories, fetchCollectionBySlug, fetchCollectionDetailBySlug, fetchProducts } from "@/infrastructure/api/client";
+import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/server/storefront-detail-page";
+import { breadcrumbJsonLd, buildCollectionMetadata, collectionJsonLd } from "@/server/seo";
 
 export async function generateMetadata({
   params

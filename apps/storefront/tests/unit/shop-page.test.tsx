@@ -13,15 +13,15 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/components/providers/cart-provider", () => ({
+vi.mock("@/features/cart/state/cart-provider", () => ({
   useCart: () => ({ add: vi.fn(), lines: [], count: 0, setQty: vi.fn(), remove: vi.fn(), clear: vi.fn(), keyOf: vi.fn() })
 }));
 
-vi.mock("@/components/providers/wishlist-provider", () => ({
+vi.mock("@/features/wishlist/state/wishlist-provider", () => ({
   useWishlist: () => ({ has: () => false, toggle: vi.fn(), ids: [] })
 }));
 
-vi.mock("@/components/providers/auth-provider", () => ({
+vi.mock("@/features/auth/state/auth-provider", () => ({
   useAuth: () => ({ user: { id: 1 } })
 }));
 
@@ -56,27 +56,27 @@ vi.mock("@capella/shared", async () => {
   };
 });
 
-vi.mock("@/components/products/advice-section", () => ({
+vi.mock("@/features/products/components/advice-section", () => ({
   AdviceSection: () => createElement("section", null, "Advice")
 }));
 
-vi.mock("@/components/products/product-card", () => ({
+vi.mock("@/features/catalog/components/product-card", () => ({
   ProductCard: ({ product }: any) => createElement("div", null, product.name.en)
 }));
 
-vi.mock("@/components/ui/offer-illustration", () => ({
+vi.mock("@/shared/components/ui/offer-illustration", () => ({
   OfferIllustration: () => createElement("div", null, "Offer art")
 }));
 
-vi.mock("@/components/ui/collection-illustration", () => ({
+vi.mock("@/shared/components/ui/collection-illustration", () => ({
   CollectionIllustration: () => createElement("div", null, "Collection art")
 }));
 
-vi.mock("@/lib/storefront-page-context", () => ({
+vi.mock("@/server/storefront-page-context", () => ({
   resolveStorefrontLang: async () => "en"
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchAdvices: async () => shopData().advices,
   fetchCategories: async () => shopData().categories,
   fetchCollections: async () => shopData().collections,

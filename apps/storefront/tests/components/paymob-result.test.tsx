@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDict } from "@capella/shared";
-import { PaymobResult } from "@/components/checkout/paymob-result";
+import { PaymobResult } from "@/features/payments/components/paymob-result";
 import PaymobReturnPage from "@/app/checkout/payment-result/page";
 
 const clear = vi.fn();
@@ -9,8 +9,8 @@ const fetchCheckoutStatus = vi.fn();
 const replace = vi.fn();
 const router = { replace };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
-vi.mock("@/components/providers/cart-provider", () => ({ useCart: () => ({ clear }) }));
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/features/cart/state/cart-provider", () => ({ useCart: () => ({ clear }) }));
+vi.mock("@/infrastructure/api/client", () => ({
   fetchCheckoutStatus: (...args: unknown[]) => fetchCheckoutStatus(...args),
   retryPaymobCheckout: vi.fn()
 }));

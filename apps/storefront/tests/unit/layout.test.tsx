@@ -18,41 +18,41 @@ describe("storefront root layout", () => {
   });
 
   it("keeps locale attributes on the shell wrapper for locale-scoped storefront styles", async () => {
-    vi.doMock("@/lib/storefront-page-context", () => ({
+    vi.doMock("@/server/storefront-page-context", () => ({
       resolveStorefrontLang: vi.fn().mockResolvedValue("ar")
     }));
-    vi.doMock("@/lib/api/client", () => ({
+    vi.doMock("@/infrastructure/api/client", () => ({
       fetchCategories: vi.fn().mockResolvedValue([]),
       fetchProducts: vi.fn().mockResolvedValue([]),
       fetchOffers: vi.fn().mockResolvedValue([]),
       fetchCollections: vi.fn().mockResolvedValue([]),
       fetchAnnouncements: vi.fn().mockResolvedValue(null)
     }));
-    vi.doMock("@/lib/nav", () => ({
+    vi.doMock("@/shell/lib/nav", () => ({
       buildNav: vi.fn().mockReturnValue([])
     }));
-    vi.doMock("@/lib/header-menu", () => ({
+    vi.doMock("@/shell/lib/header-menu", () => ({
       buildHeaderMenu: vi.fn().mockReturnValue([])
     }));
-    vi.doMock("@/components/providers/cart-provider", () => ({
+    vi.doMock("@/features/cart/state/cart-provider", () => ({
       CartProvider: ({ children }: { children: React.ReactNode }) => createElement("div", null, children)
     }));
-    vi.doMock("@/components/providers/wishlist-provider", () => ({
+    vi.doMock("@/features/wishlist/state/wishlist-provider", () => ({
       WishlistProvider: ({ children }: { children: React.ReactNode }) => createElement("div", null, children)
     }));
-    vi.doMock("@/components/providers/auth-provider", () => ({
+    vi.doMock("@/features/auth/state/auth-provider", () => ({
       AuthProvider: ({ children }: { children: React.ReactNode }) => createElement("div", null, children)
     }));
-    vi.doMock("@/components/providers/review-prompt-provider", () => ({
+    vi.doMock("@/features/reviews/state/review-prompt-provider", () => ({
       ReviewPromptProvider: ({ children }: { children: React.ReactNode }) => createElement("div", { "data-review-prompt-provider": true }, children)
     }));
-    vi.doMock("@/components/layout/header", () => ({
+    vi.doMock("@/shell/header", () => ({
       Header: () => createElement("header", null, "header")
     }));
-    vi.doMock("@/components/layout/footer", () => ({
+    vi.doMock("@/shell/footer", () => ({
       Footer: () => createElement("footer", null, "footer")
     }));
-    vi.doMock("@/components/ask-capella/ask-capella-button", () => ({
+    vi.doMock("@/features/ask-capella/components/ask-capella-button", () => ({
       AskCapellaButton: () => createElement("button", null, "ask")
     }));
 
@@ -62,7 +62,7 @@ describe("storefront root layout", () => {
       params: Promise.resolve({ lang: "ar" })
     }));
 
-    expect((await import("@/lib/api/client")).fetchProducts).not.toHaveBeenCalled();
+    expect((await import("@/infrastructure/api/client")).fetchProducts).not.toHaveBeenCalled();
     const tag = htmlTag(markup);
     expect(tag).toMatch(/lang="ar"/);
     expect(tag).toMatch(/dir="rtl"/);

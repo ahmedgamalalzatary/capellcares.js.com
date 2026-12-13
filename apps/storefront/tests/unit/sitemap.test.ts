@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/storefront-static-data", () => ({
+vi.mock("@/server/storefront-static-data", () => ({
   loadSitemapData: vi.fn(async () => ({
     products: [],
     offers: [],

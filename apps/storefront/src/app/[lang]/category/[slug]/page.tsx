@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { pickLang, type Category, type Language } from "@capella/shared";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { CategoryPageContent } from "@/components/products/category-page-content";
-import { CategoryComingSoon } from "@/components/products/category-coming-soon";
-import { buildCategoryHref, isListedCategory, parseCategoryParam } from "@/lib/category-links";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { CategoryPageContent } from "@/features/products/components/category-page-content";
+import { CategoryComingSoon } from "@/features/products/components/category-coming-soon";
+import { buildCategoryHref, isListedCategory, parseCategoryParam } from "@/shared/lib/category-links";
 import {
   fetchCategories,
   fetchProducts,
   getCategoryById,
   getCategoryBySlug,
   getCategoryPath
-} from "@/lib/api/client";
-import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/lib/storefront-detail-page";
-import { buildCategoryMetadata, breadcrumbJsonLd } from "@/lib/seo";
+} from "@/infrastructure/api/client";
+import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/server/storefront-detail-page";
+import { buildCategoryMetadata, breadcrumbJsonLd } from "@/server/seo";
 
 /** The category a path segment names: `<slug>-<id>` when the id's category has that slug, otherwise an old bare-slug link, which only resolves while that slug is unique. */
 function resolveCategory(categories: Category[], param: string) {

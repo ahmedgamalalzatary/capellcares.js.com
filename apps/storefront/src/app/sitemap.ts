@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 import { languages, type Language } from "@capella/shared";
-import { buildCategoryPath, isListedCategory } from "@/lib/category-links";
-import { absoluteUrl, localizePath } from "@/lib/seo";
-import { loadSitemapData } from "@/lib/storefront-static-data";
+import { buildCategoryPath, isListedCategory } from "@/shared/lib/category-links";
+import { absoluteUrl, localizePath } from "@/server/seo";
+import { loadSitemapData } from "@/server/storefront-static-data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { products, categories, offers, collections } = await loadSitemapData();

@@ -1,7 +1,7 @@
-import { noIndexMetadata } from "@/lib/seo";
-import { StorefrontPageShell } from "@/components/layout/storefront-page-shell";
-import { PaymobResult } from "@/components/checkout/paymob-result";
-import { resolveStorefrontPageContext } from "@/lib/storefront-page-context";
+import { noIndexMetadata } from "@/server/seo";
+import { StorefrontPageShell } from "@/shell/storefront-page-shell";
+import { PaymobResult } from "@/features/payments/components/paymob-result";
+import { resolveStorefrontPageContext } from "@/server/storefront-page-context";
 
 export const metadata = noIndexMetadata();
 

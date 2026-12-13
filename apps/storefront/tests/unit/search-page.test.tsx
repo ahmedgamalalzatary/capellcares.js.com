@@ -6,17 +6,17 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
 
-vi.mock("@/lib/storefront-page-context", () => ({
+vi.mock("@/server/storefront-page-context", () => ({
   resolveStorefrontLang: async () => "en"
 }));
 
 // The page's own composition is what is under test, so the cards are stubbed down to the two things this page must hand them: the entity and its category.
-vi.mock("@/components/products/product-card", () => ({
+vi.mock("@/features/catalog/components/product-card", () => ({
   ProductCard: ({ product, categoryName }: any) =>
     createElement("div", { "data-testid": "product-card" }, `${product.name.en}${categoryName ? ` — ${categoryName}` : ""}`)
 }));
 
-vi.mock("@/components/shop/section-card", () => ({
+vi.mock("@/features/catalog/components/section-card", () => ({
   SectionCard: ({ kind, data, categoryName }: any) =>
     createElement("div", { "data-testid": `${kind}-card` }, `${data.name.en}${categoryName ? ` — ${categoryName}` : ""}`)
 }));
@@ -82,7 +82,7 @@ const fetchCollections = vi.fn();
 const fetchCategories = vi.fn();
 const fetchAdvices = vi.fn().mockResolvedValue([]);
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchProducts: (...args: unknown[]) => fetchProducts(...args),
   fetchOffers: (...args: unknown[]) => fetchOffers(...args),
   fetchCollections: (...args: unknown[]) => fetchCollections(...args),
@@ -99,7 +99,7 @@ function renderPage(q: string | undefined) {
   } as any);
 }
 
-vi.mock("@/components/products/advice-section", () => ({
+vi.mock("@/features/products/components/advice-section", () => ({
   AdviceSection: () => createElement("section", { "data-testid": "advice-section" }, "Capella Tips")
 }));
 

@@ -15,16 +15,16 @@ vi.mock("@capella/shared", async () => {
   };
 });
 
-vi.mock("@/components/layout/breadcrumb", () => ({
+vi.mock("@/shared/components/breadcrumb", () => ({
   Breadcrumb: ({ items }: any) => createElement("nav", null, items.map((item: any) => item.label).join(" / "))
 }));
 
-vi.mock("@/components/products/grid/product-grid", () => ({
+vi.mock("@/features/catalog/components/grid/product-grid", () => ({
   ProductGrid: ({ products, categories }: any) =>
     createElement("div", { "data-testid": "product-grid" }, `products:${products.map((product: any) => product.id).join(",")};categories:${categories.length}`)
 }));
 
-vi.mock("@/lib/storefront-page-context", () => ({
+vi.mock("@/server/storefront-page-context", () => ({
   resolveStorefrontLang: async () => "en"
 }));
 
@@ -40,7 +40,7 @@ const { fetchProducts, fetchCategories } = vi.hoisted(() => ({
   ]))
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchProducts,
   fetchCategories
 }));

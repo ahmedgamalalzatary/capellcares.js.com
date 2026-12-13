@@ -7,11 +7,11 @@ vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
 
-vi.mock("@/components/layout/breadcrumb", () => ({
+vi.mock("@/shared/components/breadcrumb", () => ({
   Breadcrumb: ({ items }: any) => createElement("nav", null, items.map((item: any) => item.label).join(" / "))
 }));
 
-vi.mock("@/components/offers/offer-detail", () => ({
+vi.mock("@/features/offers/components/offer-detail", () => ({
   OfferDetail: ({ offer, category }: any) =>
     createElement(
       "div",
@@ -21,7 +21,7 @@ vi.mock("@/components/offers/offer-detail", () => ({
     )
 }));
 
-vi.mock("@/lib/storefront-detail-page", () => ({
+vi.mock("@/server/storefront-detail-page", () => ({
   resolveStorefrontSlugPageContext: async () => ({
     lang: "en",
     slug: "glow-bundle",
@@ -86,7 +86,7 @@ const { fetchOfferBySlug, fetchOfferDetailBySlug, fetchOffers, fetchProducts, fe
   };
 });
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   fetchOfferBySlug,
   fetchOfferDetailBySlug,
   fetchOffers,

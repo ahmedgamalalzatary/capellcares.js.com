@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getDict } from "@capella/shared";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { OfferGrid } from "@/components/offers/offer-grid";
-import { fetchCategories, fetchOffers } from "@/lib/api/client";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
-import { buildOffersMetadata, breadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { OfferGrid } from "@/features/offers/components/offer-grid";
+import { fetchCategories, fetchOffers } from "@/infrastructure/api/client";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
+import { buildOffersMetadata, breadcrumbJsonLd, serializeJsonLd } from "@/server/seo";
 
 export async function generateMetadata({
   params

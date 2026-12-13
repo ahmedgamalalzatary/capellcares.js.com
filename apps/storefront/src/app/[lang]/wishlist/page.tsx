@@ -1,6 +1,6 @@
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { WishlistView } from "@/components/wishlist/wishlist-view";
-import { resolveStorefrontPageContext } from "@/lib/storefront-page-context";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { WishlistView } from "@/features/wishlist/components/wishlist-view";
+import { resolveStorefrontPageContext } from "@/server/storefront-page-context";
 
 export default async function WishlistPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, dict } = await resolveStorefrontPageContext(params);
@@ -15,6 +15,6 @@ export default async function WishlistPage({ params }: { params: Promise<{ lang:
     </main>
   );
 }
-import { noIndexMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/server/seo";
 
 export const metadata = noIndexMetadata();

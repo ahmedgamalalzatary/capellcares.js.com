@@ -1,6 +1,6 @@
-import { StorefrontPageShell } from "@/components/layout/storefront-page-shell";
-import { OrdersView } from "@/components/orders/orders-view";
-import { resolveStorefrontPageContext } from "@/lib/storefront-page-context";
+import { StorefrontPageShell } from "@/shell/storefront-page-shell";
+import { OrdersView } from "@/features/orders/components/orders-view";
+import { resolveStorefrontPageContext } from "@/server/storefront-page-context";
 
 export default async function OrdersPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, dict } = await resolveStorefrontPageContext(params);
@@ -14,6 +14,6 @@ export default async function OrdersPage({ params }: { params: Promise<{ lang: s
     </StorefrontPageShell>
   );
 }
-import { noIndexMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/server/seo";
 
 export const metadata = noIndexMetadata();

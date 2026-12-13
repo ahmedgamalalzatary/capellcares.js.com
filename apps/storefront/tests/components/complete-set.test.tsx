@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { getDict } from "@capella/shared";
-import { CartProvider } from "@/components/providers/cart-provider";
-import { CheckoutView } from "@/components/checkout/checkout-view";
-import { CartView } from "@/components/cart/cart-view";
+import { CartProvider } from "@/features/cart/state/cart-provider";
+import { CheckoutView } from "@/features/checkout/components/checkout-view";
+import { CartView } from "@/features/cart/components/cart-view";
 import ProductPage from "@/app/[lang]/products/[slug]/page";
-import { clearCartLines, loadCartLines, saveCartLines } from "@/lib/cart";
+import { clearCartLines, loadCartLines, saveCartLines } from "@/features/cart/lib/cart";
 
 const name = { en: "Shampoo", ar: "شامبو" };
 const shampoo = {
@@ -26,15 +26,15 @@ const bundle = { type: "collection" as const, collectionId: 3, qty: 1 };
 const price = vi.fn(async (_input: unknown) => ({}));
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => "/en/checkout", useRouter: () => ({ push }) }));
-vi.mock("@/components/providers/auth-provider", () => ({ useAuth: () => ({ hydrated: true, user: null }) }));
-vi.mock("@/components/providers/wishlist-provider", () => ({ useWishlist: () => ({ has: () => false }) }));
-vi.mock("@/components/addons/item-addons-note", () => ({ ItemAddonsNote: () => null }));
-vi.mock("@/lib/storefront-detail-page", () => ({
+vi.mock("@/features/auth/state/auth-provider", () => ({ useAuth: () => ({ hydrated: true, user: null }) }));
+vi.mock("@/features/wishlist/state/wishlist-provider", () => ({ useWishlist: () => ({ has: () => false }) }));
+vi.mock("@/features/addons/components/item-addons-note", () => ({ ItemAddonsNote: () => null }));
+vi.mock("@/server/storefront-detail-page", () => ({
   resolveStorefrontSlugPageContext: async () => ({ lang: "en", slug: "shampoo", dict: getDict("en") }),
   requireStorefrontValue: (value: unknown) => value, StorefrontJsonLd: () => null
 }));
-vi.mock("@/lib/seo", () => ({ breadcrumbJsonLd: vi.fn(), productJsonLd: vi.fn() }));
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/server/seo", () => ({ breadcrumbJsonLd: vi.fn(), productJsonLd: vi.fn() }));
+vi.mock("@/infrastructure/api/client", () => ({
   fetchProducts: async () => [shampoo, mask, tonic, serum], fetchProductDetailBySlug: async () => shampoo,
   fetchCollections: async () => [
     { ...set, id: 4, visibility: "hidden" }, { ...set, id: 5, stock: 0 },

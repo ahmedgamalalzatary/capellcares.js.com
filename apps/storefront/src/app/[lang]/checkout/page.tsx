@@ -1,6 +1,6 @@
-import { StorefrontPageShell } from "@/components/layout/storefront-page-shell";
-import { CheckoutView } from "@/components/checkout/checkout-view";
-import { resolveStorefrontPageContext } from "@/lib/storefront-page-context";
+import { StorefrontPageShell } from "@/shell/storefront-page-shell";
+import { CheckoutView } from "@/features/checkout/components/checkout-view";
+import { resolveStorefrontPageContext } from "@/server/storefront-page-context";
 
 export default async function CheckoutPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, dict } = await resolveStorefrontPageContext(params);
@@ -18,6 +18,6 @@ export default async function CheckoutPage({ params }: { params: Promise<{ lang:
     </StorefrontPageShell>
   );
 }
-import { noIndexMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/server/seo";
 
 export const metadata = noIndexMetadata();

@@ -1,0 +1,223 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import type { Category, Language, Product } from "@capella/shared";
+
+import type { CategoryTreeNode, PriceRange, Sort } from "@/features/catalog/types/product-grid.types";
+import { isInCategoryBranch, minVariantPrice, safeName } from "@/features/catalog/lib/product-grid.utils";
+import { matchesProductQuery } from "@/features/catalog/lib/product-search";
+import { isListedCategory } from "@/shared/lib/category-links";
+
+interface UseProductGridFiltersOptions {
+  products: Product[];
+  categories: Category[];
+  categoryLookupCategories?: Category[];
+  lang: Language;
+  initialSearch?: string;
+  initialCategory?: number;
+  headerCategoryIds?: number[];
+  onHeaderCategoryIdsChange?: (value: number[]) => void;
+}
+
+export function useProductGridFilters({
+  products,
+  categories,
+  categoryLookupCategories,
+  lang,
+  initialSearch = "",
+  initialCategory,
+  headerCategoryIds = [],
+  onHeaderCategoryIdsChange
+}: UseProductGridFiltersOptions) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [q, setQ] = useState(initialSearch);
+  const [category, setCategory] = useState<number | undefined>(initialCategory);
+  // Preserve API ordering by default; merchandising/search rules may change this later.
+  const [sort, setSort] = useState<Sort>("default");
+  const [priceRange, setPriceRange] = useState<PriceRange>({ min: "", max: "" });
+
+  useEffect(() => { setQ(initialSearch); }, [initialSearch]);
+  useEffect(() => { setCategory(initialCategory); }, [initialCategory]);
+  useEffect(() => {
+    if (headerCategoryIds.length === 0) {
+      return;
+    }
+
+    setQ("");
+    setCategory(initialCategory);
+    setSort("default");
+    setPriceRange({ min: "", max: "" });
+  }, [headerCategoryIds, initialCategory]);
+
+  const categoryById = useMemo(
+    () => new Map((categoryLookupCategories ?? categories).map((item) => [item.id, item])),
+    [categories, categoryLookupCategories]
+  );
+  useEffect(() => {
+    if (!/^\/(ar|en)\/products$/.test(pathname)) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const nextCategoryId = category != null ? String(category) : undefined;
+    const currentCategoryId = params.get("categoryId") ?? undefined;
+
+    if (nextCategoryId === currentCategoryId || (!nextCategoryId && !currentCategoryId)) {
+      return;
+    }
+
+    params.delete("category");
+
+    if (nextCategoryId) {
+      params.set("categoryId", nextCategoryId);
+    } else {
+      params.delete("categoryId");
+    }
+
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [category, pathname, router]);
+
+  const categoryTree = useMemo<CategoryTreeNode[]>(() => {
+    const active = categories.filter(isListedCategory);
+    const activeIds = new Set(active.map((item) => item.id));
+    const byParent = new Map<number | null, Category[]>();
+    const compareCategories = (a: Category, b: Category) =>
+      (a.sortOrder ?? Number.MAX_SAFE_INTEGER) - (b.sortOrder ?? Number.MAX_SAFE_INTEGER) || a.id - b.id;
+
+    for (const category of active) {
+      const children = byParent.get(category.parentId) ?? [];
+      children.push(category);
+      byParent.set(category.parentId, children);
+    }
+
+    const buildNodes = (parentId: number | null): CategoryTreeNode[] =>
+      (byParent.get(parentId) ?? []).sort(compareCategories).map((category) => ({
+        category,
+        children: buildNodes(category.id)
+      }));
+
+    return active
+      .filter((category) => category.parentId == null || !activeIds.has(category.parentId))
+      .sort(compareCategories)
+      .map((category) => ({
+        category,
+        children: buildNodes(category.id)
+      }));
+  }, [categories]);
+
+  const [openParents, setOpenParents] = useState<Record<number, boolean>>(() => {
+    const selectedId = initialCategory;
+    if (!selectedId) return {};
+
+    const openState: Record<number, boolean> = {};
+    let current = categories.find((item) => item.id === selectedId);
+    while (current) {
+      openState[current.id] = true;
+      current = current.parentId != null ? categories.find((item) => item.id === current?.parentId) : undefined;
+    }
+
+    return openState;
+  });
+
+  const clearHeaderCategories = () => {
+    if (headerCategoryIds.length > 0) {
+      onHeaderCategoryIdsChange?.([]);
+    }
+  };
+
+  const updateSearch = (value: string) => {
+    clearHeaderCategories();
+    setQ(value);
+  };
+
+  const updateCategory = (value: number | undefined) => {
+    clearHeaderCategories();
+    setCategory(value);
+  };
+
+  const updateSort = (value: Sort) => {
+    clearHeaderCategories();
+    setSort(value);
+  };
+
+  const updatePriceRange: React.Dispatch<React.SetStateAction<PriceRange>> = (value) => {
+    clearHeaderCategories();
+    setPriceRange(value);
+  };
+
+  const updateHeaderCategoryIds = (value: number[]) => {
+    onHeaderCategoryIdsChange?.(value);
+  };
+
+  const filtered = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    const min = Number(priceRange.min) || 0;
+    const max = Number(priceRange.max) || Infinity;
+
+    return products
+      .filter((product) => {
+        if (headerCategoryIds.length > 0) {
+          const matchesHeaderCategory = headerCategoryIds.some((selectedCategoryId) =>
+            isInCategoryBranch(product.categoryId, selectedCategoryId, categoryById)
+          );
+          if (!matchesHeaderCategory) return false;
+        }
+        // Same matcher the header overlay previews with, so "view all" always lands on at least the results the dropdown showed.
+        if (!matchesProductQuery(product, ql)) return false;
+        if (category) {
+          if (!isInCategoryBranch(product.categoryId, category, categoryById)) return false;
+        }
+        const minVariant = minVariantPrice(product);
+        if (!Number.isFinite(minVariant)) return false;
+        if (minVariant < min || minVariant > max) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const ap = minVariantPrice(a);
+        const bp = minVariantPrice(b);
+        if (sort === "price-asc") return ap - bp;
+        if (sort === "price-desc") return bp - ap;
+        if (sort === "name") return safeName(a, lang).localeCompare(safeName(b, lang));
+        if (sort === "newest") return b.id - a.id;
+        return 0;
+      });
+  }, [products, q, category, sort, priceRange, lang, categoryById, headerCategoryIds]);
+
+  const toggleParent = (parentId: number) => {
+    setOpenParents((current) => ({ ...current, [parentId]: !current[parentId] }));
+  };
+
+  const handleClear = () => {
+    setQ("");
+    setCategory(initialCategory);
+    setSort("default");
+    setPriceRange({ min: "", max: "" });
+    onHeaderCategoryIdsChange?.([]);
+  };
+
+  const hasActiveFilters = Boolean(
+    q || category !== initialCategory || priceRange.min || priceRange.max
+  );
+
+  return {
+    q,
+    setQ: updateSearch,
+    category,
+    setCategory: updateCategory,
+    sort,
+    setSort: updateSort,
+    priceRange,
+    setPriceRange: updatePriceRange,
+    categoryTree,
+    openParents,
+    toggleParent,
+    filtered,
+    handleClear,
+    hasActiveFilters,
+    headerCategoryIds,
+    setHeaderCategoryIds: updateHeaderCategoryIds
+  };
+}

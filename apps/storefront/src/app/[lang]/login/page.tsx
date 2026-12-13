@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { AuthForm } from "@/components/auth/auth-forms";
-import { resolveStorefrontPageContext } from "@/lib/storefront-page-context";
+import { AuthForm } from "@/features/auth/components/auth-forms";
+import { resolveStorefrontPageContext } from "@/server/storefront-page-context";
 
 export default async function LoginPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang, dict } = await resolveStorefrontPageContext(params);
@@ -14,6 +14,6 @@ export default async function LoginPage({ params }: { params: Promise<{ lang: st
     </main>
   );
 }
-import { noIndexMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/server/seo";
 
 export const metadata = noIndexMetadata();

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getDict } from "@capella/shared";
-import { ProductGrid } from "@/components/products/grid/product-grid";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { fetchCategories, fetchProducts } from "@/lib/api/client";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
+import { ProductGrid } from "@/features/catalog/components/grid/product-grid";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { fetchCategories, fetchProducts } from "@/infrastructure/api/client";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
 
 export async function generateMetadata({
   params

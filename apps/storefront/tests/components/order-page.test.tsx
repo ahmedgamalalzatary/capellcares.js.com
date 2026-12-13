@@ -20,11 +20,11 @@ vi.mock("@capella/shared", () => ({
   languages: ["en", "ar"]
 }));
 
-vi.mock("@/components/layout/breadcrumb", () => ({
+vi.mock("@/shared/components/breadcrumb", () => ({
   Breadcrumb: () => createElement("nav", {}, "breadcrumb")
 }));
 
-vi.mock("@/components/orders/order-detail-view", () => ({
+vi.mock("@/features/orders/components/order-detail-view", () => ({
   OrderDetailView: ({ orderId }: { orderId: number }) => createElement("div", {}, `detail-${orderId}`)
 }));
 

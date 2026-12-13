@@ -1,19 +1,19 @@
 import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { dir, getDict } from "@capella/shared";
-import { CartProvider } from "@/components/providers/cart-provider";
-import { WishlistProvider } from "@/components/providers/wishlist-provider";
-import { AuthProvider } from "@/components/providers/auth-provider";
-import { ReviewPromptProvider } from "@/components/providers/review-prompt-provider";
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
-import { AskCapellaButton } from "@/components/ask-capella/ask-capella-button";
-import { BackToTop } from "@/components/shop/back-to-top";
-import { fetchAnnouncements, fetchCategories, fetchCollections, fetchOffers } from "@/lib/api/client";
-import { buildHeaderMenu } from "@/lib/header-menu";
-import { buildNav } from "@/lib/nav";
-import { buildLocaleMetadata, organizationJsonLd, websiteJsonLd, serializeJsonLd } from "@/lib/seo";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
+import { CartProvider } from "@/features/cart/state/cart-provider";
+import { WishlistProvider } from "@/features/wishlist/state/wishlist-provider";
+import { AuthProvider } from "@/features/auth/state/auth-provider";
+import { ReviewPromptProvider } from "@/features/reviews/state/review-prompt-provider";
+import { Header } from "@/shell/header";
+import { Footer } from "@/shell/footer";
+import { AskCapellaButton } from "@/features/ask-capella/components/ask-capella-button";
+import { BackToTop } from "@/shell/back-to-top";
+import { fetchAnnouncements, fetchCategories, fetchCollections, fetchOffers } from "@/infrastructure/api/client";
+import { buildHeaderMenu } from "@/shell/lib/header-menu";
+import { buildNav } from "@/shell/lib/nav";
+import { buildLocaleMetadata, organizationJsonLd, websiteJsonLd, serializeJsonLd } from "@/server/seo";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
 
 import { Document, metadata } from "../document";
 

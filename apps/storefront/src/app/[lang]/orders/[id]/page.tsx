@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { getDict } from "@capella/shared";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { OrderDetailView } from "@/components/orders/order-detail-view";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { OrderDetailView } from "@/features/orders/components/order-detail-view";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
 
 export default async function OrderPage({ params }: { params: Promise<{ lang: string; id: string }> }) {
   const { id } = await params;
@@ -18,6 +18,6 @@ export default async function OrderPage({ params }: { params: Promise<{ lang: st
     </main>
   );
 }
-import { noIndexMetadata } from "@/lib/seo";
+import { noIndexMetadata } from "@/server/seo";
 
 export const metadata = noIndexMetadata();

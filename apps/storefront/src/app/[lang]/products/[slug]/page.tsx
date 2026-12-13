@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { pickLang } from "@capella/shared";
-import { ProductDetail } from "@/components/products/product-detail";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { buildCategoryHref } from "@/lib/category-links";
-import { buildSetOptions } from "@/lib/complete-set";
+import { ProductDetail } from "@/features/products/components/product-detail";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { buildCategoryHref } from "@/shared/lib/category-links";
+import { buildSetOptions } from "@/features/products/lib/complete-set";
 import {
   fetchProductBySlug,
   fetchProductDetailBySlug,
@@ -14,9 +14,9 @@ import {
   getCategoryById,
   getCategoryPath,
   getOffersForProduct
-} from "@/lib/api/client";
-import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/lib/storefront-detail-page";
-import { breadcrumbJsonLd, buildProductMetadata, productJsonLd } from "@/lib/seo";
+} from "@/infrastructure/api/client";
+import { requireStorefrontValue, resolveStorefrontSlugPageContext, StorefrontJsonLd } from "@/server/storefront-detail-page";
+import { breadcrumbJsonLd, buildProductMetadata, productJsonLd } from "@/server/seo";
 
 export async function generateMetadata({
   params

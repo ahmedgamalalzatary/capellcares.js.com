@@ -8,7 +8,7 @@ import {
   storefrontOfferContract,
   storefrontProductContract
 } from "@capella/shared/tests/contracts";
-import { fetchAdvices, fetchCategories, fetchOffers, fetchProducts } from "@/lib/api/client";
+import { fetchAdvices, fetchCategories, fetchOffers, fetchProducts } from "@/infrastructure/api/client";
 
 const productBoundaryPayload = {
   id: 101,
@@ -254,7 +254,7 @@ describe("storefront client contracts", () => {
     vi.stubGlobal("window", undefined);
     vi.resetModules();
 
-    const { fetchProducts: fetchProductsWithEnv } = await import("@/lib/api/client");
+    const { fetchProducts: fetchProductsWithEnv } = await import("@/infrastructure/api/client");
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

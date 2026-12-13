@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getDict } from "@capella/shared";
-import { CollectionGrid } from "@/components/collections/collection-grid";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { fetchCategories, fetchCollections } from "@/lib/api/client";
-import { resolveStorefrontLang } from "@/lib/storefront-page-context";
-import { breadcrumbJsonLd, buildCollectionsMetadata, serializeJsonLd } from "@/lib/seo";
+import { CollectionGrid } from "@/features/collections/components/collection-grid";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { fetchCategories, fetchCollections } from "@/infrastructure/api/client";
+import { resolveStorefrontLang } from "@/server/storefront-page-context";
+import { breadcrumbJsonLd, buildCollectionsMetadata, serializeJsonLd } from "@/server/seo";
 
 export async function generateMetadata({
   params

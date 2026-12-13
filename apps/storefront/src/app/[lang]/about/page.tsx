@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { StaticPage } from "@/components/pages/static-page";
-import { resolveStorefrontLang, resolveStorefrontPageContext } from "@/lib/storefront-page-context";
-import { buildStaticPageMetadata } from "@/lib/seo";
+import { StaticPage } from "@/features/content/components/static-page";
+import { resolveStorefrontLang, resolveStorefrontPageContext } from "@/server/storefront-page-context";
+import { buildStaticPageMetadata } from "@/server/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const lang = await resolveStorefrontLang(params);

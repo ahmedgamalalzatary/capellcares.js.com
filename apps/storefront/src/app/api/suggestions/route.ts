@@ -1,4 +1,4 @@
-import { fetchProducts } from "@/lib/api/client";
+import { fetchProducts } from "@/infrastructure/api/client";
 
 export async function GET(request: Request) {
   const lang = new URL(request.url).searchParams.get("lang") === "en" ? "en" : "ar";

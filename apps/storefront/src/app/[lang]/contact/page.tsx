@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Breadcrumb } from "@/components/layout/breadcrumb";
-import { ContactView } from "@/components/contact/contact-view";
-import { resolveStorefrontLang, resolveStorefrontPageContext } from "@/lib/storefront-page-context";
-import { buildContactMetadata } from "@/lib/seo";
+import { Breadcrumb } from "@/shared/components/breadcrumb";
+import { ContactView } from "@/features/contact/components/contact-view";
+import { resolveStorefrontLang, resolveStorefrontPageContext } from "@/server/storefront-page-context";
+import { buildContactMetadata } from "@/server/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const lang = await resolveStorefrontLang(params);

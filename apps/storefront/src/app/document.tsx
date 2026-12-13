@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { Language } from "@capella/shared";
 import "./globals.css";
 import { dir } from "@capella/shared";
-import { cn } from "@/lib/utils";
-import { buildRootMetadata } from "@/lib/seo";
+import { cn } from "@/shared/lib/utils";
+import { buildRootMetadata } from "@/server/seo";
 
 export const metadata = buildRootMetadata();
 
