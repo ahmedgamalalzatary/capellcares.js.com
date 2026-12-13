@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { withPreviousSchema } from "./helpers/migration-schema.js";
 
 const migrationSql = readFileSync(
   resolve(import.meta.dirname, "../drizzle/migrations/0068_shop_page_blocks.sql"),
@@ -10,6 +11,45 @@ const migrationSql = readFileSync(
 
 const statements = migrationSql.split("--> statement-breakpoint").map((statement) => statement.trim());
 const indexOf = (prefix: string) => statements.findIndex((statement) => statement.startsWith(prefix));
+
+test("shop page blocks migration upgrades a populated previous schema and keeps the surviving slots in order", async () => {
+  await withPreviousSchema("0068_shop_page_blocks", async (schema) => {
+    await schema.query("SET FOREIGN_KEY_CHECKS = 0");
+    await schema.query("DELETE FROM shop_media_section_items");
+    await schema.query("DELETE FROM shop_media_sections");
+    await schema.query(`INSERT INTO shop_media_sections (id, slot) VALUES
+      (1, 1), (2, 2), (3, 3), (4, 4), (5, 5)`);
+    await schema.query(`INSERT INTO shop_media_section_items (section_id, en_image_path, target_type, sort_order) VALUES
+      (1, '/one.jpg', 'shop', 0), (3, '/three.jpg', 'shop', 0), (5, '/five.jpg', 'shop', 1)`);
+    await schema.query("SET FOREIGN_KEY_CHECKS = 1");
+
+    await schema.migrateTarget();
+
+    const blocks = await schema.query(`SELECT type, block_key, media_section_id, sort_order
+      FROM shop_page_blocks ORDER BY sort_order`);
+    assert.deepEqual(blocks.map((block) => ({ type: block.type, block_key: block.block_key,
+      media_section_id: block.media_section_id, sort_order: block.sort_order })), [
+      { type: "media", block_key: "media:1", media_section_id: 1, sort_order: 1 },
+      { type: "category_tiles", block_key: "category_tiles", media_section_id: null, sort_order: 2 },
+      { type: "offers", block_key: "offers", media_section_id: null, sort_order: 3 },
+      { type: "collections", block_key: "collections", media_section_id: null, sort_order: 5 },
+      { type: "media", block_key: "media:3", media_section_id: 3, sort_order: 6 },
+      { type: "bestsellers", block_key: "bestsellers", media_section_id: null, sort_order: 7 },
+      { type: "new", block_key: "new", media_section_id: null, sort_order: 9 },
+      { type: "media", block_key: "media:5", media_section_id: 5, sort_order: 10 }
+    ]);
+
+    const sections = await schema.query("SELECT id FROM shop_media_sections ORDER BY id");
+    assert.deepEqual(sections.map((row) => row.id), [1, 3, 5], "only picture slots with items survive");
+    const items = await schema.query("SELECT section_id, en_image_path FROM shop_media_section_items ORDER BY section_id");
+    assert.deepEqual(items.map((row) => [row.section_id, row.en_image_path]),
+      [[1, "/one.jpg"], [3, "/three.jpg"], [5, "/five.jpg"]], "items keep their links to the surviving sections");
+
+    const slotColumn = await schema.query(`SELECT COLUMN_NAME FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shop_media_sections' AND COLUMN_NAME = 'slot'`);
+    assert.deepEqual(slotColumn, [], "the slot column is dropped only after the order was written");
+  });
+});
 
 test("shop page blocks migration lays out today's shop page: banner, category tiles, offers, picture 2, collections, picture 3, bestsellers, picture 4, new, picture 5", () => {
   const insert = statements.find((statement) => statement.startsWith("INSERT INTO `shop_page_blocks`"));

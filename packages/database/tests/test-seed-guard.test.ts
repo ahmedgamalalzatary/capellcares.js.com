@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
+import { eq } from "drizzle-orm";
 
+import { db } from "../src/db.js";
+import { customers } from "../drizzle/schema.js";
 import { clearTestSeed } from "./helpers/test-seed.js";
 
 /** `clearTestSeed` truncates every seeded table, so a misconfigured connection would destroy real data.
@@ -27,6 +30,12 @@ test("clearTestSeed proceeds against an explicitly disposable schema", async () 
   process.env.NODE_ENV = "test";
   process.env.TEST_DATABASE_URL = "mysql://root:pass@localhost:3306/capella_test";
 
+  // A sentinel proves the reset did work rather than merely returning without throwing.
+  await db.insert(customers).values({ name: "Guard sentinel", email: "sentinel-guard@capella.test", passwordHash: "unused" });
+  assert.equal((await db.select().from(customers).where(eq(customers.email, "sentinel-guard@capella.test"))).length, 1);
+
   // No rejection: the guard permits this target, so the real reset runs against the live pool (which was connected to the actual test schema at import time).
   await clearTestSeed();
+  assert.equal((await db.select().from(customers).where(eq(customers.email, "sentinel-guard@capella.test"))).length, 0,
+    "an allowed reset must actually remove the sentinel row");
 });

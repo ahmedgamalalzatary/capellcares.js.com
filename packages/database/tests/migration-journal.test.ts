@@ -8,6 +8,14 @@ import test from "node:test";
 // Already applied everywhere before this check existed; kept as is because rewriting history would re-run it.
 const LEGACY_OUT_OF_ORDER = new Set(["0008_lumpy_rhino"]);
 
+test("the migration journal is non-empty and has unique entries", () => {
+  const journal = JSON.parse(readFileSync(resolve(import.meta.dirname, "../drizzle/migrations/meta/_journal.json"), "utf8")) as { entries: Array<{ idx: number; when: number; tag: string }> };
+
+  assert.ok(journal.entries.length > 0, "an empty journal must not pass the order loop");
+  assert.equal(new Set(journal.entries.map((entry) => entry.tag)).size, journal.entries.length, "migration tags must be unique");
+  assert.equal(new Set(journal.entries.map((entry) => entry.idx)).size, journal.entries.length, "migration indexes must be unique");
+});
+
 test("migration timestamps increase with their order", () => {
   const journal = JSON.parse(readFileSync(resolve(import.meta.dirname, "../drizzle/migrations/meta/_journal.json"), "utf8")) as { entries: Array<{ idx: number; when: number; tag: string }> };
   for (let index = 1; index < journal.entries.length; index += 1) {
