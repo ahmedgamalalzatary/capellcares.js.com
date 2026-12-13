@@ -2,6 +2,45 @@
 
 This guide is ordered by the normal flow of commands: prepare env, build/start, create or update schema, seed if needed, then verify.
 
+**For a normal production deploy, use the scripts in `deploy/`** (next section). The manual flows further down stay for a fresh database, recovery and local Docker.
+
+## Production deploy scripts
+
+Run from the repository root on your PC (Git Bash). They build whatever is on `origin/main`, so push first.
+
+One-time setup: copy `deploy/deploy.env.example` to `deploy/.env.deploy` (git-ignored) and fill in the server, SSH key and folder. Never commit the real file.
+
+| Command | What it does |
+| --- | --- |
+| `bash deploy/deploy.sh` | Full deploy: API + storefront + ERP. Runs migrations (the `migrate` service) first |
+| `bash deploy/deploy.sh storefront` | Storefront only. Uses `--no-deps`, so the API keeps running |
+| `bash deploy/deploy.sh erp` | ERP only, also `--no-deps` |
+| `bash deploy/deploy.sh api` | API only (runs migrations first) |
+| `bash deploy/deploy.sh api storefront` | Any combination |
+| `bash deploy/deploy.sh storefront --no-cache` | Rebuild without Docker's layer cache (recovery only, see Cache Policy) |
+| `bash deploy/deploy.sh storefront --no-warm` | Skip the cache warm-up |
+| `bash deploy/status.sh` | Deployed commit, containers, public health checks |
+| `bash deploy/logs.sh api [LINES]` | Recent logs of one service (`api`, `storefront`, `erp`, `mysql`, `migrate`, `openwa`) |
+| `bash deploy/warm-cache.sh` | Visit every sitemap page once (about 70 s); also a smoke test |
+| `bash deploy/nginx-apply.sh` | Install `deploy/nginx/*.conf` on the server, `nginx -t`, reload; restores the previous files if the check fails |
+
+What `deploy.sh` does, in order:
+1. Refuses if you have commits that are not on `origin/main`.
+2. Takes a server lock, so only one deploy runs at a time.
+3. Refuses if the server checkout has local changes.
+4. `git pull --ff-only`.
+5. Database backup to `/root/db-backups/capellastore_predeploy_<time>.sql.gz`, checked for "Dump completed".
+6. `docker compose build` for the chosen services.
+7. `docker compose up --detach`. Storefront/ERP-only deploys use `--no-deps`: without it, Compose re-runs the `migrate` service the storefront depends on through the API, which recreates the API and drops it for a few seconds.
+8. Waits up to 3 minutes for each container to report healthy.
+9. Checks the public API health, storefront and ERP health URLs.
+10. When the storefront was deployed, warms its page cache (`warm-cache.sh`): a new storefront container starts with an empty page cache, and under load its first visitors waited seconds for each page (load test, 2026-12-13).
+11. Deletes the backup. On any failure the backup is kept and its path printed.
+
+### Storefront nginx cache
+
+nginx keeps storefront pages for 20 seconds and `/_next/image` results for a day (per URL and image format), and never stores pages the storefront marks `no-store` or `private` (search, payment result) or responses that set a cookie. The storefront itself refreshes cached pages every 60 seconds, and ERP edits refresh it at once through `/api/revalidate`, so an edit shows on the site within 20 seconds. The response header `X-Cache` shows `HIT`, `MISS`, `STALE`, `UPDATING` or `BYPASS`. Files: `deploy/nginx/`; install with `bash deploy/nginx-apply.sh`.
+
 ## Environment Files
 
 - `.env`: local non-Docker development.
@@ -33,7 +72,7 @@ Compose sets runtime memory limits directly in `docker-compose.yml`:
 | --- | --- | --- |
 | MySQL | 466 MiB | 768 MiB |
 | API | 414 MiB | 768 MiB |
-| Storefront | 760 MiB | 1280 MiB |
+| Storefront | 1,122 MiB (15-min soak, 2026-12-13) | 1536 MiB |
 | ERP | 79 MiB | 384 MiB |
 | Migrations | Not measured | 768 MiB (provisional) |
 
@@ -373,9 +412,11 @@ Restart only the changed service after a targeted rebuild:
 
 ```bash
 docker compose --env-file .env.production up -d api
-docker compose --env-file .env.production up -d storefront
-docker compose --env-file .env.production up -d erp
+docker compose --env-file .env.production up -d --no-deps storefront
+docker compose --env-file .env.production up -d --no-deps erp
 ```
+
+Use `--no-deps` for the storefront and ERP. Without it, Compose also re-runs their dependency chain (`migrate`, then the API), and the API restarts for a few seconds.
 
 If API code or schema changed and storefront / ERP depend on that new behavior:
 
@@ -527,7 +568,7 @@ Targeted rebuild:
 
 ```bash
 docker compose --env-file .env.production build storefront
-docker compose --env-file .env.production up -d storefront
+docker compose --env-file .env.production up -d --no-deps storefront
 ```
 
 Use `--no-cache` only as a recovery tool, not as the default. Typical reasons:
