@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { AdminReview } from "@capella/shared";
 import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
 import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
@@ -12,8 +11,7 @@ import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
 import { useServerPage } from "@/shared/hooks/use-server-page";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { ReviewsTable } from "@/features/reviews/components/reviews-table";
-import { api } from "@/infrastructure/api/client";
-import { showErrorToast } from "@/shared/lib/errors";
+import { useReviewModeration } from "@/features/reviews/hooks/use-review-moderation";
 import { formatNumber } from "@/shared/lib/format";
 import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 
@@ -28,25 +26,15 @@ const REVIEWS_LIST = {
 export default function ReviewsPage() {
   const { user } = useAdminAuth();
   const canReadReviews = hasErpPermission(user, "reviews.read");
-  const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const list = usePaginatedList({ listId: "reviews", schema: REVIEWS_LIST, searchDelay: 300 });
   const server = useServerPage<AdminReview>(canReadReviews && list.ready ? `/api/erp/reviews?${list.requestQuery}` : null);
+  const { pendingDelete, setPendingDelete, mutate } = useReviewModeration(server.reload);
 
   if (!canReadReviews) {
     return (
       <ForbiddenPage title="التقييمات" crumbs={[{ label: "التقييمات" }]} message="لا تملكين صلاحية الوصول إلى التقييمات." />
     );
   }
-
-  const mutate = async (action: "toggle" | "delete", id: number) => {
-    try {
-      if (action === "toggle") await api.post(`/api/erp/reviews/${id}/toggle-status`);
-      else await api.del(`/api/erp/reviews/${id}`);
-      await server.reload();
-    } catch (mutationError) {
-      showErrorToast(mutationError, "تعذر تحديث التقييم. حاولي مرة أخرى.");
-    }
-  };
 
   const canToggle = hasErpPermission(user, "reviews.toggle_status");
   const canDelete = hasErpPermission(user, "reviews.soft_delete");

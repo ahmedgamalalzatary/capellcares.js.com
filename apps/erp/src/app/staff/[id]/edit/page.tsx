@@ -1,63 +1,21 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use } from "react";
 import { notFound, useRouter } from "next/navigation";
 import { StaffEditorForm } from "@/features/staff/components/staff-editor-form";
 import { toFormState } from "@/features/staff/lib/staff-form-state";
-import type { StaffUser } from "@/features/staff/types";
 import { ForbiddenPage } from "@/shell/permission-gate";
 import { AdminShell } from "@/shell/admin-shell";
-import { useAdminAuth } from "@/features/auth/admin-auth";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { api } from "@/infrastructure/api/client";
-import { getErrorMessage } from "@/shared/lib/errors";
+import { useStaffEditor } from "@/features/staff/hooks/use-staff-editor";
 
 export default function StaffEditPage({ params }: { params: Promise<{ id: string }> }) {
-  const { user, hydrated } = useAdminAuth();
   const router = useRouter();
   const { id } = use(params);
   const staffId = Number(id);
-  const [staffUser, setStaffUser] = useState<StaffUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [missing, setMissing] = useState(false);
-
-  useEffect(() => {
-    if (!hydrated || user?.role !== "admin") {
-      return;
-    }
-
-    if (!Number.isInteger(staffId) || staffId <= 0) {
-      setMissing(true);
-      setLoading(false);
-      return;
-    }
-
-    let active = true;
-    setLoading(true);
-    setError(null);
-    setMissing(false);
-
-    api.get<{ item: StaffUser }>(`/api/erp/staff/${staffId}`)
-      .then((response) => {
-        if (active) setStaffUser(response.item);
-      })
-      .catch((loadError: Error & { status?: number }) => {
-        if (!active) return;
-        if (loadError.status === 404) {
-          setMissing(true);
-          return;
-        }
-        setError(getErrorMessage(loadError));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => { active = false; };
-  }, [hydrated, staffId, user?.role]);
+  const { user, hydrated, staffUser, loading, error, missing } = useStaffEditor(staffId);
 
   if (!hydrated || !user) {
     return null;
