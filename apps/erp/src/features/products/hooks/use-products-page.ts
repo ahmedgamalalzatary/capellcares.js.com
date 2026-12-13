@@ -10,7 +10,7 @@ import { moveItem } from "@/shared/lib/array";
 import { sortRows } from "@/shared/lib/table-sort";
 import type { ListSchema } from "@/shared/lib/pagination";
 import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
-import { PRODUCT_SORT_COLUMNS, productSortAccessors, type ProductSortKey } from "@/features/products/components/products-table";
+import { PRODUCT_SORT_COLUMNS, productSortAccessors, type ProductSortKey } from "@/features/products/lib/product-sort";
 
 const PRODUCTS_LIST = {
   filters: {
