@@ -1,8 +1,7 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use } from "react";
 import { notFound } from "next/navigation";
-import type { RelatedItemRef } from "@capella/shared";
 import { ForbiddenPage } from "@/shell/permission-gate";
 import { useAdminAuth } from "@/features/auth/admin-auth";
 import { AdminShell } from "@/shell/admin-shell";
@@ -12,10 +11,9 @@ import { buildRelatedOptions } from "@/shared/catalog/related-options";
 import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
-import { api } from "@/infrastructure/api/client";
-import { getErrorMessage } from "@/shared/lib/errors";
 import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
 import { useStore } from "@/infrastructure/store";
+import { useBundleEditorData } from "@/features/bundles/hooks/use-bundle-editor-data";
 
 export default function EditOfferPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();
@@ -27,28 +25,7 @@ export default function EditOfferPage({ params }: { params: Promise<{ id: string
   const loaded = useStore((s) => s.loaded);
   const error = useStore((s) => s.error);
   const offer = offers.find((o) => o.id === Number(id));
-
-  const [relatedItems, setRelatedItems] = useState<RelatedItemRef[] | null>(null);
-  const [relatedItemsError, setRelatedItemsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setRelatedItems(null);
-    setRelatedItemsError(null);
-    api
-      .get<{ relatedItems?: RelatedItemRef[] }>(`/api/erp/offers/${id}`)
-      .then((detail) => {
-        if (active) setRelatedItems(detail.relatedItems ?? []);
-      })
-      .catch((error) => {
-        if (active) {
-          setRelatedItemsError(getErrorMessage(error, "تعذر تحميل العناصر المرتبطة."));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [id]);
+  const { relatedItems, error: relatedItemsError, loading: relatedItemsLoading } = useBundleEditorData(`/api/erp/offers/${id}`);
 
   if (!canReadErpModule(user, "offers")) {
     return (
@@ -84,7 +61,7 @@ export default function EditOfferPage({ params }: { params: Promise<{ id: string
 
   if (!offer) return notFound();
 
-  if (relatedItems === null && !relatedItemsError) {
+  if (relatedItemsLoading) {
     return (
       <AdminShell title={`تعديل: ${offer.name.ar}`} crumbs={[{ label: "العروض", href: "/offers" }, { label: "تعديل" }]}>
         <FormSkeleton />

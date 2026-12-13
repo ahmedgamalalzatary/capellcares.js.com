@@ -1,8 +1,7 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use } from "react";
 import { notFound } from "next/navigation";
-import type { RelatedItemRef } from "@capella/shared";
 import { ForbiddenPage } from "@/shell/permission-gate";
 import { useAdminAuth } from "@/features/auth/admin-auth";
 import { CollectionForm } from "@/features/collections/components/collection-form";
@@ -12,10 +11,9 @@ import { Alert } from "@/shared/components/ui/alert";
 import { Card } from "@/shared/components/ui/card";
 import { FormSkeleton } from "@/shared/components/ui/skeleton";
 import { AdminShell } from "@/shell/admin-shell";
-import { api } from "@/infrastructure/api/client";
-import { getErrorMessage } from "@/shared/lib/errors";
 import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
 import { useStore } from "@/infrastructure/store";
+import { useBundleEditorData } from "@/features/bundles/hooks/use-bundle-editor-data";
 
 export default function EditCollectionPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = useAdminAuth();
@@ -27,28 +25,7 @@ export default function EditCollectionPage({ params }: { params: Promise<{ id: s
   const loaded = useStore((s) => s.loaded);
   const error = useStore((s) => s.error);
   const collection = collections.find((item) => item.id === Number(id));
-
-  const [relatedItems, setRelatedItems] = useState<RelatedItemRef[] | null>(null);
-  const [relatedItemsError, setRelatedItemsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setRelatedItems(null);
-    setRelatedItemsError(null);
-    api
-      .get<{ relatedItems?: RelatedItemRef[] }>(`/api/erp/collections/${id}`)
-      .then((detail) => {
-        if (active) setRelatedItems(detail.relatedItems ?? []);
-      })
-      .catch((fetchError) => {
-        if (active) {
-          setRelatedItemsError(getErrorMessage(fetchError, "تعذر تحميل العناصر المرتبطة."));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [id]);
+  const { relatedItems, error: relatedItemsError, loading: relatedItemsLoading } = useBundleEditorData(`/api/erp/collections/${id}`);
 
   if (!canReadErpModule(user, "collections")) {
     return (
@@ -84,7 +61,7 @@ export default function EditCollectionPage({ params }: { params: Promise<{ id: s
 
   if (!collection) return notFound();
 
-  if (relatedItems === null && !relatedItemsError) {
+  if (relatedItemsLoading) {
     return (
       <AdminShell title={`تعديل: ${collection.name.ar}`} crumbs={[{ label: "المجموعات", href: "/collections" }, { label: "تعديل" }]}>
         <FormSkeleton />
