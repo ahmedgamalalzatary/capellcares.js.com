@@ -10,10 +10,19 @@ test("the search overlay locks the page, closes on Escape and unlocks it", async
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe("hidden");
   await expect(page.getByRole("dialog", { name: "Search products" })).toBeVisible();
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const before = await scrollY();
+  await page.mouse.move(5, 400);
+  await page.mouse.wheel(0, 400);
+  await page.evaluate(() => new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(await scrollY()).toBe(before);
 
   await page.keyboard.press("Escape");
 
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.mouse.wheel(0, 400);
+  await expect.poll(scrollY).toBeGreaterThan(before);
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe("");
 });
 
@@ -40,7 +49,9 @@ test("the media lightbox locks scrolling, closes on Escape and restores focus", 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/en/products/serum");
 
-  await page.getByTestId("product-media-main").click();
+  const opener = page.getByRole("button", { name: "View all media", exact: true });
+  await opener.focus();
+  await page.keyboard.press("Enter");
 
   const lightbox = page.getByTestId("product-lightbox");
   await expect(lightbox).toBeVisible();
@@ -51,7 +62,7 @@ test("the media lightbox locks scrolling, closes on Escape and restores focus", 
 
   await expect(lightbox).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe("");
-  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("BUTTON");
+  await expect(opener).toBeFocused();
 });
 
 test("the review dialog traps focus, closes on Escape and restores the opener", async ({ page }) => {
@@ -64,6 +75,14 @@ test("the review dialog traps focus, closes on Escape and restores the opener", 
   const dialog = page.getByRole("dialog").filter({ hasText: "Customer reviews" });
   await expect(dialog).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+
+  // The single-page fixture has only the close button in the tab cycle.
+  const close = dialog.getByRole("button");
+  await expect(close).toBeFocused();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key);
+    await expect(close).toBeFocused();
+  }
 
   await page.keyboard.press("Escape");
 

@@ -225,8 +225,8 @@ async function ensureCategory(input: {
   return category!;
 }
 
-export async function rebuildCategoryPaths() {
-  const rows = await db
+export async function rebuildCategoryPaths(executor: Pick<typeof db, "select" | "transaction"> = db) {
+  const rows = await executor
     .select({ id: categories.id, parentId: categories.parentId })
     .from(categories);
   const byId = new Map(rows.map((row) => [row.id, row]));
@@ -245,7 +245,7 @@ export async function rebuildCategoryPaths() {
     }
   }
 
-  await db.transaction(async (tx) => {
+  await executor.transaction(async (tx) => {
     await tx.delete(categoryPaths);
     if (pathRows.length > 0) {
       await tx.insert(categoryPaths).values(pathRows);

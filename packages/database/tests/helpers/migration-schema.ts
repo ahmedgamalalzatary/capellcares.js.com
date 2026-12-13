@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 
 /** Builds a disposable schema at the revision immediately before `targetTag`, lets a test seed legacy data,
@@ -16,6 +17,7 @@ export type MigrationSchema = {
   /** Applies the target migration file's statements, in order. */
   migrateTarget: () => Promise<void>;
   schemaName: string;
+  db: ReturnType<typeof drizzle>;
 };
 
 let counter = 0;
@@ -55,6 +57,7 @@ export async function withPreviousSchema(targetTag: string, body: (schema: Migra
       for (const statement of statementsFor(entry.tag)) await connection.query(statement);
     }
     await body({
+      db: drizzle(connection),
       query: async (sql, params) => {
         const [rows] = await connection.query(sql, params);
         return rows as any[];

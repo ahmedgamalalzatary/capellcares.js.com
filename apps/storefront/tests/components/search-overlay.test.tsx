@@ -99,6 +99,19 @@ vi.mock("@/lib/api/client", () => {
 import { SearchOverlay } from "@/components/layout/header/search-overlay";
 
 describe("SearchOverlay", () => {
+  it("restores both page scroll settings when unmounted while open", () => {
+    const html = document.documentElement;
+    const body = document.body;
+    const previous = [html.style.overflow, body.style.overflow];
+    const { unmount } = render(createElement(SearchOverlay, {
+      lang: "en", dict: getDict("en"), open: true, onClose: vi.fn()
+    }));
+    expect([html.style.overflow, body.style.overflow]).toEqual(["hidden", "hidden"]);
+    unmount();
+    expect([html.style.overflow, body.style.overflow]).toEqual(previous);
+  });
+
+
   const mockPointer = (fine: boolean) => {
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
       matches: fine && query.includes("pointer: fine"),

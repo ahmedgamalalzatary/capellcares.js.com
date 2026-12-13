@@ -51,6 +51,7 @@ describe("ReviewSummary dialog", () => {
   });
 
   it("keeps concurrent dialogs isolated until the final modal closes", () => {
+    const originalOverflow = document.body.style.overflow;
     const firstClose = vi.fn();
     const secondClose = vi.fn();
     function ModalHarness({ open, onClose, name }: { open: boolean; onClose: () => void; name: string }) {
@@ -81,6 +82,8 @@ describe("ReviewSummary dialog", () => {
     ));
     expect(screen.getByTestId("background")).toHaveAttribute("aria-hidden", "true");
 
+    expect(document.body.style.overflow).toBe("hidden");
     unmount();
+    expect(document.body.style.overflow).toBe(originalOverflow);
   });
 });

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { swipe } from "./touch";
 
 const viewports = [
   { label: "desktop", width: 1280, height: 600, hasTouch: false },
@@ -6,18 +7,20 @@ const viewports = [
 ] as const;
 
 for (const viewport of viewports) {
-  test(`${viewport.label} viewport scrolls a static page with the page itself, not a locked body`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.goto("/en/about");
+  test.describe(viewport.label, () => {
+    test.use({ hasTouch: viewport.hasTouch, isMobile: viewport.hasTouch, viewport: { width: viewport.width, height: viewport.height } });
 
-    await expect(page.getByRole("heading", { level: 1, name: "About Us" })).toBeVisible();
-
-    const scrollable = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-    expect(scrollable).toBeGreaterThan(200);
-
-    await page.mouse.move(viewport.width / 2, viewport.height / 2);
-    await page.mouse.wheel(0, 600);
-
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    test("scrolls the page with the viewport's input device", async ({ page }) => {
+      await page.goto("/en/about");
+      await expect(page.getByRole("heading", { level: 1, name: "About Us" })).toBeVisible();
+      const x = viewport.width / 2;
+      if (viewport.hasTouch) {
+        await swipe(page, x, 540, 0, -320);
+      } else {
+        await page.mouse.move(x, viewport.height / 2);
+        await page.mouse.wheel(0, 600);
+      }
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
   });
 }

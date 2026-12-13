@@ -1298,10 +1298,11 @@ test("a rolled-back payment leaves no audit row claiming it was processed", asyn
   const duplicate = { ...paidTransaction(9413, 8413) };
   // Corrupt the stored snapshot so the happy path throws after deciding to create an order.
   const [attempt] = await db.select().from(paymentAttempts).where(eq(paymentAttempts.paymobOrderId, "9413"));
-  await db.update(checkoutSessions).set({ shippingSnapshot: "not-valid-snapshot" })
+  const shippingSnapshot = "!SHIP9413";
+  await db.update(checkoutSessions).set({ shippingSnapshot })
     .where(eq(checkoutSessions.id, attempt!.checkoutSessionId));
   await assert.rejects(processPaymobTransaction(duplicate, { audit: { transaction: duplicate } }),
-    (error: unknown) => error instanceof SyntaxError,
+    (error: unknown) => error instanceof SyntaxError && error.message.includes(shippingSnapshot),
     "the corrupt shipping snapshot must be the cause, not an earlier failure");
   assert.equal((await db.select().from(orders).where(eq(orders.email, "rollback2@example.com"))).length, 0,
     "no order survives the rollback");
