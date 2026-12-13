@@ -56,6 +56,7 @@ export class ErpStore {
   error: string | null = null;
   private listeners = new Set<Listener>();
   private latestRefetchId = 0;
+  private layoutRevision = 0;
   private lastLoadedAt = 0;
   private loadedUserKey: string | null = null;
   private browserRefreshBound = false;
@@ -98,13 +99,13 @@ export class ErpStore {
     };
   }
 
-  private resetData() {
+  private resetData(keepLayout: boolean) {
     this.products = [];
     this.categories = [];
     this.collections = [];
     this.offers = [];
     this.advices = [];
-    this.shopPageBlocks = [];
+    if (!keepLayout) this.shopPageBlocks = [];
     this.announcements = [];
     this.announcementBarStatus = "active";
     this.sales = this.createEmptySales();
@@ -127,6 +128,7 @@ export class ErpStore {
 
   async refetch() {
     const reqId = ++this.latestRefetchId;
+    const layoutRevision = this.layoutRevision;
     this.loading = true;
     this.emit();
     try {
@@ -138,9 +140,12 @@ export class ErpStore {
       if (reqId !== this.latestRefetchId) {
         return;
       }
-      this.resetData();
+      // A layout saved while other requests were pending supersedes only the layout preload.
+      const keepLayout = layoutRevision !== this.layoutRevision;
+      this.resetData(keepLayout);
       let firstError: unknown = null;
       results.forEach((result, index) => {
+        if (keepLayout && requests[index]?.isLayout) return;
         if (result.status === "fulfilled") {
           requests[index]?.assign(result.value, this);
           return;
@@ -277,6 +282,7 @@ export class ErpStore {
         }
       },
       canRead("shop_media.read") && {
+        isLayout: true,
         load: () => api.get<{ items: ShopPageBlock[] }>("/api/erp/shop-layout"),
         assign: (result: { items: ShopPageBlock[] }, store: ErpStore) => {
           store.shopPageBlocks = result.items;
@@ -303,6 +309,7 @@ export class ErpStore {
         }
       }
     ].filter(Boolean) as Array<{
+      isLayout?: boolean;
       load: () => Promise<unknown>;
       assign: (result: any, store: ErpStore) => void;
     }>;
@@ -434,13 +441,17 @@ export class ErpStore {
    * Unlike the full refetch, a failed reload never swaps the layout for an empty one; it throws ShopLayoutReloadError so the editor can say the save went through.
    */
   async replaceShopLayout(blocks: ShopPageBlockPayload[]) {
+    const userKey = authUserKey(getAdminAuthUser());
     await api.put("/api/erp/shop-layout", { blocks });
+    if (userKey !== authUserKey(getAdminAuthUser())) return;
     let fresh: { items: ShopPageBlock[] };
     try {
       fresh = await api.get<{ items: ShopPageBlock[] }>("/api/erp/shop-layout");
     } catch {
       throw new ShopLayoutReloadError();
     }
+    if (userKey !== authUserKey(getAdminAuthUser())) return;
+    this.layoutRevision++;
     this.shopPageBlocks = fresh.items;
     this.emit();
   }

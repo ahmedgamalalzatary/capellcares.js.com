@@ -179,3 +179,24 @@ test("an online order reserves the add-on and the paid order carries the add-on 
   const [line] = await addonLines(result.orderId!);
   assert.deepEqual([line!.addonId, line!.variantId, line!.qty, Number(line!.lineTotal)], [id, ids.secondVariantId, 3, 0]);
 });
+
+test("a failed stock lookup aborts pricing instead of silently dropping an earned add-on", async (t) => {
+  const { ids, payload } = await checkout();
+  await addon({ triggerType: "product", triggerId: ids.productOneId, addonItemType: "product_variant", addonItemId: ids.secondVariantId });
+  const failure = new Error("stock lookup failed");
+  const select = db.select.bind(db);
+  t.mock.method(db, "select", (fields?: Parameters<typeof db.select>[0]) => {
+    if (fields?.stockQty === productVariants.stockQty) throw failure;
+    return fields ? select(fields) : select();
+  });
+  await assert.rejects(priceCheckout(payload), (error) => error === failure);
+});
+
+test("a soft-deleted add-on still allows the paid cart to be priced", async () => {
+  const { ids, payload } = await checkout();
+  const id = await addon({ triggerType: "product", triggerId: ids.productOneId, addonItemType: "product_variant", addonItemId: ids.secondVariantId });
+  await db.update(productVariants).set({ deletedAt: new Date() }).where(eq(productVariants.id, ids.secondVariantId));
+  const priced = await priceCheckout(payload);
+  assert.deepEqual(priced.addons.unavailable.map((item) => item.addonId), [id]);
+  assert.deepEqual(priced.reservations, [{ variantId: ids.firstVariantId, qty: 3 }]);
+});
