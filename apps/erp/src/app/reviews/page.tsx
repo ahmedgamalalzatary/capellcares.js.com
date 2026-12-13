@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import type { AdminReview } from "@capella/shared";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { AdminListHeader } from "@/components/admin/admin-list-header";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import { useServerPage } from "@/shared/hooks/use-server-page";
+import type { ListSchema } from "@/shared/lib/pagination";
 import { ReviewsTable } from "@/features/reviews/components/reviews-table";
-import { api } from "@/lib/api/client";
-import { showErrorToast } from "@/lib/errors";
-import { formatNumber } from "@/lib/format";
-import { hasErpPermission } from "@/lib/erp-permissions";
+import { useReviewModeration } from "@/features/reviews/hooks/use-review-moderation";
+import { formatNumber } from "@/shared/lib/format";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
 
 const REVIEWS_LIST = {
   filters: {
@@ -27,25 +26,15 @@ const REVIEWS_LIST = {
 export default function ReviewsPage() {
   const { user } = useAdminAuth();
   const canReadReviews = hasErpPermission(user, "reviews.read");
-  const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const list = usePaginatedList({ listId: "reviews", schema: REVIEWS_LIST, searchDelay: 300 });
   const server = useServerPage<AdminReview>(canReadReviews && list.ready ? `/api/erp/reviews?${list.requestQuery}` : null);
+  const { pendingDelete, setPendingDelete, mutate } = useReviewModeration(server.reload);
 
   if (!canReadReviews) {
     return (
       <ForbiddenPage title="التقييمات" crumbs={[{ label: "التقييمات" }]} message="لا تملكين صلاحية الوصول إلى التقييمات." />
     );
   }
-
-  const mutate = async (action: "toggle" | "delete", id: number) => {
-    try {
-      if (action === "toggle") await api.post(`/api/erp/reviews/${id}/toggle-status`);
-      else await api.del(`/api/erp/reviews/${id}`);
-      await server.reload();
-    } catch (mutationError) {
-      showErrorToast(mutationError, "تعذر تحديث التقييم. حاولي مرة أخرى.");
-    }
-  };
 
   const canToggle = hasErpPermission(user, "reviews.toggle_status");
   const canDelete = hasErpPermission(user, "reviews.soft_delete");

@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const upsertProduct = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ upsertProduct })
 }));
 
-import { normalizeProduct } from "@/lib/store/normalizers";
+import { normalizeProduct } from "@/infrastructure/store/normalizers";
 import { useProductForm } from "@/features/products/hooks/use-product-form";
 
 afterEach(() => {

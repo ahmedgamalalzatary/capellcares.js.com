@@ -49,7 +49,7 @@ const makeMockState = () => ({
 
 let mockState: any = makeMockState();
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: {
       name: "Admin User",
@@ -62,15 +62,15 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/components/forms/single-image-field", () => ({
+vi.mock("@/shared/components/forms/single-image-field", () => ({
   SingleImageField: ({ onChange, label }: any) => createElement("button", { type: "button", onClick: () => onChange(`/uploads/changed-${label}.jpg`) }, label ?? "image-slot")
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({
     replaceShopLayout,
@@ -85,7 +85,7 @@ vi.mock("sonner", () => ({
   }
 }));
 
-vi.mock("@/lib/errors", () => ({
+vi.mock("@/shared/lib/errors", () => ({
   showErrorToast
 }));
 

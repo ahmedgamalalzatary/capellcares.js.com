@@ -1,12 +1,12 @@
 "use client";
 
 import { TrendingDown, TrendingUp } from "lucide-react";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { daysPhrase, salesPulse, type DashboardRange } from "@/features/dashboard/lib/metrics";
-import { formatMoney, formatNumber } from "@/lib/format";
-import type { SalesBucket } from "@/lib/store/types";
-import { cn } from "@/lib/utils";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
+import type { SalesBucket } from "@/infrastructure/store/types";
+import { cn } from "@/shared/lib/utils";
 
 export const rangeLabels: Record<DashboardRange, string> = { today: "اليوم", "7d": "7 أيام", "30d": "30 يومًا" };
 const previousLabels: Record<DashboardRange, string> = { today: "عن أمس", "7d": "عن الأيام السبعة السابقة", "30d": "عن الثلاثين يومًا السابقة" };

@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatMoney, localDayEnd, localDayStart } from "@/lib/format";
+import { formatMoney, localDayEnd, localDayStart } from "@/shared/lib/format";
 
 const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
 
@@ -38,13 +38,13 @@ function serverPage(items: unknown[], total = items.length) {
   return { items, pagination: { page: 1, pageSize: 20, total, totalPages: Math.ceil(total / 20) } };
 }
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 

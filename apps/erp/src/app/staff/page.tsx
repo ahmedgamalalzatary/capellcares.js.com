@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { type StaffUser } from "@/features/staff/types";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Button } from "@/components/ui/button";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { AdminShell } from "@/shell/admin-shell";
+import { Button } from "@/shared/components/ui/button";
 import { StaffTable } from "@/features/staff/components/staff-table";
-import { api } from "@/lib/api/client";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import { usePaginatedList } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
-import { sortRows } from "@/lib/table-sort";
+import { useStaffList } from "@/features/staff/hooks/use-staff-list";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import { usePaginatedList } from "@/shared/hooks/use-paginated-list";
+import type { ListSchema } from "@/shared/lib/pagination";
+import { sortRows } from "@/shared/lib/table-sort";
 
 const staffSortAccessors = {
   name: (staffUser: StaffUser) => staffUser.name,
@@ -28,45 +27,7 @@ const STAFF_LIST = {
 } satisfies ListSchema<never, keyof typeof staffSortAccessors>;
 
 export default function StaffManagementPage() {
-  const { user, hydrated } = useAdminAuth();
-  const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pendingDelete, setPendingDelete] = useState<StaffUser | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  async function confirmDelete() {
-    if (!pendingDelete) return;
-    setDeleting(true);
-    try {
-      // A failed delete already shows the API client's error toast; the dialog stays open to try again.
-      await api.del(`/api/erp/staff/${pendingDelete.id}`);
-      const deletedId = pendingDelete.id;
-      setStaffUsers((current) => current.filter((staffUser) => staffUser.id !== deletedId));
-      setPendingDelete(null);
-    } catch {
-      // Handled by the toast above.
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  async function loadStaffManagement() {
-    setLoading(true);
-    try {
-      const staffResponse = await api.get<{ items: StaffUser[] }>("/api/erp/staff");
-      setStaffUsers(staffResponse.items);
-    } catch {
-      setStaffUsers([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!hydrated || user?.role !== "admin") return;
-    void loadStaffManagement();
-  }, [hydrated, user?.role]);
-
+  const { user, hydrated, staffUsers, loading, pendingDelete, setPendingDelete, deleting, confirmDelete } = useStaffList();
   const list = usePaginatedList({ listId: "staff", schema: STAFF_LIST });
   const sortedRows = useMemo(() => sortRows(staffUsers, staffSortAccessors, list.state.sort), [list.state.sort, staffUsers]);
 

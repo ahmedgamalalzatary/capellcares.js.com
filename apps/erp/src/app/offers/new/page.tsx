@@ -1,12 +1,12 @@
 "use client";
 
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { OfferForm } from "@/features/offers/components/offer-form";
-import { buildRelatedOptions } from "@/lib/related-options";
-import { canCreateErpModule } from "@/lib/erp-permissions";
-import { useStore } from "@/lib/store";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
+import { canCreateErpModule } from "@/infrastructure/session/erp-permissions";
+import { useStore } from "@/infrastructure/store";
 
 export default function NewOfferPage() {
   const { user } = useAdminAuth();

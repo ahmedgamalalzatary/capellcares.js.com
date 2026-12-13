@@ -4,7 +4,7 @@ import {
   type PromoCodeStatus,
   type PromoTargetInput
 } from "@capella/shared";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 
 export type PromoCustomer = { id: number; name: string; email: string };
 export type PromoGiftType = "product_variant" | "offer" | "collection";

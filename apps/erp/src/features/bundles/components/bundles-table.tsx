@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { Pencil, Power, PowerOff, Trash2 } from "lucide-react";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { StatusBadge } from "@/components/admin/status-badge";
-import { Card } from "@/components/ui/card";
-import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/components/ui/row-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { TableEmptyRow, TableSkeletonRows } from "@/components/admin/list-table";
-import { Thumb } from "@/components/ui/thumb";
-import type { SortState } from "@/hooks/use-table-sort";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { StatusBadge } from "@/shared/components/admin/status-badge";
+import { Card } from "@/shared/components/ui/card";
+import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/components/ui/row-menu";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
+import { Thumb } from "@/shared/components/ui/thumb";
+import type { SortState } from "@/shared/hooks/use-table-sort";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 import type { BundleConfig } from "@/features/bundles/bundle-config";
 import type { BundleEntity } from "@/features/bundles/types";
 

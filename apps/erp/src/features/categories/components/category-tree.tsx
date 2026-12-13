@@ -4,13 +4,13 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import type { Category } from "@capella/shared";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { FoldButton } from "@/components/admin/fold-button";
-import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/components/ui/row-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Thumb } from "@/components/ui/thumb";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { FoldButton } from "@/shared/components/admin/fold-button";
+import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/components/ui/row-menu";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Thumb } from "@/shared/components/ui/thumb";
+import { formatNumber } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 
 function CountPill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "nude" }) {
   return (

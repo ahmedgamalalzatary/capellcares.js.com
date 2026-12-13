@@ -3,42 +3,21 @@
 import Link from "next/link";
 import { PackageOpen, Pencil, Percent, Power, PowerOff, Trash2 } from "lucide-react";
 import type { Product } from "@capella/shared";
-import { Badge, Swatch } from "@/components/ui/badge";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { StatusBadge } from "@/components/admin/status-badge";
-import { Card } from "@/components/ui/card";
-import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/components/ui/row-menu";
-import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { TableEmptyRow, TableSkeletonRows } from "@/components/admin/list-table";
-import type { SortState } from "@/hooks/use-table-sort";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Thumb } from "@/components/ui/thumb";
-import type { AdminAuthUser } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { formatMoney, formatMoneyRange, formatNumber } from "@/lib/format";
-import { LOW_STOCK_LIMIT } from "@/lib/stock";
-
-export type ProductSortKey = "name" | "category" | "price" | "stock" | "status";
-export const PRODUCT_SORT_COLUMNS: Array<{ key: ProductSortKey; label: string }> = [
-  { key: "name", label: "المنتج" },
-  { key: "category", label: "القسم" },
-  { key: "price", label: "السعر" },
-  { key: "stock", label: "المخزون" },
-  { key: "status", label: "الحالة" },
-];
-
-const stockOf = (product: Product) => product.variants.reduce((sum, variant) => sum + variant.stock, 0);
-
-/** What each sortable column sorts by. */
-export function productSortAccessors(categories: Array<{ id: number; name: { ar: string } }>) {
-  return {
-    name: (product: Product) => product.name.ar,
-    category: (product: Product) => categories.find((candidate) => candidate.id === product.categoryId)?.name.ar,
-    price: (product: Product) => (product.variants.length ? Math.min(...product.variants.map((variant) => variant.price)) : null),
-    stock: stockOf,
-    status: (product: Product) => (product.status === "active" ? 0 : 1),
-  } satisfies Record<ProductSortKey, (product: Product) => string | number | null | undefined>;
-}
+import { Badge, Swatch } from "@/shared/components/ui/badge";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { StatusBadge } from "@/shared/components/admin/status-badge";
+import { Card } from "@/shared/components/ui/card";
+import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/components/ui/row-menu";
+import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
+import type { SortState } from "@/shared/hooks/use-table-sort";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Thumb } from "@/shared/components/ui/thumb";
+import type { AdminAuthUser } from "@/infrastructure/session/types";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { formatMoney, formatMoneyRange, formatNumber } from "@/shared/lib/format";
+import { LOW_STOCK_LIMIT } from "@/shared/catalog/stock";
+import { PRODUCT_SORT_COLUMNS, stockOf, type ProductSortKey } from "@/features/products/lib/product-sort";
 
 function StockCell({ stock }: { stock: number }) {
   if (stock === 0) {

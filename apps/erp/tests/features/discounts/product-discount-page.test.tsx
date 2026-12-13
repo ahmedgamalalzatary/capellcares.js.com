@@ -45,11 +45,11 @@ const storeState: { products: Product[]; loaded: boolean; error: string | null }
   error: null
 };
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
@@ -60,13 +60,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push })
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => mockedUseStore(selector),
   getStore: () => ({ refetch }),
 }));
 
 const apiPost = vi.fn().mockResolvedValue({ ok: true });
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: {
     post: (path: string, body?: unknown) => apiPost(path, body)
   }

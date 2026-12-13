@@ -4,16 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Images, LayoutList, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { SHOP_PAGE_BUILT_IN_BLOCK_TYPES, type Category, type ShopPageBlock, type ShopPageBuiltInBlockType } from "@capella/shared";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/input";
-import { moveItem as moveArrayItem } from "@/lib/array";
-import { buildCategoryTreeOptions, type CategoryTreeOption } from "@/lib/category-tree";
-import { showErrorToast } from "@/lib/errors";
-import { getStore, ShopLayoutReloadError } from "@/lib/store";
-import type { ShopPageBlockPayload } from "@/lib/store/types";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Select } from "@/shared/components/ui/input";
+import { moveItem as moveArrayItem } from "@/shared/lib/array";
+import { buildCategoryTreeOptions, type CategoryTreeOption } from "@/shared/catalog/category-tree";
+import { showErrorToast } from "@/shared/lib/errors";
+import { getStore, ShopLayoutReloadError } from "@/infrastructure/store";
+import type { ShopPageBlockPayload } from "@/infrastructure/store/types";
 import { SectionEditor } from "@/features/shop-media/components/section-editor";
 import {
   findSectionError,

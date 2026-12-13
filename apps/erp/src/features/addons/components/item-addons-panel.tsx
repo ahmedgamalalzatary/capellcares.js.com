@@ -3,18 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Gift, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import type { AddonOwnerType, AddonQtyMode, AddonTriggerType, AdminItemAddonDto, ItemAddonInput, Product } from "@capella/shared";
-import { Alert } from "@/components/ui/alert";
-import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Input, InputWithIcon, Select } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
-import { SwitchField } from "@/components/ui/switch";
-import { api } from "@/lib/api/client";
-import { getErrorMessage } from "@/lib/errors";
-import { formatNumber } from "@/lib/format";
-import { useStore } from "@/lib/store";
+import { Alert } from "@/shared/components/ui/alert";
+import { Badge, type BadgeTone } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Input, InputWithIcon, Select } from "@/shared/components/ui/input";
+import { Modal } from "@/shared/components/ui/modal";
+import { SwitchField } from "@/shared/components/ui/switch";
+import { api } from "@/infrastructure/api/client";
+import { getErrorMessage } from "@/shared/lib/errors";
+import { formatNumber } from "@/shared/lib/format";
+import { useStore } from "@/infrastructure/store";
 import { toDateTimeLocal, toIsoOrEmpty } from "@/features/discounts/lib/discount";
 
 const QTY_MODE_LABELS: Record<AddonQtyMode, string> = {

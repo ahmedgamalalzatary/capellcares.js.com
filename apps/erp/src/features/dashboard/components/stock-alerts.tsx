@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Package } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableState, TBody, TD, TR } from "@/components/ui/table";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Table, TableState, TBody, TD, TR } from "@/shared/components/ui/table";
 import type { stockAlerts } from "@/features/dashboard/lib/metrics";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const SHOWN = 8;
 

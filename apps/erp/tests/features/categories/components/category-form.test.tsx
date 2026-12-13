@@ -19,19 +19,19 @@ vi.mock("sonner", () => ({
   }
 }));
 
-vi.mock("@/lib/api/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+vi.mock("@/infrastructure/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/infrastructure/api/client")>();
   return { ...actual, api: { ...actual.api, uploadImage } };
 });
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     upsertCategory
   })
 }));
 
 import { CategoryForm } from "@/features/categories/components/category-form";
-import { normalizeCategory } from "@/lib/store/normalizers";
+import { normalizeCategory } from "@/infrastructure/store/normalizers";
 
 afterEach(() => {
   cleanup();

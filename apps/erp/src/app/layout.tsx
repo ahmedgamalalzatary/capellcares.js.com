@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { Roboto, Tajawal } from "next/font/google";
 import "./globals.css";
-import { AdminAuthProvider } from "@/components/providers/admin-auth";
-import { ErpToaster } from "@/components/providers/erp-toaster";
-import { themeBootScript } from "@/lib/theme-script";
+import { AdminAuthProvider } from "@/features/auth/admin-auth";
+import { ErpToaster } from "@/shell/erp-toaster";
+import { themeBootScript } from "@/shared/theme/theme-script";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],

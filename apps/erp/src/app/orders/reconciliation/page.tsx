@@ -1,66 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ReceiptText } from "lucide-react";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { ErpForbiddenState } from "@/components/admin/erp-forbidden-state";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatMoney, formatNumber } from "@/lib/format";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { getStore } from "@/lib/store";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import { useLocalList } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
-import type { PaymobCallbackProblem as CallbackProblem, PaymobReconciliationItem as ReconciliationItem } from "@/lib/store/types";
-
-const QUEUE_LIST = { filters: {}, sortKeys: [] } satisfies ListSchema<never, never>;
-const NO_SORT = {};
+import { AdminShell } from "@/shell/admin-shell";
+import { ErpForbiddenState } from "@/shared/components/admin/erp-forbidden-state";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import { useReconciliation } from "@/features/orders/hooks/use-reconciliation";
 
 const ageLabel = (ageMs: number) => `${formatNumber(Math.max(1, Math.floor(ageMs / 60000)))} د`;
 
 export default function PaymobReconciliationPage() {
-  const { user } = useAdminAuth();
-  const [items, setItems] = useState<ReconciliationItem[]>([]);
-  const [problems, setProblems] = useState<CallbackProblem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const allowed = hasErpPermission(user, "orders.read");
-  const canRequeue = hasErpPermission(user, "orders.update_payment_status");
-  const payments = useLocalList(items, NO_SORT, { listId: "reconciliation-payments", schema: QUEUE_LIST, paramPrefix: "payments_" });
-  const notices = useLocalList(problems, NO_SORT, { listId: "reconciliation-notices", schema: QUEUE_LIST, paramPrefix: "notices_" });
-
-  useEffect(() => {
-    if (!allowed) return;
-    let cancelled = false;
-    setLoading(true);
-    void getStore().fetchPaymobReconciliation()
-      .then((result) => {
-        if (cancelled) return;
-        setItems(result.items);
-        setProblems(result.callbackProblems);
-        setError(false);
-      })
-      .catch(() => { if (!cancelled) setError(true); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [allowed, reloadKey]);
-
-  const requeue = async (callbackId: number) => {
-    try {
-      await getStore().requeuePaymobCallback(callbackId);
-      setReloadKey((key) => key + 1);
-    } catch {
-      setError(true);
-    }
-  };
+  const page = useReconciliation();
+  const { items, problems, loading, error, allowed, canRequeue, payments, notices, requeue } = page;
 
   return (
     <AdminShell

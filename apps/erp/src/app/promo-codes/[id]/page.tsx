@@ -3,19 +3,19 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { PromoCodeStatusAction } from "@capella/shared";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
 import { PromoCodeDetailView } from "@/features/promos/components/promo-code-detail";
 import { PromoCodeReportView } from "@/features/promos/components/promo-code-report";
 import type { PromoCodeReport } from "@/features/promos/lib/promo-report";
 import { promoErrorMessage, type PromoCodeDetail } from "@/features/promos/lib/promo-form";
-import { usePromoCatalog } from "@/features/promos/lib/use-promo-catalog";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { showErrorToast } from "@/lib/errors";
+import { usePromoCatalog } from "@/features/promos/hooks/use-promo-catalog";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { showErrorToast } from "@/shared/lib/errors";
 
-export default function PromoCodeDetailPage() {
+export default function PromoDetailScreen() {
   const { user } = useAdminAuth();
   const { id } = useParams<{ id: string }>();
   const catalog = usePromoCatalog();

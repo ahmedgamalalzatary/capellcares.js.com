@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const { post, get, push } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/lib/api/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/client")>();
+vi.mock("@/infrastructure/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/infrastructure/api/client")>();
   return { ...actual, api: { ...actual.api, post, get } };
 });
 

@@ -8,11 +8,11 @@ const apiGet = vi.fn();
 
 // The free add-ons panel loads its own data; it is left out of these page plumbing tests.
 vi.mock("@/features/addons/components/item-addons-panel", () => ({ ItemAddonsPanel: () => null }));
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: { get: (path: string) => apiGet(path) }
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
 }));
 
@@ -22,7 +22,7 @@ const mockedUseAdminAuth = vi.fn(() => ({
   logout: vi.fn()
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
@@ -87,7 +87,7 @@ const storeState = {
   error: null
 };
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(storeState)
 }));
 

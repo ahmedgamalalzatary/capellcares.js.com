@@ -8,26 +8,26 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() })
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ upsertProduct })
 }));
 
-vi.mock("@/components/forms/editor-form-parts", () => ({
+vi.mock("@/shared/components/forms/editor-form-parts", () => ({
   BilingualEditorField: () => createElement("div"),
   BilingualNameFields: () => createElement("div"),
 }));
 
-vi.mock("@/components/forms/entity-media-upload", () => ({
+vi.mock("@/shared/components/forms/entity-media-upload", () => ({
   ProductMediaUpload: () => createElement("div")
 }));
 
 
 
-vi.mock("@/components/forms/related-items-field", () => ({
+vi.mock("@/shared/components/forms/related-items-field", () => ({
   RelatedItemsField: () => createElement("div")
 }));
 
-vi.mock("@/components/forms/category-picker", () => ({
+vi.mock("@/shared/components/forms/category-picker", () => ({
   CategoryPicker: () => createElement("div")
 }));
 

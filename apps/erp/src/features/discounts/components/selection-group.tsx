@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { InputWithIcon } from "@/components/ui/input";
-import { formatNumber } from "@/lib/format";
+import { Badge } from "@/shared/components/ui/badge";
+import { InputWithIcon } from "@/shared/components/ui/input";
+import { formatNumber } from "@/shared/lib/format";
 
 export function SelectionGroup({ title, prefix, items, selected, onToggle }: {
   title: string;

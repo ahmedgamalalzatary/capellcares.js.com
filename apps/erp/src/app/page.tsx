@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAdminAuth } from "@/components/providers/admin-auth";
+import { useAdminAuth } from "@/features/auth/admin-auth";
 
 export default function HomeRedirect() {
   const router = useRouter();

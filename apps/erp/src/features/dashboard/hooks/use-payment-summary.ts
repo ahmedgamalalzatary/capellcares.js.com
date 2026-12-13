@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api/client";
+import { api } from "@/infrastructure/api/client";
 
 export interface PaymentSummary {
   accepted: number;

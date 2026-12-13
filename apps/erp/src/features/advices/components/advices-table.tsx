@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { Lightbulb, Pencil, Power, PowerOff, Trash2 } from "lucide-react";
 import type { Advice } from "@capella/shared";
-import { TableEmptyRow, TableSkeletonRows } from "@/components/admin/list-table";
-import { ReorderButtons } from "@/components/admin/reorder-buttons";
-import { StatusBadge } from "@/components/admin/status-badge";
-import { Card } from "@/components/ui/card";
-import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/components/ui/row-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import type { SortState } from "@/hooks/use-table-sort";
+import { TableEmptyRow, TableSkeletonRows } from "@/shared/components/admin/list-table";
+import { ReorderButtons } from "@/shared/components/admin/reorder-buttons";
+import { StatusBadge } from "@/shared/components/admin/status-badge";
+import { Card } from "@/shared/components/ui/card";
+import { RowMenu, RowMenuItem, RowMenuLink, RowMenuSeparator } from "@/shared/components/ui/row-menu";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { SortableTH, Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import type { SortState } from "@/shared/hooks/use-table-sort";
 
 export type AdviceSortKey = "title" | "video" | "status";
 

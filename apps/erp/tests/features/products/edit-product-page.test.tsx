@@ -13,22 +13,22 @@ const defaultAdminAuth = {
 
 const mockedUseAdminAuth = vi.fn(() => defaultAdminAuth);
 
-import { buildRelatedOptions } from "@/lib/related-options";
+import { buildRelatedOptions } from "@/shared/catalog/related-options";
 
 const apiGet = vi.fn();
 const mockedUseStore = vi.fn((selector: any) => selector(storeState));
 
 // The free add-ons panel loads its own data; it is left out of these page plumbing tests.
 vi.mock("@/features/addons/components/item-addons-panel", () => ({ ItemAddonsPanel: () => null }));
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: { get: (path: string) => apiGet(path) }
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
@@ -80,7 +80,7 @@ const storeState = {
 
 import EditProductPage from "@/app/products/[id]/edit/page";
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => mockedUseStore(selector)
 }));
 

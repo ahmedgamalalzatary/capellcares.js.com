@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Field } from "@/shared/components/ui/field";
+import { Input } from "@/shared/components/ui/input";
 
-export default function LoginPage() {
+export default function LoginScreen() {
   const router = useRouter();
   const { user, hydrated, login } = useAdminAuth();
   const [email, setEmail] = useState("");

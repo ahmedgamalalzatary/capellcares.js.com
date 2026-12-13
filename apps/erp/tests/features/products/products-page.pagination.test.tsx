@@ -2,11 +2,11 @@ import { createElement } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin", email: "admin@capella.test", role: "admin", permissionKeys: ["products.read"] },
     hydrated: true,
@@ -32,7 +32,7 @@ const products = Array.from({ length: 45 }, (_, index) => ({
   updatedAt: ""
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     loaded: true,
     products,

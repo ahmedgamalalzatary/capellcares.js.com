@@ -1,63 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { showErrorToast } from "@/lib/errors";
-import { getStore, useStore } from "@/lib/store";
-import { canReadErpModule, canUpdateErpModule } from "@/lib/erp-permissions";
-import { useCollapsedShopMedia } from "@/features/shop-media/hooks/use-collapsed-shop-media";
-import { useCollapsedShopMediaItems } from "@/features/shop-media/hooks/use-collapsed-shop-media-items";
-import { buildCategoryTreeOptions } from "@/lib/category-tree";
-import type { Announcement } from "@capella/shared";
-import type { EditableAnnouncement, EditableItem } from "@/features/shop-media/types";
-import { isDetailTargetType } from "@/features/shop-media/lib/editable-section";
+import { AdminShell } from "@/shell/admin-shell";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { Alert } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { canReadErpModule, canUpdateErpModule } from "@/infrastructure/session/erp-permissions";
 import { AnnouncementsEditor } from "@/features/shop-media/components/announcements-editor";
 import { ShopLayoutEditor } from "@/features/shop-media/components/shop-layout-editor";
+import { useShopMediaPage } from "@/features/shop-media/hooks/use-shop-media-page";
 
-export default function ShopMediaPage() {
+const tabs = [
+  { value: "layout", label: "ترتيب صفحة المتجر" },
+  { value: "announcements", label: "شريط الإعلانات" }
+] as const;
+
+export default function ShopMediaScreen() {
   const { user } = useAdminAuth();
-  const shopPageBlocks = useStore((store) => store.shopPageBlocks);
-  const storedAnnouncements = useStore((store) => store.announcements);
-  const storedBarStatus = useStore((store) => store.announcementBarStatus);
-  const products = useStore((store) => store.products);
-  const categories = useStore((store) => store.categories);
-  const offers = useStore((store) => store.offers);
-  const collections = useStore((store) => store.collections);
-  const [tab, setTab] = useState<"layout" | "announcements">("layout");
-  const [announcementItems, setAnnouncementItems] = useState<EditableAnnouncement[]>([]);
-  const [barStatus, setBarStatus] = useState<"active" | "inactive">("active");
-  const [savingAnnouncements, setSavingAnnouncements] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const announcementsDirtyRef = useRef(false);
-  const [announcementsDirty, setAnnouncementsDirty] = useState(false);
-  const { collapsed: collapsedSections, toggle: toggleCollapsed } = useCollapsedShopMedia();
-  const { collapsed: collapsedItems, toggle: toggleCollapsedItem } = useCollapsedShopMediaItems();
-
-  useEffect(() => {
-    if (announcementsDirtyRef.current) {
-      return;
-    }
-    setAnnouncementItems((storedAnnouncements ?? []).map((item: Announcement) => ({
-      id: String(item.id),
-      arText: item.arText,
-      enText: item.enText,
-      status: item.status
-    })));
-    setBarStatus(storedBarStatus ?? "active");
-  }, [storedAnnouncements, storedBarStatus]);
-
-  // Soft-deleted entities still live in the store (the trash page reads them from these same slices), so every target picker has to exclude them itself.
-  const targetOptionsByType = useMemo(() => ({
-    product: products.filter((product) => !product.deletedAt).map((product) => ({ id: product.id, label: product.name.ar, depth: 0 })),
-    offer: offers.filter((offer) => !offer.deletedAt).map((offer) => ({ id: offer.id, label: offer.name.ar, depth: 0 })),
-    collection: collections.filter((collection) => !collection.deletedAt).map((collection) => ({ id: collection.id, label: collection.name.ar, depth: 0 })),
-    category: buildCategoryTreeOptions(categories)
-  }), [categories, collections, offers, products]);
+  const page = useShopMediaPage();
 
   if (!canReadErpModule(user, "shop_media")) {
     return (
@@ -66,65 +26,6 @@ export default function ShopMediaPage() {
   }
 
   const canEdit = canUpdateErpModule(user, "shop_media");
-
-  // A target deleted after the banner was set no longer resolves to an option: the storefront falls back to the home page, and the API refuses a deleted target, so saving stays blocked until a live one is chosen.
-  const hasMissingTarget = (item: EditableItem) =>
-    isDetailTargetType(item.targetType)
-    && item.targetId !== null
-    && !targetOptionsByType[item.targetType].some((option) => option.id === item.targetId);
-
-  const markAnnouncementsDirty = (updater: (current: EditableAnnouncement[]) => EditableAnnouncement[]) => {
-    announcementsDirtyRef.current = true;
-    setAnnouncementsDirty(true);
-    setAnnouncementItems(updater);
-  };
-
-  const setBarStatusDirty = (status: "active" | "inactive") => {
-    announcementsDirtyRef.current = true;
-    setAnnouncementsDirty(true);
-    setBarStatus(status);
-  };
-
-  const addAnnouncement = () => markAnnouncementsDirty((current) => [
-    ...current,
-    { id: crypto.randomUUID(), arText: "", enText: "", status: "active" }
-  ]);
-
-  const saveAnnouncements = async () => {
-    if (announcementItems.some((item) => !item.arText.trim() || !item.enText.trim())) {
-      const validationError = new Error("أضيفي النص العربي والإنجليزي لكل إعلان قبل الحفظ.");
-      setError(validationError.message);
-      showErrorToast(validationError, validationError.message);
-      return;
-    }
-    try {
-      setSavingAnnouncements(true);
-      setError(null);
-      await getStore().replaceAnnouncements({
-        barStatus,
-        items: announcementItems.map((item, index) => ({
-          arText: item.arText.trim(),
-          enText: item.enText.trim(),
-          status: item.status,
-          sortOrder: index + 1
-        }))
-      });
-      announcementsDirtyRef.current = false;
-      setAnnouncementsDirty(false);
-      toast.success("تم حفظ الإعلانات بنجاح.");
-    } catch {
-      const saveError = new Error("تعذر حفظ الإعلانات. حاولي مرة أخرى.");
-      setError(saveError.message);
-      showErrorToast(saveError, saveError.message);
-    } finally {
-      setSavingAnnouncements(false);
-    }
-  };
-
-  const tabs = [
-    { value: "layout", label: "ترتيب صفحة المتجر" },
-    { value: "announcements", label: "شريط الإعلانات" }
-  ] as const;
 
   return (
     <AdminShell
@@ -137,50 +38,50 @@ export default function ShopMediaPage() {
           {tabs.map((entry) => (
             <Button
               key={entry.value}
-              variant={tab === entry.value ? "primary" : "ghost"}
+              variant={page.tab === entry.value ? "primary" : "ghost"}
               size="sm"
               role="tab"
-              aria-selected={tab === entry.value}
-              onClick={() => setTab(entry.value)}
+              aria-selected={page.tab === entry.value}
+              onClick={() => page.setTab(entry.value)}
             >
               {entry.label}
             </Button>
           ))}
         </div>
 
-        {tab === "announcements" ? (
+        {page.tab === "announcements" ? (
           <AnnouncementsEditor
-            announcementItems={announcementItems}
-            barStatus={barStatus}
-            announcementsDirty={announcementsDirty}
-            savingAnnouncements={savingAnnouncements}
+            announcementItems={page.announcementItems}
+            barStatus={page.barStatus}
+            announcementsDirty={page.announcementsDirty}
+            savingAnnouncements={page.savingAnnouncements}
             canEdit={canEdit}
-            collapsedItems={collapsedItems}
-            toggleCollapsedItem={toggleCollapsedItem}
-            markAnnouncementsDirty={markAnnouncementsDirty}
-            setBarStatusDirty={setBarStatusDirty}
-            saveAnnouncements={saveAnnouncements}
-            addAnnouncement={addAnnouncement}
+            collapsedItems={page.collapsedItems}
+            toggleCollapsedItem={page.toggleCollapsedItem}
+            markAnnouncementsDirty={page.markAnnouncementsDirty}
+            setBarStatusDirty={page.setBarStatusDirty}
+            saveAnnouncements={page.saveAnnouncements}
+            addAnnouncement={page.addAnnouncement}
           />
         ) : null}
 
         {/* Kept mounted while hidden so unsaved layout edits survive switching tabs. */}
-        <div hidden={tab !== "layout"}>
+        <div hidden={page.tab !== "layout"}>
           <ShopLayoutEditor
-            storedBlocks={shopPageBlocks ?? []}
-            categories={categories}
+            storedBlocks={page.shopPageBlocks ?? []}
+            categories={page.categories}
             categoriesAvailable={canReadErpModule(user, "categories")}
             canEdit={canEdit}
-            targetOptionsByType={targetOptionsByType}
-            hasMissingTarget={hasMissingTarget}
-            collapsedSections={collapsedSections}
-            toggleCollapsedSection={toggleCollapsed}
-            collapsedItems={collapsedItems}
-            toggleCollapsedItem={toggleCollapsedItem}
+            targetOptionsByType={page.targetOptionsByType}
+            hasMissingTarget={page.hasMissingTarget}
+            collapsedSections={page.collapsedSections}
+            toggleCollapsedSection={page.toggleCollapsed}
+            collapsedItems={page.collapsedItems}
+            toggleCollapsedItem={page.toggleCollapsedItem}
           />
         </div>
 
-        {error ? <Alert tone="danger">{error}</Alert> : null}
+        {page.error ? <Alert tone="danger">{page.error}</Alert> : null}
       </div>
     </AdminShell>
   );

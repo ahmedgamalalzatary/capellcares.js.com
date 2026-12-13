@@ -10,23 +10,23 @@ vi.mock("next/navigation", () => ({
   })
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     upsertCollection: vi.fn().mockResolvedValue(undefined)
   })
 }));
 
-vi.mock("@/components/forms/editor-form-parts", () => ({
+vi.mock("@/shared/components/forms/editor-form-parts", () => ({
   BilingualEditorField: () => createElement("div"),
   BilingualNameFields: () => createElement("div"),
 }));
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   API_BASE: "http://localhost:4000",
   api: { uploadMedia: vi.fn().mockResolvedValue({ url: "/uploads/new.png", type: "image" }) }
 }));
 
-vi.mock("@/components/forms/related-items-field", () => ({
+vi.mock("@/shared/components/forms/related-items-field", () => ({
   RelatedItemsField: () => createElement("div")
 }));
 

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Copy, Pause, Play, Square } from "lucide-react";
 import type { PromoCodeStatusAction } from "@capella/shared";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { formatMoney, formatNumber } from "@/shared/lib/format";
 import type { PromoCatalog } from "../lib/promo-catalog";
+import { formatPromoDateTime } from "../lib/format-promo-date-time";
 import {
   describePromoBenefits,
   PROMO_EVENT_LABELS,
@@ -17,10 +18,6 @@ import {
   PROMO_STATUS_TONES,
   type PromoCodeDetail
 } from "../lib/promo-form";
-
-export function formatPromoDateTime(value: string) {
-  return new Date(value).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-}
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (

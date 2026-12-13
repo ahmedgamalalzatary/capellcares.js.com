@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const reorderOffers = vi.fn().mockResolvedValue(undefined);
 const reorderCollections = vi.fn().mockResolvedValue(undefined);
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: {
       name: "Admin User",
@@ -63,7 +63,7 @@ const storeState = vi.hoisted(() => ({
   categories: [] as any[]
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(storeState),
   getStore: () => ({
     softDeleteOffer: vi.fn(),

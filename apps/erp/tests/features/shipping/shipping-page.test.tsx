@@ -10,18 +10,18 @@ const respond = (items: unknown[], total = items.length) => ({ items, pagination
 const requestParams = () => new URLSearchParams(String(apiGet.mock.calls.at(-1)?.[0] ?? "").split("?")[1]);
 const runBulkShippingAction = vi.hoisted(() => vi.fn());
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, title }: { children: React.ReactNode; title?: string }) =>
     createElement("div", { "data-title": title }, children)
 }));
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({
     runBulkShippingAction,
     fetchOpenOrderReviewFlags: vi.fn().mockResolvedValue([])

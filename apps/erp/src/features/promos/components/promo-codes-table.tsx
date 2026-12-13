@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableState, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { formatNumber } from "@/lib/format";
+import { Badge } from "@/shared/components/ui/badge";
+import { Table, TableState, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { formatNumber } from "@/shared/lib/format";
 import { describePromoBenefits, PROMO_STATUS_LABELS, PROMO_STATUS_TONES, type PromoCodeSummary } from "../lib/promo-form";
-import { formatPromoDateTime } from "./promo-code-detail";
+import { formatPromoDateTime } from "../lib/format-promo-date-time";
 
 export function PromoCodesTable({ codes, loading }: { codes: PromoCodeSummary[]; loading: boolean }) {
   return (

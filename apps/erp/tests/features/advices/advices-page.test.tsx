@@ -8,9 +8,9 @@ const upsertAdvice = vi.fn().mockResolvedValue(undefined);
 const deleteAdvice = vi.fn().mockResolvedValue(undefined);
 const { showErrorToast } = vi.hoisted(() => ({ showErrorToast: vi.fn() }));
 
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin User", email: "admin@capella.test", role: "admin", permissionKeys: ["advices.read", "advices.create", "advices.update", "advices.delete", "advices.toggle_status"] },
     hydrated: true,
@@ -18,7 +18,7 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
@@ -42,7 +42,7 @@ const makeMockState = () => ({
 
 let mockState: any = makeMockState();
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({
     upsertAdvice,

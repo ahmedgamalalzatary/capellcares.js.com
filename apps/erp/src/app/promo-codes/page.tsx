@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/input";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { AdminShell } from "@/shell/admin-shell";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Field } from "@/shared/components/ui/field";
+import { Select } from "@/shared/components/ui/input";
 import { PromoCodesTable } from "@/features/promos/components/promo-codes-table";
 import type { PromoCodeSummary } from "@/features/promos/lib/promo-form";
-import { api } from "@/lib/api/client";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { showErrorToast } from "@/lib/errors";
+import { api } from "@/infrastructure/api/client";
+import { hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { showErrorToast } from "@/shared/lib/errors";
 
-export default function PromoCodesPage() {
+export default function PromoListScreen() {
   const { user } = useAdminAuth();
   const canRead = hasErpPermission(user, "promos.read");
   const [status, setStatus] = useState("");

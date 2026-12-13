@@ -2,10 +2,10 @@
 
 import { StaffEditorForm } from "@/features/staff/components/staff-editor-form";
 import { createEmptyStaffForm } from "@/features/staff/lib/staff-form-state";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { AdminShell } from "@/shell/admin-shell";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
 
 export default function StaffNewPage() {
   const { user, hydrated } = useAdminAuth();

@@ -10,18 +10,18 @@ const mockedUseAdminAuth = vi.fn(() => ({
 const apiGet = vi.fn();
 const apiPut = vi.fn();
 
-vi.mock("@/lib/api/client", () => ({
+vi.mock("@/infrastructure/api/client", () => ({
   api: {
     get: (path: string) => apiGet(path),
     put: (path: string, body?: unknown) => apiPut(path, body)
   }
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => mockedUseAdminAuth()
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
 }));
 

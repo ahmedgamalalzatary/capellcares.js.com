@@ -1,4 +1,4 @@
-import { useCollapsedSet } from "@/hooks/use-collapsed-set";
+import { useCollapsedSet } from "@/shared/hooks/use-collapsed-set";
 
 const SHOP_MEDIA_COLLAPSED_STORAGE_KEY = "erp:shop-media:collapsed";
 

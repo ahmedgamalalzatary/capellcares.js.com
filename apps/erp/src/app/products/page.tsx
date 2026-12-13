@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { AdminConfirmModal } from "@/components/admin/admin-confirm-modal";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader } from "@/components/admin/admin-list-header";
-import { tableSortSelect } from "@/components/admin/admin-list-header";
-import { AdminShell } from "@/components/shell/admin-shell";
+import { AdminConfirmModal } from "@/shared/components/admin/admin-confirm-modal";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { useAdminAuth } from "@/features/auth/admin-auth";
+import { ACTIVE_STATUS_FILTER_OPTIONS, AdminListHeader, tableSortSelect } from "@/shared/components/admin/admin-list-header";
+import { AdminShell } from "@/shell/admin-shell";
 import { Check, CircleDot, FolderTree, Percent, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/lib/erp-permissions";
-import { PRODUCT_SORT_COLUMNS, ProductsTable } from "@/features/products/components/products-table";
-import { SmartPagination } from "@/components/admin/smart-pagination";
+import { Button } from "@/shared/components/ui/button";
+import { canCreateErpModule, canReadErpModule, canSoftDeleteErpModule, canToggleErpModule, canUpdateErpModule, hasErpPermission } from "@/infrastructure/session/erp-permissions";
+import { ProductsTable } from "@/features/products/components/products-table";
+import { PRODUCT_SORT_COLUMNS } from "@/features/products/lib/product-sort";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
 import { useProductsPage } from "@/features/products/hooks/use-products-page";
 
-export default function ProductsListPage() {
+export default function ProductsScreen() {
   const { user } = useAdminAuth();
   const {
     loaded,

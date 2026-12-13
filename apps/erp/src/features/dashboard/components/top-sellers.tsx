@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import type { Product } from "@capella/shared";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber } from "@/lib/format";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { formatNumber } from "@/shared/lib/format";
 
 const SLOW_SHOWN = 6;
 

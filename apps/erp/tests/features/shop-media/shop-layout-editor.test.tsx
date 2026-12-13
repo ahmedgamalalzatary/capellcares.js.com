@@ -41,7 +41,7 @@ const makeMockState = () => ({
 let mockState: any = makeMockState();
 let permissionKeys = ["shop_media.read", "shop_media.update", "categories.read"];
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => ({
     user: { name: "Admin", email: "admin@capella.test", role: "staff", permissionKeys },
     hydrated: true,
@@ -49,22 +49,22 @@ vi.mock("@/components/providers/admin-auth", () => ({
   })
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions }: any) => createElement("div", null, actions, children)
 }));
 
-vi.mock("@/components/forms/single-image-field", () => ({
+vi.mock("@/shared/components/forms/single-image-field", () => ({
   SingleImageField: ({ onChange, label }: any) => createElement("button", { type: "button", onClick: () => onChange(`/uploads/changed-${label}.jpg`) }, label)
 }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({ replaceShopLayout, replaceAnnouncements: vi.fn() }),
   ShopLayoutReloadError
 }));
 
 vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
 import ShopMediaPage from "@/app/shop-media/page";
 

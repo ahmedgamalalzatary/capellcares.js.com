@@ -1,64 +1,29 @@
 "use client";
 
 import { BarChart3 } from "lucide-react";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SortableTH, Table, TableState, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { canReadErpModule } from "@/lib/erp-permissions";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
-import { paymentStatusLabel, paymentStatusTone } from "@/lib/payment-status";
-import { useStore } from "@/lib/store";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import { useLocalList, usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import type { ListSchema } from "@/lib/pagination";
-import type { SalesAnalytics } from "@/lib/store/types";
-
-const productAccessors = {
-  name: (item: SalesAnalytics["productTotals"][number]) => item.productName,
-  units: (item: SalesAnalytics["productTotals"][number]) => item.unitsSold,
-  revenue: (item: SalesAnalytics["productTotals"][number]) => item.revenue
-};
-const variantAccessors = {
-  name: (item: SalesAnalytics["variantTotals"][number]) => `${item.productName} ${item.variantLabel}`,
-  units: (item: SalesAnalytics["variantTotals"][number]) => item.unitsSold,
-  revenue: (item: SalesAnalytics["variantTotals"][number]) => item.revenue
-};
-type OrderSort = "code" | "status" | "total" | "units" | "date";
-
-const TOTALS_LIST = { filters: {}, sortKeys: ["name", "units", "revenue"] } satisfies ListSchema<never, keyof typeof productAccessors>;
-const ORDERS_LIST = { filters: {}, sortKeys: ["code", "status", "total", "units", "date"] } satisfies ListSchema<never, OrderSort>;
-
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { AdminShell } from "@/shell/admin-shell";
+import { Badge } from "@/shared/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { SortableTH, Table, TableState, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
+import { canReadErpModule } from "@/infrastructure/session/erp-permissions";
+import { formatDate, formatMoney, formatNumber } from "@/shared/lib/format";
+import { paymentStatusLabel, paymentStatusTone } from "@/shared/lib/payment-status";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import { useSalesPage } from "@/features/sales/hooks/use-sales-page";
 
 export default function SalesPage() {
-  const { user } = useAdminAuth();
+  const page = useSalesPage();
 
-  if (!canReadErpModule(user, "sales")) {
+  if (!canReadErpModule(page.user, "sales")) {
     return (
       <ForbiddenPage title="المبيعات" crumbs={[{ label: "المبيعات" }]} message="لا تملكين صلاحية الوصول إلى المبيعات." />
     );
   }
 
-  return <SalesPageContent />;
-}
-
-function SalesPageContent() {
-  const sales = useStore((s) => s.sales);
-  const loaded = useStore((s) => s.loaded);
-
-  const products = useLocalList(sales.productTotals, productAccessors, { listId: "sales-products", schema: TOTALS_LIST, paramPrefix: "products_" });
-  const variants = useLocalList(sales.variantTotals, variantAccessors, { listId: "sales-variants", schema: TOTALS_LIST, paramPrefix: "variants_" });
-  const list = usePaginatedList<never, OrderSort>({ listId: "sales-orders", schema: ORDERS_LIST });
-  const firstPage = list.state.page === 1 && !list.state.sort;
-  const remote = useServerPage<SalesAnalytics["orders"][number]>(
-    list.ready && !firstPage ? `/api/erp/sales/orders?${list.requestQuery}` : null
-  );
-  const orderRows = firstPage ? sales.orders : remote.items;
-  const orderLoading = !loaded || (!firstPage && remote.loading);
+  const { sales, loaded, products, variants, list, firstPage, remote, orderRows, orderLoading } = page;
 
   return (
     <AdminShell

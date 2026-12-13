@@ -1,9 +1,9 @@
 "use client";
 
 import { RotateCcw, Trash2 } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
-import { RowMenu, RowMenuItem } from "@/components/ui/row-menu";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { EmptyState } from "@/shared/components/ui/empty-state";
+import { RowMenu, RowMenuItem } from "@/shared/components/ui/row-menu";
+import { Table, TBody, TD, TH, THead, TR } from "@/shared/components/ui/table";
 import type { TrashListRow } from "@/features/trash/types";
 
 export function DeletedList({

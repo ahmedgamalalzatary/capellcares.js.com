@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatMoney } from "@/lib/format";
+import { formatMoney } from "@/shared/lib/format";
 
 const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
 const fetchPaymobReconciliation = vi.fn();
@@ -9,15 +9,15 @@ const fetchOpenOrderReviewFlags = vi.fn();
 const mockedUseAdminAuth = vi.fn();
 let mockState: any;
 
-vi.mock("@/components/providers/admin-auth", () => ({ useAdminAuth: () => mockedUseAdminAuth() }));
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({ useAdminAuth: () => mockedUseAdminAuth() }));
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children, actions, description }: any) => createElement("div", null, description, actions, children)
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet } }));
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet } }));
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector(mockState),
   getStore: () => ({ fetchPaymobReconciliation, fetchOpenOrderReviewFlags })
 }));

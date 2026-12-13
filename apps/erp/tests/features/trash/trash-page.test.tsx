@@ -35,18 +35,18 @@ const useAdminAuth = vi.fn(() => ({
   }
 }));
 
-vi.mock("@/components/shell/admin-shell", () => ({
+vi.mock("@/shell/admin-shell", () => ({
   AdminShell: ({ children }: any) => createElement("div", null, children)
 }));
 
-vi.mock("@/components/providers/admin-auth", () => ({
+vi.mock("@/features/auth/admin-auth", () => ({
   useAdminAuth: () => useAdminAuth()
 }));
 
-vi.mock("@/lib/api/client", () => ({ api: { get: apiGet, post: apiPost, del: apiDel } }));
-vi.mock("@/lib/errors", () => ({ showErrorToast }));
+vi.mock("@/infrastructure/api/client", () => ({ api: { get: apiGet, post: apiPost, del: apiDel } }));
+vi.mock("@/shared/lib/errors", () => ({ showErrorToast }));
 
-vi.mock("@/lib/store", () => ({
+vi.mock("@/infrastructure/store", () => ({
   useStore: (selector: any) => selector({
     products: [{
       id: 7,

@@ -1,34 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { AdminShipmentListItemDto } from "@capella/shared";
-import { AdminListHeader } from "@/components/admin/admin-list-header";
-import { ForbiddenPage } from "@/components/admin/permission-gate";
-import { useAdminAuth } from "@/components/providers/admin-auth";
-import { AdminShell } from "@/components/shell/admin-shell";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ShippingActions } from "@/components/admin/shipping-actions";
-import { SmartPagination } from "@/components/admin/smart-pagination";
-import { ShipmentsTable, type ShippingSortKey } from "@/features/shipping/components/shipments-table";
+import { AdminListHeader } from "@/shared/components/admin/admin-list-header";
+import { ForbiddenPage } from "@/shell/permission-gate";
+import { AdminShell } from "@/shell/admin-shell";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { ShippingActions } from "@/features/shipping/components/shipping-actions";
+import { SmartPagination } from "@/shared/components/admin/smart-pagination";
+import { ShipmentsTable } from "@/features/shipping/components/shipments-table";
 import { carrierStateLabels } from "@/features/shipping/lib/labels";
-import { usePaginatedList, useServerPage } from "@/hooks/use-paginated-list";
-import { hasErpPermission } from "@/lib/erp-permissions";
-import { formatNumber, isDateKey, localDayEnd, localDayStart } from "@/lib/format";
-import type { ListSchema } from "@/lib/pagination";
-
-const SECTIONS = [
-  { key: "all", label: "كل الشحنات" },
-  { key: "needs_attention", label: "تحتاج انتباه" },
-  { key: "returns", label: "المرتجعات والاستبدالات" }
-] as const;
+import { formatNumber } from "@/shared/lib/format";
+import { SHIPPING_SECTIONS, useShippingPage } from "@/features/shipping/hooks/use-shipping-page";
 
 export default function ShippingPage() {
-  const { user, hydrated } = useAdminAuth();
+  const page = useShippingPage();
 
-  if (!hydrated) {
+  if (!page.hydrated) {
     return (
       <AdminShell title="الشحن" crumbs={[{ label: "الشحن" }]}>
         <Card className="overflow-hidden">
@@ -40,58 +29,14 @@ export default function ShippingPage() {
     );
   }
 
-  if (!hasErpPermission(user, "shipping.read")) {
+  if (!page.canRead) {
     return (
       <ForbiddenPage title="الشحن" crumbs={[{ label: "الشحن" }]} message="لا تملكين صلاحية الوصول إلى الشحن." />
     );
   }
 
-  return <ShippingPageContent canModify={hasErpPermission(user, "shipping.update_state")} />;
-}
-
-const SHIPPING_SORT_KEYS: ShippingSortKey[] = ["code", "kind", "tracking", "customer", "carrier", "manual", "custody", "size", "shipping", "payment", "date"];
-
-const SHIPPING_LIST = {
-  filters: {
-    section: { default: "all", values: SECTIONS.map((item) => item.key) },
-    status: { default: "all", values: ["all", ...Object.keys(carrierStateLabels)] },
-    payment: { default: "all", values: ["all", "cod", "paymob"] },
-    from: { default: "", accepts: isDateKey },
-    to: { default: "", accepts: isDateKey }
-  },
-  sortKeys: SHIPPING_SORT_KEYS
-} satisfies ListSchema<"section" | "status" | "payment" | "from" | "to", ShippingSortKey>;
-
-// "all" means no filter; calendar days go to the server as the viewer's own day bounds.
-const shippingRequest = (filters: Record<"section" | "status" | "payment" | "from" | "to", string>) => ({
-  section: filters.section === "all" ? undefined : filters.section,
-  status: filters.status === "all" ? undefined : filters.status,
-  payment: filters.payment === "all" ? undefined : filters.payment,
-  from: filters.from ? localDayStart(filters.from) : undefined,
-  to: filters.to ? localDayEnd(filters.to) : undefined
-});
-
-function ShippingPageContent({ canModify }: { canModify: boolean }) {
-  const [selected, setSelected] = useState<number[]>([]);
-  const [refreshError, setRefreshError] = useState(false);
-  const list = usePaginatedList({ listId: "shipping", schema: SHIPPING_LIST, searchDelay: 300, toRequest: shippingRequest });
-  const server = useServerPage<AdminShipmentListItemDto>(list.ready ? `/api/erp/shipping?${list.requestQuery}` : null);
-  const { section, status, payment, from, to } = list.state.filters;
-  const narrowed = Boolean(list.state.q) || section !== "all" || status !== "all" || payment !== "all" || Boolean(from) || Boolean(to);
-  const firstLoad = server.loading && server.items.length === 0;
-
-  // A selection only makes sense for rows on screen; a different page or filter starts a fresh one.
-  useEffect(() => {
-    setSelected([]);
-  }, [list.requestQuery]);
-
-  const selectable = server.items.filter((item) => item.kind === "outgoing").map((item) => item.orderId);
-  function toggle(orderId: number) {
-    setSelected((prev) => prev.includes(orderId) ? prev.filter((id) => id !== orderId) : prev.length < 50 ? [...prev, orderId] : prev);
-  }
-  async function refresh() {
-    setRefreshError(!(await server.reload()));
-  }
+  const { canModify, selected, setSelected, refreshError, list, server, section, status, payment, from, to, narrowed, firstLoad, selectable, toggle, refresh } = page;
+  const { setFilter } = list;
 
   return (
     <AdminShell
@@ -100,14 +45,14 @@ function ShippingPageContent({ canModify }: { canModify: boolean }) {
       description="متابعة شحنات بوسطة، المرتجعات، والاستبدالات."
     >
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="أقسام الشحن">
-        {SECTIONS.map((item) => (
+        {SHIPPING_SECTIONS.map((item) => (
           <Button
             key={item.key}
             variant={section === item.key ? "primary" : "ghost"}
             size="sm"
             role="tab"
             aria-selected={section === item.key}
-            onClick={() => list.setFilter("section", item.key)}
+            onClick={() => setFilter("section", item.key)}
           >
             {item.label}
           </Button>
@@ -135,7 +80,7 @@ function ShippingPageContent({ canModify }: { canModify: boolean }) {
                 key: "status",
                 label: "حالة الناقل",
                 value: status,
-                onChange: (value) => list.setFilter("status", value),
+                onChange: (value) => setFilter("status", value),
                 options: [
                   { value: "all", label: "كل حالات الناقل" },
                   ...Object.entries(carrierStateLabels).map(([value, label]) => ({ value, label }))
@@ -145,7 +90,7 @@ function ShippingPageContent({ canModify }: { canModify: boolean }) {
                 key: "payment",
                 label: "طريقة الدفع",
                 value: payment,
-                onChange: (value) => list.setFilter("payment", value),
+                onChange: (value) => setFilter("payment", value),
                 options: [
                   { value: "all", label: "كل الطرق" },
                   { value: "cod", label: "دفع عند الاستلام" },
@@ -157,11 +102,11 @@ function ShippingPageContent({ canModify }: { canModify: boolean }) {
               <>
                 <label className="grid gap-1.5">
                   <span className="text-sm font-medium text-text-2">من تاريخ</span>
-                  <Input aria-label="من تاريخ" type="date" value={from} onChange={(event) => list.setFilter("from", event.target.value)} />
+                  <Input aria-label="من تاريخ" type="date" value={from} onChange={(event) => setFilter("from", event.target.value)} />
                 </label>
                 <label className="grid gap-1.5">
                   <span className="text-sm font-medium text-text-2">إلى تاريخ</span>
-                  <Input aria-label="إلى تاريخ" type="date" value={to} onChange={(event) => list.setFilter("to", event.target.value)} />
+                  <Input aria-label="إلى تاريخ" type="date" value={to} onChange={(event) => setFilter("to", event.target.value)} />
                 </label>
               </>
             }
