@@ -113,7 +113,7 @@ tests/                    route, integration, configuration and shared tests
 - Keep `shared/lib` and `shared/catalog` independent of features. Infrastructure may import pure shared functions and the existing error adapter. Shared UI may use narrowly scoped infrastructure adapters for media and remote lists. Never let those adapters depend on the UI that uses them. Split the toast adapter from error parsing if extracting lower-level transport.
 - Cross-feature contracts are named modules. Offers and collections consume bundle form, list hook and config types. Addons consumes discount math. Dashboard consumes promo reporting and order-alert titles. Orders consumes shipping actions and labels. Extraction of screens will also expose edit-page use of addons. Other new edges require a named consumer and a cycle check. Never re-export a whole feature through an index.
 - Keep domain DTOs, validation, price helpers and API-base resolution in `@capella/shared`. Keep admin permission checks, toast handling, session state, table state and ERP labels local. Do not copy shared package code into either web app.
-- Place feature tests under `src/features/<owner>/tests`. Keep route tests importing real page adapters in `tests/features`, even if similarly named unit tests move. Preserve `tests/setup.ts`, shared package smoke tests and config tests. When a page test exercises both wrapper and screen, retain a route case before adding a focused screen test. Avoid tests that merely inspect import paths.
+- Tests live only under `apps/erp/tests`, mirroring the source path under `src` exactly: `src/features/products/lib/product-sort.ts` → `tests/features/products/lib/product-sort.test.ts`, `src/app/products/page.tsx` → `tests/app/products/page.test.tsx`. Never place a test under `src`. Keep route tests importing real page adapters in `tests/features`, even if similarly named unit tests move. Preserve `tests/setup.ts`, shared package smoke tests and config tests. When a page test exercises both wrapper and screen, retain a route case before adding a focused screen test. Avoid tests that merely inspect import paths.
 
 ### ERP Implementation sequence
 
@@ -309,6 +309,7 @@ e2e/                      Playwright and isolated fixtures
 - State and provider implementations live with their features. Keep provider composition in the localized layout. The current order is Document → AuthProvider → ReviewPromptProvider → WishlistProvider → CartProvider → shell. Preserve server children, Suspense, language direction and the existing parallel menu loads.
 - Keep `@capella/shared` as the existing source of API shapes, schemas, translations, shared price behavior and language utilities. Storefront-only state, browser keys, product selection, rendering and metadata remain local. Do not extract React or Next components into the cross-workspace package simply because ERP has a similar name.
 - Keep visual controls free of feature dependencies. AddToCartControl belongs to cart, WishlistButton to wishlist, CardRating to reviews, generic gallery to shared. Catalog owns reusable cards, row scrolling and filter controls. Product-specific set selection stays in products.
+- Tests live only under `apps/storefront/tests`, mirroring the source path under `src` exactly. A moved module carries its test to the mirrored path in the same phase; do not create new tests under `src`. The existing `tests/unit`, `tests/components`, `tests/contracts` and `tests/helpers` layout is migrated to the mirror as each S phase touches those files.
 - Imports follow the table below. Use small named public modules. Do not create a feature index that exports server code, browser hooks and React views together. Keep type imports explicit.
 
 | Consumer | Allowed feature dependencies |
@@ -657,9 +658,9 @@ The last column lists direct consumers as file ID followed by original line numb
 | E122 | [`src/features/orders/components/order-review-flag-alerts.tsx`](../apps/erp/src/features/orders/components/order-review-flag-alerts.tsx) | `src/features/order-alerts/components/order-review-flag-alerts.tsx` | `E072:12 E222:5` |
 | E170 | [`src/lib/order-review-flags.ts`](../apps/erp/src/lib/order-review-flags.ts) | `src/features/order-alerts/lib/order-review-flags.ts` | `E105:7 E122:8` |
 | E188 | [`tests/components/admin/permission-gate.test.tsx`](../apps/erp/tests/components/admin/permission-gate.test.tsx) | `tests/shell/permission-gate.test.tsx` | — |
-| E197 | [`tests/components/providers/admin-auth.test.tsx`](../apps/erp/tests/components/providers/admin-auth.test.tsx) | `src/features/auth/tests/admin-auth.test.tsx` | — |
+| E197 | [`tests/components/providers/admin-auth.test.tsx`](../apps/erp/tests/components/providers/admin-auth.test.tsx) | `tests/features/auth/admin-auth.test.tsx` | — |
 | E198 | [`tests/components/shell/admin-shell.test.tsx`](../apps/erp/tests/components/shell/admin-shell.test.tsx) | `tests/shell/admin-shell.test.tsx` | — |
-| E222 | [`tests/features/orders/components/order-review-flag-alerts.test.tsx`](../apps/erp/tests/features/orders/components/order-review-flag-alerts.test.tsx) | `src/features/order-alerts/tests/order-review-flag-alerts.test.tsx` | — |
+| E222 | [`tests/features/orders/components/order-review-flag-alerts.test.tsx`](../apps/erp/tests/features/orders/components/order-review-flag-alerts.test.tsx) | `tests/features/order-alerts/components/order-review-flag-alerts.test.tsx` | — |
 
 ### E4
 
@@ -679,9 +680,9 @@ The last column lists direct consumers as file ID followed by original line numb
 | E100 | [`src/features/categories/lib/category-order.ts`](../apps/erp/src/features/categories/lib/category-order.ts) | Keep | `E016:24` |
 | E200 | [`tests/features/advices/advices-page.test.tsx`](../apps/erp/tests/features/advices/advices-page.test.tsx) | Keep test path | — |
 | E204 | [`tests/features/categories/categories-page.test.tsx`](../apps/erp/tests/features/categories/categories-page.test.tsx) | Keep test path | — |
-| E205 | [`tests/features/categories/components/category-form.test.tsx`](../apps/erp/tests/features/categories/components/category-form.test.tsx) | `src/features/categories/tests/category-form.test.tsx` | — |
-| E206 | [`tests/features/categories/components/category-tree.test.tsx`](../apps/erp/tests/features/categories/components/category-tree.test.tsx) | `src/features/categories/tests/category-tree.test.tsx` | — |
-| E207 | [`tests/features/categories/hooks/use-collapsed-categories.test.tsx`](../apps/erp/tests/features/categories/hooks/use-collapsed-categories.test.tsx) | `src/features/categories/tests/use-collapsed-categories.test.tsx` | — |
+| E205 | [`tests/features/categories/components/category-form.test.tsx`](../apps/erp/tests/features/categories/components/category-form.test.tsx) | `tests/features/categories/components/category-form.test.tsx` | — |
+| E206 | [`tests/features/categories/components/category-tree.test.tsx`](../apps/erp/tests/features/categories/components/category-tree.test.tsx) | `tests/features/categories/components/category-tree.test.tsx` | — |
+| E207 | [`tests/features/categories/hooks/use-collapsed-categories.test.tsx`](../apps/erp/tests/features/categories/hooks/use-collapsed-categories.test.tsx) | `tests/features/categories/hooks/use-collapsed-categories.test.tsx` | — |
 
 ### E5
 
@@ -700,15 +701,15 @@ The last column lists direct consumers as file ID followed by original line numb
 | E127 | [`src/features/products/hooks/use-product-form.ts`](../apps/erp/src/features/products/hooks/use-product-form.ts) | Keep | `E125:6 E230:11` |
 | E128 | [`src/features/products/hooks/use-products-page.ts`](../apps/erp/src/features/products/hooks/use-products-page.ts) | Keep | `E035:15` |
 | E129 | [`src/features/products/types.ts`](../apps/erp/src/features/products/types.ts) | Keep | `E125:24 E127:9` |
-| E199 | [`tests/features/addons/item-addons-panel.test.tsx`](../apps/erp/tests/features/addons/item-addons-panel.test.tsx) | `src/features/addons/tests/item-addons-panel.test.tsx` | — |
+| E199 | [`tests/features/addons/item-addons-panel.test.tsx`](../apps/erp/tests/features/addons/item-addons-panel.test.tsx) | `tests/features/addons/components/item-addons-panel.test.tsx` | — |
 | E214 | [`tests/features/discounts/bulk-discounts-page.test.tsx`](../apps/erp/tests/features/discounts/bulk-discounts-page.test.tsx) | Keep test path | — |
-| E215 | [`tests/features/discounts/lib/discount.test.ts`](../apps/erp/tests/features/discounts/lib/discount.test.ts) | `src/features/discounts/tests/discount.test.ts` | — |
+| E215 | [`tests/features/discounts/lib/discount.test.ts`](../apps/erp/tests/features/discounts/lib/discount.test.ts) | `tests/features/discounts/lib/discount.test.ts` | — |
 | E216 | [`tests/features/discounts/product-discount-page.test.tsx`](../apps/erp/tests/features/discounts/product-discount-page.test.tsx) | Keep test path | — |
-| E226 | [`tests/features/products/components/product-form.keywords.test.tsx`](../apps/erp/tests/features/products/components/product-form.keywords.test.tsx) | `src/features/products/tests/product-form.keywords.test.tsx` | — |
-| E227 | [`tests/features/products/components/product-form.upload-permissions.test.tsx`](../apps/erp/tests/features/products/components/product-form.upload-permissions.test.tsx) | `src/features/products/tests/product-form.upload-permissions.test.tsx` | — |
-| E228 | [`tests/features/products/components/products-table.test.tsx`](../apps/erp/tests/features/products/components/products-table.test.tsx) | `src/features/products/tests/products-table.test.tsx` | — |
+| E226 | [`tests/features/products/components/product-form.keywords.test.tsx`](../apps/erp/tests/features/products/components/product-form.keywords.test.tsx) | `tests/features/products/components/product-form.keywords.test.tsx` | — |
+| E227 | [`tests/features/products/components/product-form.upload-permissions.test.tsx`](../apps/erp/tests/features/products/components/product-form.upload-permissions.test.tsx) | `tests/features/products/components/product-form.upload-permissions.test.tsx` | — |
+| E228 | [`tests/features/products/components/products-table.test.tsx`](../apps/erp/tests/features/products/components/products-table.test.tsx) | `tests/features/products/components/products-table.test.tsx` | — |
 | E229 | [`tests/features/products/edit-product-page.test.tsx`](../apps/erp/tests/features/products/edit-product-page.test.tsx) | Keep test path | — |
-| E230 | [`tests/features/products/hooks/use-product-form.test.tsx`](../apps/erp/tests/features/products/hooks/use-product-form.test.tsx) | `src/features/products/tests/use-product-form.test.tsx` | — |
+| E230 | [`tests/features/products/hooks/use-product-form.test.tsx`](../apps/erp/tests/features/products/hooks/use-product-form.test.tsx) | `tests/features/products/hooks/use-product-form.test.tsx` | — |
 | E231 | [`tests/features/products/products-page.pagination.test.tsx`](../apps/erp/tests/features/products/products-page.pagination.test.tsx) | Keep test path | — |
 | E232 | [`tests/features/products/products-page.reorder.test.tsx`](../apps/erp/tests/features/products/products-page.reorder.test.tsx) | Keep test path | — |
 | E233 | [`tests/features/products/products-page.test.tsx`](../apps/erp/tests/features/products/products-page.test.tsx) | Keep test path | — |
@@ -737,14 +738,14 @@ The last column lists direct consumers as file ID followed by original line numb
 | E118 | [`src/features/offers/hooks/use-offer-form.ts`](../apps/erp/src/features/offers/hooks/use-offer-form.ts) | Keep | `E201:29 E217:29` |
 | E119 | [`src/features/offers/offer-config.ts`](../apps/erp/src/features/offers/offer-config.ts) | Keep | `E027:15 E117:2 E118:4` |
 | E120 | [`src/features/offers/types.ts`](../apps/erp/src/features/offers/types.ts) | Keep | `E117:3 E118:5` |
-| E201 | [`tests/features/bundles/bundle-form-hover-image.test.tsx`](../apps/erp/tests/features/bundles/bundle-form-hover-image.test.tsx) | `src/features/bundles/tests/bundle-form-hover-image.test.tsx` | — |
-| E202 | [`tests/features/bundles/bundle-form-item-reorder.test.tsx`](../apps/erp/tests/features/bundles/bundle-form-item-reorder.test.tsx) | `src/features/bundles/tests/bundle-form-item-reorder.test.tsx` | — |
+| E201 | [`tests/features/bundles/bundle-form-hover-image.test.tsx`](../apps/erp/tests/features/bundles/bundle-form-hover-image.test.tsx) | `tests/features/bundles/components/bundle-form-hover-image.test.tsx` | — |
+| E202 | [`tests/features/bundles/bundle-form-item-reorder.test.tsx`](../apps/erp/tests/features/bundles/bundle-form-item-reorder.test.tsx) | `tests/features/bundles/components/bundle-form-item-reorder.test.tsx` | — |
 | E203 | [`tests/features/bundles/bundles-reorder.test.tsx`](../apps/erp/tests/features/bundles/bundles-reorder.test.tsx) | Keep test path | — |
 | E208 | [`tests/features/collections/collections-page.test.tsx`](../apps/erp/tests/features/collections/collections-page.test.tsx) | Keep test path | — |
-| E209 | [`tests/features/collections/components/collection-form.test.tsx`](../apps/erp/tests/features/collections/components/collection-form.test.tsx) | `src/features/collections/tests/collection-form.test.tsx` | — |
+| E209 | [`tests/features/collections/components/collection-form.test.tsx`](../apps/erp/tests/features/collections/components/collection-form.test.tsx) | `tests/features/collections/components/collection-form.test.tsx` | — |
 | E210 | [`tests/features/collections/edit-collection-page.test.tsx`](../apps/erp/tests/features/collections/edit-collection-page.test.tsx) | Keep test path | — |
-| E217 | [`tests/features/offers/components/offer-form.category.test.tsx`](../apps/erp/tests/features/offers/components/offer-form.category.test.tsx) | `src/features/offers/tests/offer-form.category.test.tsx` | — |
-| E218 | [`tests/features/offers/components/offer-form.related.test.tsx`](../apps/erp/tests/features/offers/components/offer-form.related.test.tsx) | `src/features/offers/tests/offer-form.related.test.tsx` | — |
+| E217 | [`tests/features/offers/components/offer-form.category.test.tsx`](../apps/erp/tests/features/offers/components/offer-form.category.test.tsx) | `tests/features/offers/components/offer-form.category.test.tsx` | — |
+| E218 | [`tests/features/offers/components/offer-form.related.test.tsx`](../apps/erp/tests/features/offers/components/offer-form.related.test.tsx) | `tests/features/offers/components/offer-form.related.test.tsx` | — |
 | E219 | [`tests/features/offers/edit-offer-page.test.tsx`](../apps/erp/tests/features/offers/edit-offer-page.test.tsx) | Keep test path | — |
 | E220 | [`tests/features/offers/offers-page.test.tsx`](../apps/erp/tests/features/offers/offers-page.test.tsx) | Keep test path | — |
 
@@ -771,10 +772,10 @@ The last column lists direct consumers as file ID followed by original line numb
 | E145 | [`src/features/shop-media/hooks/use-collapsed-shop-media.ts`](../apps/erp/src/features/shop-media/hooks/use-collapsed-shop-media.ts) | Keep | `E042:13` |
 | E146 | [`src/features/shop-media/lib/editable-section.ts`](../apps/erp/src/features/shop-media/lib/editable-section.ts) | Keep | `E042:18 E142:19 E143:23` |
 | E147 | [`src/features/shop-media/types.ts`](../apps/erp/src/features/shop-media/types.ts) | Keep | `E042:17 E141:13 E142:20 E143:24 E146:2` |
-| E234 | [`tests/features/promos/promo-code-detail.test.tsx`](../apps/erp/tests/features/promos/promo-code-detail.test.tsx) | `src/features/promos/tests/promo-code-detail.test.tsx` | — |
-| E235 | [`tests/features/promos/promo-code-form.test.tsx`](../apps/erp/tests/features/promos/promo-code-form.test.tsx) | `src/features/promos/tests/promo-code-form.test.tsx` | — |
-| E236 | [`tests/features/promos/promo-code-report.test.tsx`](../apps/erp/tests/features/promos/promo-code-report.test.tsx) | `src/features/promos/tests/promo-code-report.test.tsx` | — |
-| E237 | [`tests/features/promos/promo-form.test.ts`](../apps/erp/tests/features/promos/promo-form.test.ts) | `src/features/promos/tests/promo-form.test.ts` | — |
+| E234 | [`tests/features/promos/promo-code-detail.test.tsx`](../apps/erp/tests/features/promos/promo-code-detail.test.tsx) | `tests/features/promos/screens/promo-code-detail.test.tsx` | — |
+| E235 | [`tests/features/promos/promo-code-form.test.tsx`](../apps/erp/tests/features/promos/promo-code-form.test.tsx) | `tests/features/promos/components/promo-code-form.test.tsx` | — |
+| E236 | [`tests/features/promos/promo-code-report.test.tsx`](../apps/erp/tests/features/promos/promo-code-report.test.tsx) | `tests/features/promos/components/promo-code-report.test.tsx` | — |
+| E237 | [`tests/features/promos/promo-form.test.ts`](../apps/erp/tests/features/promos/promo-form.test.ts) | `tests/features/promos/lib/promo-form.test.ts` | — |
 | E241 | [`tests/features/shop-media/shop-layout-editor.test.tsx`](../apps/erp/tests/features/shop-media/shop-layout-editor.test.tsx) | Keep test path | — |
 | E242 | [`tests/features/shop-media/shop-media-page.test.tsx`](../apps/erp/tests/features/shop-media/shop-media-page.test.tsx) | Keep test path | — |
 
@@ -795,8 +796,8 @@ The last column lists direct consumers as file ID followed by original line numb
 | E113 | [`src/features/dashboard/hooks/use-payment-summary.ts`](../apps/erp/src/features/dashboard/hooks/use-payment-summary.ts) | Keep | `E020:27 E213:7` |
 | E114 | [`src/features/dashboard/lib/metrics.ts`](../apps/erp/src/features/dashboard/lib/metrics.ts) | Keep | `E020:26 E106:8 E107:8 E110:6 E111:12 E212:3` |
 | E211 | [`tests/features/dashboard/dashboard-page.test.tsx`](../apps/erp/tests/features/dashboard/dashboard-page.test.tsx) | Keep test path | — |
-| E212 | [`tests/features/dashboard/lib/metrics.test.ts`](../apps/erp/tests/features/dashboard/lib/metrics.test.ts) | `src/features/dashboard/tests/metrics.test.ts` | — |
-| E213 | [`tests/features/dashboard/use-payment-summary.test.tsx`](../apps/erp/tests/features/dashboard/use-payment-summary.test.tsx) | `src/features/dashboard/tests/use-payment-summary.test.tsx` | — |
+| E212 | [`tests/features/dashboard/lib/metrics.test.ts`](../apps/erp/tests/features/dashboard/lib/metrics.test.ts) | `tests/features/dashboard/lib/metrics.test.ts` | — |
+| E213 | [`tests/features/dashboard/use-payment-summary.test.tsx`](../apps/erp/tests/features/dashboard/use-payment-summary.test.tsx) | `tests/features/dashboard/hooks/use-payment-summary.test.tsx` | — |
 | E239 | [`tests/features/sales/sales-page.test.tsx`](../apps/erp/tests/features/sales/sales-page.test.tsx) | Keep test path | — |
 
 ### E9
@@ -813,8 +814,8 @@ The last column lists direct consumers as file ID followed by original line numb
 | E124 | [`src/features/orders/lib/order-savings.ts`](../apps/erp/src/features/orders/lib/order-savings.ts) | Keep | `E121:26 E223:2` |
 | E139 | [`src/features/shipping/components/shipments-table.tsx`](../apps/erp/src/features/shipping/components/shipments-table.tsx) | Keep | `E041:15` |
 | E140 | [`src/features/shipping/lib/labels.ts`](../apps/erp/src/features/shipping/lib/labels.ts) | Keep | `E041:16 E121:25 E139:14 E240:35` |
-| E221 | [`tests/features/orders/components/order-details-view.test.tsx`](../apps/erp/tests/features/orders/components/order-details-view.test.tsx) | `src/features/orders/tests/order-details-view.test.tsx` | — |
-| E223 | [`tests/features/orders/lib/order-savings.test.ts`](../apps/erp/tests/features/orders/lib/order-savings.test.ts) | `src/features/orders/tests/order-savings.test.ts` | — |
+| E221 | [`tests/features/orders/components/order-details-view.test.tsx`](../apps/erp/tests/features/orders/components/order-details-view.test.tsx) | `tests/features/orders/components/order-details-view.test.tsx` | — |
+| E223 | [`tests/features/orders/lib/order-savings.test.ts`](../apps/erp/tests/features/orders/lib/order-savings.test.ts) | `tests/features/orders/lib/order-savings.test.ts` | — |
 | E224 | [`tests/features/orders/orders-page.test.tsx`](../apps/erp/tests/features/orders/orders-page.test.tsx) | Keep test path | — |
 | E225 | [`tests/features/orders/reconciliation-page.test.tsx`](../apps/erp/tests/features/orders/reconciliation-page.test.tsx) | Keep test path | — |
 | E240 | [`tests/features/shipping/shipping-page.test.tsx`](../apps/erp/tests/features/shipping/shipping-page.test.tsx) | Keep test path | — |
@@ -837,7 +838,7 @@ The last column lists direct consumers as file ID followed by original line numb
 | E153 | [`src/features/trash/hooks/use-trash-page.ts`](../apps/erp/src/features/trash/hooks/use-trash-page.ts) | Keep | `E046:15` |
 | E154 | [`src/features/trash/types.ts`](../apps/erp/src/features/trash/types.ts) | Keep | `E152:7 E153:11` |
 | E238 | [`tests/features/reviews/reviews-page.test.tsx`](../apps/erp/tests/features/reviews/reviews-page.test.tsx) | Keep test path | — |
-| E243 | [`tests/features/staff/components/staff-editor-form.test.tsx`](../apps/erp/tests/features/staff/components/staff-editor-form.test.tsx) | `src/features/staff/tests/staff-editor-form.test.tsx` | — |
+| E243 | [`tests/features/staff/components/staff-editor-form.test.tsx`](../apps/erp/tests/features/staff/components/staff-editor-form.test.tsx) | `tests/features/staff/components/staff-editor-form.test.tsx` | — |
 | E244 | [`tests/features/staff/edit-staff-page.test.tsx`](../apps/erp/tests/features/staff/edit-staff-page.test.tsx) | Keep test path | — |
 | E245 | [`tests/features/staff/new-staff-page.test.tsx`](../apps/erp/tests/features/staff/new-staff-page.test.tsx) | Keep test path | — |
 | E246 | [`tests/features/staff/staff-page.test.tsx`](../apps/erp/tests/features/staff/staff-page.test.tsx) | Keep test path | — |
@@ -974,9 +975,9 @@ The last column lists direct consumers as file ID followed by original line numb
 | S072 | [`src/components/auth/auth-forms.tsx`](../apps/storefront/src/components/auth/auth-forms.tsx) | `src/features/auth/components/auth-forms.tsx` | `S035:2 S050:2 S209:4` |
 | S115 | [`src/components/providers/auth-provider.tsx`](../apps/storefront/src/components/providers/auth-provider.tsx) | `src/features/auth/state/auth-provider.tsx` | `S034:6 S072:6 S085:13 S093:6 S096:6 S111:15 S113:19 S116:5 S117:5 S118:4 S126:17 S144:6 S145:5 S154:5 S155:6 S157:14 S203:12* S204:28* S205:17* S208:19* S209:7* S210:6 S212:17* S213:44* S214:8* S218:38* S220:29* S225:38* S227:12* S229:17* S231:31* S232:38* S238:39* S239:11* S242:24* S246:17* S247:5* S248:125* S261:11* S264:21* S269:25* S273:37* S291:40* S298:24* S306:14* S307:8* S308:8*` |
 | S175 | [`src/lib/auth-redirect.ts`](../apps/storefront/src/lib/auth-redirect.ts) | `src/features/auth/lib/auth-redirect.ts` | `S072:7 S085:7 S096:9 S145:14 S155:8 S259:3` |
-| S209 | [`tests/components/auth-forms.test.tsx`](../apps/storefront/tests/components/auth-forms.test.tsx) | `src/features/auth/tests/auth-forms.test.tsx` | — |
-| S210 | [`tests/components/auth-provider.test.tsx`](../apps/storefront/tests/components/auth-provider.test.tsx) | `src/features/auth/tests/auth-provider.test.tsx` | — |
-| S259 | [`tests/unit/auth-redirect.test.ts`](../apps/storefront/tests/unit/auth-redirect.test.ts) | `src/features/auth/tests/auth-redirect.test.ts` | — |
+| S209 | [`tests/components/auth-forms.test.tsx`](../apps/storefront/tests/components/auth-forms.test.tsx) | `tests/features/auth/components/auth-forms.test.tsx` | — |
+| S210 | [`tests/components/auth-provider.test.tsx`](../apps/storefront/tests/components/auth-provider.test.tsx) | `tests/features/auth/state/auth-provider.test.tsx` | — |
+| S259 | [`tests/unit/auth-redirect.test.ts`](../apps/storefront/tests/unit/auth-redirect.test.ts) | `tests/features/auth/lib/auth-redirect.test.ts` | — |
 
 ### S4
 
@@ -993,11 +994,11 @@ The last column lists direct consumers as file ID followed by original line numb
 | S123 | [`src/components/reviews/use-modal-accessibility.ts`](../apps/storefront/src/components/reviews/use-modal-accessibility.ts) | `src/features/reviews/hooks/use-modal-accessibility.ts` | `S120:8 S121:8 S240:8` |
 | S155 | [`src/hooks/use-cart-promo.ts`](../apps/storefront/src/hooks/use-cart-promo.ts) | `src/features/promotions/hooks/use-cart-promo.ts` | `S073:14 S157:20` |
 | S187 | [`src/lib/promo/promo-code.ts`](../apps/storefront/src/lib/promo/promo-code.ts) | `src/features/promotions/lib/promo-code.ts` | `S063:7 S076:9 S077:5 S078:7 S079:2 S093:11 S155:9 S157:19 S214:77 S237:6 S286:3 S307:21` |
-| S237 | [`tests/components/promo-code-box.test.tsx`](../apps/storefront/tests/components/promo-code-box.test.tsx) | `src/features/promotions/tests/promo-code-box.test.tsx` | — |
-| S239 | [`tests/components/review-prompt-provider.test.tsx`](../apps/storefront/tests/components/review-prompt-provider.test.tsx) | `src/features/reviews/tests/review-prompt-provider.test.tsx` | — |
-| S240 | [`tests/components/review-summary.test.tsx`](../apps/storefront/tests/components/review-summary.test.tsx) | `src/features/reviews/tests/review-summary.test.tsx` | — |
-| S272 | [`tests/unit/item-addons-note.test.ts`](../apps/storefront/tests/unit/item-addons-note.test.ts) | `src/features/addons/tests/item-addons-note.test.ts` | — |
-| S286 | [`tests/unit/promo-code.test.ts`](../apps/storefront/tests/unit/promo-code.test.ts) | `src/features/promotions/tests/promo-code.test.ts` | — |
+| S237 | [`tests/components/promo-code-box.test.tsx`](../apps/storefront/tests/components/promo-code-box.test.tsx) | `tests/features/promotions/components/promo-code-box.test.tsx` | — |
+| S239 | [`tests/components/review-prompt-provider.test.tsx`](../apps/storefront/tests/components/review-prompt-provider.test.tsx) | `tests/features/reviews/components/review-prompt-provider.test.tsx` | — |
+| S240 | [`tests/components/review-summary.test.tsx`](../apps/storefront/tests/components/review-summary.test.tsx) | `tests/features/reviews/components/review-summary.test.tsx` | — |
+| S272 | [`tests/unit/item-addons-note.test.ts`](../apps/storefront/tests/unit/item-addons-note.test.ts) | `tests/features/addons/lib/item-addons-note.test.ts` | — |
+| S286 | [`tests/unit/promo-code.test.ts`](../apps/storefront/tests/unit/promo-code.test.ts) | `tests/features/promotions/lib/promo-code.test.ts` | — |
 
 ### S5
 
@@ -1011,13 +1012,13 @@ The last column lists direct consumers as file ID followed by original line numb
 | S144 | [`src/components/ui/wishlist-button.tsx`](../apps/storefront/src/components/ui/wishlist-button.tsx) | `src/features/wishlist/components/wishlist-button.tsx` | `S080:11 S091:11 S112:15 S246:27` |
 | S177 | [`src/lib/cart-line-size.ts`](../apps/storefront/src/lib/cart-line-size.ts) | `src/features/cart/lib/cart-line-size.ts` | `S073:8 S157:17 S260:2` |
 | S178 | [`src/lib/cart.ts`](../apps/storefront/src/lib/cart.ts) | `src/features/cart/lib/cart.ts` | `S112:9 S116:19 S180:2 S213:48 S214:76 S220:8 S261:24` |
-| S203 | [`tests/components/add-to-cart-control.test.tsx`](../apps/storefront/tests/components/add-to-cart-control.test.tsx) | `src/features/cart/tests/add-to-cart-control.test.tsx` | — |
-| S213 | [`tests/components/cart-provider.test.tsx`](../apps/storefront/tests/components/cart-provider.test.tsx) | `src/features/cart/tests/cart-provider.test.tsx` | — |
-| S214 | [`tests/components/cart-view.test.tsx`](../apps/storefront/tests/components/cart-view.test.tsx) | `src/features/cart/tests/cart-view.test.tsx` | — |
-| S246 | [`tests/components/wishlist-button.test.tsx`](../apps/storefront/tests/components/wishlist-button.test.tsx) | `src/features/wishlist/tests/wishlist-button.test.tsx` | — |
-| S247 | [`tests/components/wishlist-provider.test.tsx`](../apps/storefront/tests/components/wishlist-provider.test.tsx) | `src/features/wishlist/tests/wishlist-provider.test.tsx` | — |
-| S260 | [`tests/unit/cart-line-size.test.ts`](../apps/storefront/tests/unit/cart-line-size.test.ts) | `src/features/cart/tests/cart-line-size.test.ts` | — |
-| S261 | [`tests/unit/cart.test.ts`](../apps/storefront/tests/unit/cart.test.ts) | `src/features/cart/tests/cart.test.ts` | — |
+| S203 | [`tests/components/add-to-cart-control.test.tsx`](../apps/storefront/tests/components/add-to-cart-control.test.tsx) | `tests/features/cart/components/add-to-cart-control.test.tsx` | — |
+| S213 | [`tests/components/cart-provider.test.tsx`](../apps/storefront/tests/components/cart-provider.test.tsx) | `tests/features/cart/state/cart-provider.test.tsx` | — |
+| S214 | [`tests/components/cart-view.test.tsx`](../apps/storefront/tests/components/cart-view.test.tsx) | `tests/features/cart/components/cart-view.test.tsx` | — |
+| S246 | [`tests/components/wishlist-button.test.tsx`](../apps/storefront/tests/components/wishlist-button.test.tsx) | `tests/features/wishlist/components/wishlist-button.test.tsx` | — |
+| S247 | [`tests/components/wishlist-provider.test.tsx`](../apps/storefront/tests/components/wishlist-provider.test.tsx) | `tests/features/wishlist/state/wishlist-provider.test.tsx` | — |
+| S260 | [`tests/unit/cart-line-size.test.ts`](../apps/storefront/tests/unit/cart-line-size.test.ts) | `tests/features/cart/lib/cart-line-size.test.ts` | — |
+| S261 | [`tests/unit/cart.test.ts`](../apps/storefront/tests/unit/cart.test.ts) | `tests/features/cart/lib/cart.test.ts` | — |
 
 ### S6
 
@@ -1044,20 +1045,20 @@ The last column lists direct consumers as file ID followed by original line numb
 | S186 | [`src/lib/product-url-filters.ts`](../apps/storefront/src/lib/product-url-filters.ts) | `src/features/catalog/lib/product-url-filters.ts` | `S107:5 S284:3` |
 | S200 | [`src/types/product-grid.types.ts`](../apps/storefront/src/types/product-grid.types.ts) | `src/features/catalog/types/product-grid.types.ts` | `S081:8 S092:8 S102:9 S104:7 S105:8 S107:6 S108:4 S109:9 S163:7` |
 | S201 | [`src/utils/product-grid.utils.ts`](../apps/storefront/src/utils/product-grid.utils.ts) | `src/features/catalog/lib/product-grid.utils.ts` | `S163:8 S189:2 S282:3` |
-| S222 | [`tests/components/filter-drawer.test.tsx`](../apps/storefront/tests/components/filter-drawer.test.tsx) | `src/features/catalog/tests/filter-drawer.test.tsx` | — |
-| S231 | [`tests/components/product-card.test.tsx`](../apps/storefront/tests/components/product-card.test.tsx) | `src/features/catalog/tests/product-card.test.tsx` | — |
-| S233 | [`tests/components/product-filter-category-list.test.tsx`](../apps/storefront/tests/components/product-filter-category-list.test.tsx) | `src/features/catalog/tests/product-filter-category-list.test.tsx` | — |
-| S234 | [`tests/components/product-grid-empty-state.test.tsx`](../apps/storefront/tests/components/product-grid-empty-state.test.tsx) | `src/features/catalog/tests/product-grid-empty-state.test.tsx` | — |
-| S235 | [`tests/components/product-grid-toolbar.test.tsx`](../apps/storefront/tests/components/product-grid-toolbar.test.tsx) | `src/features/catalog/tests/product-grid-toolbar.test.tsx` | — |
-| S236 | [`tests/components/product-grid.test.tsx`](../apps/storefront/tests/components/product-grid.test.tsx) | `src/features/catalog/tests/product-grid.test.tsx` | — |
-| S238 | [`tests/components/related-items.test.tsx`](../apps/storefront/tests/components/related-items.test.tsx) | `src/features/catalog/tests/related-items.test.tsx` | — |
-| S242 | [`tests/components/section-card-images.test.tsx`](../apps/storefront/tests/components/section-card-images.test.tsx) | `src/features/catalog/tests/section-card-images.test.tsx` | — |
-| S282 | [`tests/unit/product-grid-utils.test.ts`](../apps/storefront/tests/unit/product-grid-utils.test.ts) | `src/features/catalog/tests/product-grid-utils.test.ts` | — |
-| S283 | [`tests/unit/product-search.test.ts`](../apps/storefront/tests/unit/product-search.test.ts) | `src/features/catalog/tests/product-search.test.ts` | — |
-| S284 | [`tests/unit/product-url-filters.test.ts`](../apps/storefront/tests/unit/product-url-filters.test.ts) | `src/features/catalog/tests/product-url-filters.test.ts` | — |
-| S291 | [`tests/unit/section-card.test.tsx`](../apps/storefront/tests/unit/section-card.test.tsx) | `src/features/catalog/tests/section-card.test.tsx` | — |
-| S295 | [`tests/unit/shop-card-row.test.tsx`](../apps/storefront/tests/unit/shop-card-row.test.tsx) | `src/features/catalog/tests/shop-card-row.test.tsx` | — |
-| S310 | [`tests/unit/use-product-grid-filters.test.tsx`](../apps/storefront/tests/unit/use-product-grid-filters.test.tsx) | `src/features/catalog/tests/use-product-grid-filters.test.tsx` | — |
+| S222 | [`tests/components/filter-drawer.test.tsx`](../apps/storefront/tests/components/filter-drawer.test.tsx) | `tests/features/catalog/components/filter-drawer.test.tsx` | — |
+| S231 | [`tests/components/product-card.test.tsx`](../apps/storefront/tests/components/product-card.test.tsx) | `tests/features/catalog/components/product-card.test.tsx` | — |
+| S233 | [`tests/components/product-filter-category-list.test.tsx`](../apps/storefront/tests/components/product-filter-category-list.test.tsx) | `tests/features/catalog/components/product-filter-category-list.test.tsx` | — |
+| S234 | [`tests/components/product-grid-empty-state.test.tsx`](../apps/storefront/tests/components/product-grid-empty-state.test.tsx) | `tests/features/catalog/components/product-grid-empty-state.test.tsx` | — |
+| S235 | [`tests/components/product-grid-toolbar.test.tsx`](../apps/storefront/tests/components/product-grid-toolbar.test.tsx) | `tests/features/catalog/components/product-grid-toolbar.test.tsx` | — |
+| S236 | [`tests/components/product-grid.test.tsx`](../apps/storefront/tests/components/product-grid.test.tsx) | `tests/features/catalog/components/product-grid.test.tsx` | — |
+| S238 | [`tests/components/related-items.test.tsx`](../apps/storefront/tests/components/related-items.test.tsx) | `tests/features/catalog/components/related-items.test.tsx` | — |
+| S242 | [`tests/components/section-card-images.test.tsx`](../apps/storefront/tests/components/section-card-images.test.tsx) | `tests/features/catalog/components/section-card-images.test.tsx` | — |
+| S282 | [`tests/unit/product-grid-utils.test.ts`](../apps/storefront/tests/unit/product-grid-utils.test.ts) | `tests/features/catalog/lib/product-grid-utils.test.ts` | — |
+| S283 | [`tests/unit/product-search.test.ts`](../apps/storefront/tests/unit/product-search.test.ts) | `tests/features/catalog/lib/product-search.test.ts` | — |
+| S284 | [`tests/unit/product-url-filters.test.ts`](../apps/storefront/tests/unit/product-url-filters.test.ts) | `tests/features/catalog/lib/product-url-filters.test.ts` | — |
+| S291 | [`tests/unit/section-card.test.tsx`](../apps/storefront/tests/unit/section-card.test.tsx) | `tests/features/catalog/components/section-card.test.tsx` | — |
+| S295 | [`tests/unit/shop-card-row.test.tsx`](../apps/storefront/tests/unit/shop-card-row.test.tsx) | `tests/features/catalog/components/shop-card-row.test.tsx` | — |
+| S310 | [`tests/unit/use-product-grid-filters.test.tsx`](../apps/storefront/tests/unit/use-product-grid-filters.test.tsx) | `tests/features/catalog/hooks/use-product-grid-filters.test.tsx` | — |
 
 ### S7
 
@@ -1085,14 +1086,14 @@ The last column lists direct consumers as file ID followed by original line numb
 | S114 | [`src/components/products/set-picker.tsx`](../apps/storefront/src/components/products/set-picker.tsx) | `src/features/products/components/set-picker.tsx` | `S112:7` |
 | S145 | [`src/components/wishlist/wishlist-view.tsx`](../apps/storefront/src/components/wishlist/wishlist-view.tsx) | `src/screens/wishlist/wishlist-view.tsx` | `S053:2 S248:130` |
 | S180 | [`src/lib/complete-set.ts`](../apps/storefront/src/lib/complete-set.ts) | `src/features/products/lib/complete-set.ts` | `S044:6 S112:8 S114:5` |
-| S204 | [`tests/components/advice-section.test.tsx`](../apps/storefront/tests/components/advice-section.test.tsx) | `src/features/products/tests/advice-section.test.tsx` | — |
+| S204 | [`tests/components/advice-section.test.tsx`](../apps/storefront/tests/components/advice-section.test.tsx) | `tests/features/products/components/advice-section.test.tsx` | — |
 | S212 | [`tests/components/card-rating.test.tsx`](../apps/storefront/tests/components/card-rating.test.tsx) | `tests/integration/card-rating.test.tsx` | — |
-| S218 | [`tests/components/collection-detail.test.tsx`](../apps/storefront/tests/components/collection-detail.test.tsx) | `src/features/collections/tests/collection-detail.test.tsx` | — |
-| S219 | [`tests/components/collection-grid.test.tsx`](../apps/storefront/tests/components/collection-grid.test.tsx) | `src/features/collections/tests/collection-grid.test.tsx` | — |
+| S218 | [`tests/components/collection-detail.test.tsx`](../apps/storefront/tests/components/collection-detail.test.tsx) | `tests/features/collections/components/collection-detail.test.tsx` | — |
+| S219 | [`tests/components/collection-grid.test.tsx`](../apps/storefront/tests/components/collection-grid.test.tsx) | `tests/features/collections/components/collection-grid.test.tsx` | — |
 | S220 | [`tests/components/complete-set.test.tsx`](../apps/storefront/tests/components/complete-set.test.tsx) | Keep test path | — |
-| S225 | [`tests/components/offer-detail.test.tsx`](../apps/storefront/tests/components/offer-detail.test.tsx) | `src/features/offers/tests/offer-detail.test.tsx` | — |
-| S226 | [`tests/components/offer-grid.test.tsx`](../apps/storefront/tests/components/offer-grid.test.tsx) | `src/features/offers/tests/offer-grid.test.tsx` | — |
-| S232 | [`tests/components/product-detail.test.tsx`](../apps/storefront/tests/components/product-detail.test.tsx) | `src/features/products/tests/product-detail.test.tsx` | — |
+| S225 | [`tests/components/offer-detail.test.tsx`](../apps/storefront/tests/components/offer-detail.test.tsx) | `tests/features/offers/components/offer-detail.test.tsx` | — |
+| S226 | [`tests/components/offer-grid.test.tsx`](../apps/storefront/tests/components/offer-grid.test.tsx) | `tests/features/offers/components/offer-grid.test.tsx` | — |
+| S232 | [`tests/components/product-detail.test.tsx`](../apps/storefront/tests/components/product-detail.test.tsx) | `tests/features/products/components/product-detail.test.tsx` | — |
 | S248 | [`tests/components/wishlist-view.test.tsx`](../apps/storefront/tests/components/wishlist-view.test.tsx) | `tests/integration/wishlist-view.test.tsx` | — |
 | S263 | [`tests/unit/category-page.test.tsx`](../apps/storefront/tests/unit/category-page.test.tsx) | Keep test path | — |
 | S264 | [`tests/unit/collection-pages.test.tsx`](../apps/storefront/tests/unit/collection-pages.test.tsx) | Keep test path | — |
@@ -1113,12 +1114,12 @@ The last column lists direct consumers as file ID followed by original line numb
 | S130 | [`src/components/shop/shop-row-section.tsx`](../apps/storefront/src/components/shop/shop-row-section.tsx) | `src/features/shop/components/shop-row-section.tsx` | `S049:8` |
 | S189 | [`src/lib/shop-category-section.ts`](../apps/storefront/src/lib/shop-category-section.ts) | `src/features/shop/lib/shop-category-section.ts` | `S049:10 S296:3` |
 | S192 | [`src/lib/storefront-search.ts`](../apps/storefront/src/lib/storefront-search.ts) | `src/features/search/lib/storefront-search.ts` | `S047:8 S088:13 S152:8 S154:7 S196:2 S303:13` |
-| S241 | [`tests/components/search-overlay.test.tsx`](../apps/storefront/tests/components/search-overlay.test.tsx) | `src/features/search/tests/search-overlay.test.tsx` | — |
+| S241 | [`tests/components/search-overlay.test.tsx`](../apps/storefront/tests/components/search-overlay.test.tsx) | `tests/features/search/components/search-overlay.test.tsx` | — |
 | S290 | [`tests/unit/search-page.test.tsx`](../apps/storefront/tests/unit/search-page.test.tsx) | Keep test path | — |
-| S296 | [`tests/unit/shop-category-section.test.ts`](../apps/storefront/tests/unit/shop-category-section.test.ts) | `src/features/shop/tests/shop-category-section.test.ts` | — |
-| S297 | [`tests/unit/shop-media-strip.test.tsx`](../apps/storefront/tests/unit/shop-media-strip.test.tsx) | `src/features/shop/tests/shop-media-strip.test.tsx` | — |
+| S296 | [`tests/unit/shop-category-section.test.ts`](../apps/storefront/tests/unit/shop-category-section.test.ts) | `tests/features/shop/components/shop-category-section.test.ts` | — |
+| S297 | [`tests/unit/shop-media-strip.test.tsx`](../apps/storefront/tests/unit/shop-media-strip.test.tsx) | `tests/features/shop/components/shop-media-strip.test.tsx` | — |
 | S298 | [`tests/unit/shop-page.test.tsx`](../apps/storefront/tests/unit/shop-page.test.tsx) | Keep test path | — |
-| S303 | [`tests/unit/storefront-search.test.ts`](../apps/storefront/tests/unit/storefront-search.test.ts) | `src/features/search/tests/storefront-search.test.ts` | — |
+| S303 | [`tests/unit/storefront-search.test.ts`](../apps/storefront/tests/unit/storefront-search.test.ts) | `tests/features/search/lib/storefront-search.test.ts` | — |
 
 ### S9
 
@@ -1149,16 +1150,16 @@ The last column lists direct consumers as file ID followed by original line numb
 | S165 | [`src/lib/api/ask-capella-ai.ts`](../apps/storefront/src/lib/api/ask-capella-ai.ts) | `src/features/ask-capella/api/ask-capella-ai.ts` | `S154:6 S208:23* S208:28 S255:4` |
 | S172 | [`src/lib/ask-capella-reply.ts`](../apps/storefront/src/lib/ask-capella-reply.ts) | `src/features/ask-capella/lib/ask-capella-reply.ts` | `S065:6 S067:5 S256:4` |
 | S196 | [`src/types/ask-capella.types.ts`](../apps/storefront/src/types/ask-capella.types.ts) | `src/features/ask-capella/types/ask-capella.types.ts` | `S068:11 S069:7 S152:9 S154:8 S206:7` |
-| S205 | [`tests/components/ask-capella-overlay.test.tsx`](../apps/storefront/tests/components/ask-capella-overlay.test.tsx) | `src/features/ask-capella/tests/ask-capella-overlay.test.tsx` | — |
-| S206 | [`tests/components/ask-capella-results.test.tsx`](../apps/storefront/tests/components/ask-capella-results.test.tsx) | `src/features/ask-capella/tests/ask-capella-results.test.tsx` | — |
-| S207 | [`tests/components/ask-capella-reveal.test.tsx`](../apps/storefront/tests/components/ask-capella-reveal.test.tsx) | `src/features/ask-capella/tests/ask-capella-reveal.test.tsx` | — |
-| S208 | [`tests/components/ask-capella-tabs.test.tsx`](../apps/storefront/tests/components/ask-capella-tabs.test.tsx) | `src/features/ask-capella/tests/ask-capella-tabs.test.tsx` | — |
-| S244 | [`tests/components/static-page.test.tsx`](../apps/storefront/tests/components/static-page.test.tsx) | `src/features/content/tests/static-page.test.tsx` | — |
-| S255 | [`tests/unit/ask-capella-ai-client.test.ts`](../apps/storefront/tests/unit/ask-capella-ai-client.test.ts) | `src/features/ask-capella/tests/ask-capella-ai-client.test.ts` | — |
-| S256 | [`tests/unit/ask-capella-reply.test.ts`](../apps/storefront/tests/unit/ask-capella-reply.test.ts) | `src/features/ask-capella/tests/ask-capella-reply.test.ts` | — |
-| S257 | [`tests/unit/ask-capella-search.test.ts`](../apps/storefront/tests/unit/ask-capella-search.test.ts) | `src/features/ask-capella/tests/ask-capella-search.test.ts` | — |
+| S205 | [`tests/components/ask-capella-overlay.test.tsx`](../apps/storefront/tests/components/ask-capella-overlay.test.tsx) | `tests/features/ask-capella/components/ask-capella-overlay.test.tsx` | — |
+| S206 | [`tests/components/ask-capella-results.test.tsx`](../apps/storefront/tests/components/ask-capella-results.test.tsx) | `tests/features/ask-capella/components/ask-capella-results.test.tsx` | — |
+| S207 | [`tests/components/ask-capella-reveal.test.tsx`](../apps/storefront/tests/components/ask-capella-reveal.test.tsx) | `tests/features/ask-capella/components/ask-capella-reveal.test.tsx` | — |
+| S208 | [`tests/components/ask-capella-tabs.test.tsx`](../apps/storefront/tests/components/ask-capella-tabs.test.tsx) | `tests/features/ask-capella/components/ask-capella-tabs.test.tsx` | — |
+| S244 | [`tests/components/static-page.test.tsx`](../apps/storefront/tests/components/static-page.test.tsx) | `tests/features/content/components/static-page.test.tsx` | — |
+| S255 | [`tests/unit/ask-capella-ai-client.test.ts`](../apps/storefront/tests/unit/ask-capella-ai-client.test.ts) | `tests/features/ask-capella/api/ask-capella-ai-client.test.ts` | — |
+| S256 | [`tests/unit/ask-capella-reply.test.ts`](../apps/storefront/tests/unit/ask-capella-reply.test.ts) | `tests/features/ask-capella/lib/ask-capella-reply.test.ts` | — |
+| S257 | [`tests/unit/ask-capella-search.test.ts`](../apps/storefront/tests/unit/ask-capella-search.test.ts) | `tests/features/ask-capella/lib/ask-capella-search.test.ts` | — |
 | S267 | [`tests/unit/get-app-page.test.tsx`](../apps/storefront/tests/unit/get-app-page.test.tsx) | Keep test path | — |
-| S318 | [`tests/components/ask-capella-button.test.tsx`](../apps/storefront/tests/components/ask-capella-button.test.tsx) | `src/features/ask-capella/tests/ask-capella-button.test.tsx` | — |
+| S318 | [`tests/components/ask-capella-button.test.tsx`](../apps/storefront/tests/components/ask-capella-button.test.tsx) | `tests/features/ask-capella/components/ask-capella-button.test.tsx` | — |
 
 ### S10
 
@@ -1170,12 +1171,12 @@ The last column lists direct consumers as file ID followed by original line numb
 | S094 | [`src/components/orders/order-fulfillment.tsx`](../apps/storefront/src/components/orders/order-fulfillment.tsx) | `src/features/orders/components/order-fulfillment.tsx` | `S093:8 S096:10` |
 | S095 | [`src/components/orders/order-presentation.tsx`](../apps/storefront/src/components/orders/order-presentation.tsx) | `src/features/orders/components/order-presentation.tsx` | `S093:23 S096:20 S279:3 S280:2` |
 | S096 | [`src/components/orders/orders-view.tsx`](../apps/storefront/src/components/orders/orders-view.tsx) | `src/features/orders/components/orders-view.tsx` | `S041:2 S210:7 S229:6` |
-| S227 | [`tests/components/order-detail-view.test.tsx`](../apps/storefront/tests/components/order-detail-view.test.tsx) | `src/features/orders/tests/order-detail-view.test.tsx` | — |
+| S227 | [`tests/components/order-detail-view.test.tsx`](../apps/storefront/tests/components/order-detail-view.test.tsx) | `tests/features/orders/components/order-detail-view.test.tsx` | — |
 | S228 | [`tests/components/order-page.test.tsx`](../apps/storefront/tests/components/order-page.test.tsx) | Keep test path | — |
-| S229 | [`tests/components/orders-view.test.tsx`](../apps/storefront/tests/components/orders-view.test.tsx) | `src/features/orders/tests/orders-view.test.tsx` | — |
-| S265 | [`tests/unit/customer-cancellation-client.test.ts`](../apps/storefront/tests/unit/customer-cancellation-client.test.ts) | `src/features/orders/tests/customer-cancellation-client.test.ts` | — |
-| S279 | [`tests/unit/order-item-category.test.ts`](../apps/storefront/tests/unit/order-item-category.test.ts) | `src/features/orders/tests/order-item-category.test.ts` | — |
-| S280 | [`tests/unit/payment-status-chip.test.ts`](../apps/storefront/tests/unit/payment-status-chip.test.ts) | `src/features/orders/tests/payment-status-chip.test.ts` | — |
+| S229 | [`tests/components/orders-view.test.tsx`](../apps/storefront/tests/components/orders-view.test.tsx) | `tests/features/orders/components/orders-view.test.tsx` | — |
+| S265 | [`tests/unit/customer-cancellation-client.test.ts`](../apps/storefront/tests/unit/customer-cancellation-client.test.ts) | `tests/features/orders/lib/customer-cancellation-client.test.ts` | — |
+| S279 | [`tests/unit/order-item-category.test.ts`](../apps/storefront/tests/unit/order-item-category.test.ts) | `tests/features/orders/lib/order-item-category.test.ts` | — |
+| S280 | [`tests/unit/payment-status-chip.test.ts`](../apps/storefront/tests/unit/payment-status-chip.test.ts) | `tests/features/orders/components/payment-status-chip.test.ts` | — |
 
 ### S11
 
@@ -1192,14 +1193,14 @@ The last column lists direct consumers as file ID followed by original line numb
 | S157 | [`src/hooks/use-checkout.ts`](../apps/storefront/src/hooks/use-checkout.ts) | `src/features/checkout/hooks/use-checkout.ts` | `S076:7 S217:7* S306:37 S307:20 S308:20` |
 | S184 | [`src/lib/paymob-browser-session.ts`](../apps/storefront/src/lib/paymob-browser-session.ts) | `src/features/payments/lib/paymob-browser-session.ts` | `S058:5 S077:10 S157:18 S281:2 S306:27* S307:18* S308:18*` |
 | S198 | [`src/types/checkout-view.types.ts`](../apps/storefront/src/types/checkout-view.types.ts) | `src/features/checkout/types/checkout-view.types.ts` | `S074:5 S075:4 S076:10 S077:11 S157:29` |
-| S215 | [`tests/components/checkout-form.test.tsx`](../apps/storefront/tests/components/checkout-form.test.tsx) | `src/features/checkout/tests/checkout-form.test.tsx` | — |
-| S216 | [`tests/components/checkout-summary.test.tsx`](../apps/storefront/tests/components/checkout-summary.test.tsx) | `src/features/checkout/tests/checkout-summary.test.tsx` | — |
-| S217 | [`tests/components/checkout-view.test.tsx`](../apps/storefront/tests/components/checkout-view.test.tsx) | `src/features/checkout/tests/checkout-view.test.tsx` | — |
+| S215 | [`tests/components/checkout-form.test.tsx`](../apps/storefront/tests/components/checkout-form.test.tsx) | `tests/features/checkout/components/checkout-form.test.tsx` | — |
+| S216 | [`tests/components/checkout-summary.test.tsx`](../apps/storefront/tests/components/checkout-summary.test.tsx) | `tests/features/checkout/components/checkout-summary.test.tsx` | — |
+| S217 | [`tests/components/checkout-view.test.tsx`](../apps/storefront/tests/components/checkout-view.test.tsx) | `tests/features/checkout/components/checkout-view.test.tsx` | — |
 | S230 | [`tests/components/paymob-result.test.tsx`](../apps/storefront/tests/components/paymob-result.test.tsx) | Keep test path | — |
-| S281 | [`tests/unit/paymob-browser-session.test.ts`](../apps/storefront/tests/unit/paymob-browser-session.test.ts) | `src/features/payments/tests/paymob-browser-session.test.ts` | — |
-| S306 | [`tests/unit/use-checkout-paymob.test.tsx`](../apps/storefront/tests/unit/use-checkout-paymob.test.tsx) | `src/features/checkout/tests/use-checkout-paymob.test.tsx` | — |
-| S307 | [`tests/unit/use-checkout-promo.test.tsx`](../apps/storefront/tests/unit/use-checkout-promo.test.tsx) | `src/features/checkout/tests/use-checkout-promo.test.tsx` | — |
-| S308 | [`tests/unit/use-checkout-shipping.test.tsx`](../apps/storefront/tests/unit/use-checkout-shipping.test.tsx) | `src/features/checkout/tests/use-checkout-shipping.test.tsx` | — |
+| S281 | [`tests/unit/paymob-browser-session.test.ts`](../apps/storefront/tests/unit/paymob-browser-session.test.ts) | `tests/features/payments/lib/paymob-browser-session.test.ts` | — |
+| S306 | [`tests/unit/use-checkout-paymob.test.tsx`](../apps/storefront/tests/unit/use-checkout-paymob.test.tsx) | `tests/features/checkout/hooks/use-checkout-paymob.test.tsx` | — |
+| S307 | [`tests/unit/use-checkout-promo.test.tsx`](../apps/storefront/tests/unit/use-checkout-promo.test.tsx) | `tests/features/checkout/hooks/use-checkout-promo.test.tsx` | — |
+| S308 | [`tests/unit/use-checkout-shipping.test.tsx`](../apps/storefront/tests/unit/use-checkout-shipping.test.tsx) | `tests/features/checkout/hooks/use-checkout-shipping.test.tsx` | — |
 
 ### S12
 
