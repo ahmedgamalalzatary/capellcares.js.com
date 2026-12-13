@@ -2,13 +2,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+function htmlTag(markup: string) {
+  return markup.match(/<html[^>]*>/)?.[0] ?? "";
+}
+
 describe("storefront root layout", () => {
   afterEach(() => vi.resetModules());
 
   it.each([["ar", "rtl"], ["en", "ltr"]] as const)("uses the %s route for document direction", async (lang, direction) => {
     const { Document } = await import("@/app/document");
-    expect(renderToStaticMarkup(<Document lang={lang}>hello</Document>))
-      .toContain(`<html lang="${lang}" dir="${direction}"`);
+    const tag = htmlTag(renderToStaticMarkup(<Document lang={lang}>hello</Document>));
+
+    expect(tag).toMatch(new RegExp(`lang="${lang}"`));
+    expect(tag).toMatch(new RegExp(`dir="${direction}"`));
   });
 
   it("keeps locale attributes on the shell wrapper for locale-scoped storefront styles", async () => {
@@ -57,7 +63,9 @@ describe("storefront root layout", () => {
     }));
 
     expect((await import("@/lib/api/client")).fetchProducts).not.toHaveBeenCalled();
-    expect(markup).toContain('<html lang="ar" dir="rtl"');
+    const tag = htmlTag(markup);
+    expect(tag).toMatch(/lang="ar"/);
+    expect(tag).toMatch(/dir="rtl"/);
     expect(markup).toContain('data-review-prompt-provider="true"');
   });
 });

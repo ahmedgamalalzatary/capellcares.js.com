@@ -4,56 +4,41 @@ import test from "node:test";
 import { app } from "../../src/app.js";
 import { withTestServer } from "../helpers/request.js";
 
-test("categories endpoint returns English names when x-lang is en", async () => {
+// The categories and products payloads are bilingual by contract: they carry both locales whatever x-lang says.
+// These checks pin that contract, so an endpoint that starts returning only the requested language fails them.
+test("the categories payload carries both locales for every x-lang", async () => {
   await withTestServer(app, async (request) => {
-    const response = await request("/api/v1/categories", {
-      headers: { "x-lang": "en" }
-    });
+    const english = await request("/api/v1/categories", { headers: { "x-lang": "en" } });
+    const arabic = await request("/api/v1/categories", { headers: { "x-lang": "ar" } });
+    const fallback = await request("/api/v1/categories");
 
-    assert.equal(response.status, 200);
-    const category = response.json.items[0];
-    assert.ok(category.name?.en || category.enName, "English name should be present");
+    for (const response of [english, arabic, fallback]) {
+      assert.equal(response.status, 200);
+      const category = response.json.items[0];
+      assert.ok(category.name?.en, "English name should be present");
+      assert.ok(category.name?.ar, "Arabic name should be present");
+    }
+
+    assert.deepEqual(english.json.items[0].name, arabic.json.items[0].name);
+    assert.deepEqual(fallback.json.items[0].name, english.json.items[0].name);
   });
 });
 
-test("categories endpoint returns Arabic names when x-lang is ar", async () => {
+test("the products payload carries both locales for every x-lang", async () => {
   await withTestServer(app, async (request) => {
-    const response = await request("/api/v1/categories", {
-      headers: { "x-lang": "ar" }
-    });
+    const english = await request("/api/v1/products", { headers: { "x-lang": "en" } });
+    const arabic = await request("/api/v1/products", { headers: { "x-lang": "ar" } });
 
-    assert.equal(response.status, 200);
-    const category = response.json.items[0];
-    assert.ok(category.name?.ar || category.arName, "Arabic name should be present");
-  });
-});
+    assert.equal(english.status, 200);
+    assert.equal(arabic.status, 200);
 
-test("categories endpoint defaults to Arabic when x-lang is absent", async () => {
-  await withTestServer(app, async (request) => {
-    const response = await request("/api/v1/categories");
+    for (const response of [english, arabic]) {
+      const product = response.json.items[0];
+      assert.ok(product.name?.en, "English product name should be present");
+      assert.ok(product.name?.ar, "Arabic product name should be present");
+    }
 
-    assert.equal(response.status, 200);
-    const category = response.json.items[0];
-    assert.ok(category.name?.ar || category.arName, "Arabic name should be the default");
-  });
-});
-
-test("products endpoint respects x-lang header", async () => {
-  await withTestServer(app, async (request) => {
-    const englishResponse = await request("/api/v1/products", {
-      headers: { "x-lang": "en" }
-    });
-    const arabicResponse = await request("/api/v1/products", {
-      headers: { "x-lang": "ar" }
-    });
-
-    assert.equal(englishResponse.status, 200);
-    assert.equal(arabicResponse.status, 200);
-
-    const englishProduct = englishResponse.json.items[0];
-    const arabicProduct = arabicResponse.json.items[0];
-
-    assert.ok(englishProduct.name?.en, "English product name should be present");
-    assert.ok(arabicProduct.name?.ar, "Arabic product name should be present");
+    assert.deepEqual(english.json.items[0].name, arabic.json.items[0].name);
+    assert.deepEqual(english.json.items[0].description, arabic.json.items[0].description);
   });
 });

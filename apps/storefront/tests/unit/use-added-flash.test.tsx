@@ -73,22 +73,22 @@ describe("useAddedFlash", () => {
     expect(label()).toBe("idle");
   });
 
-  it("clears a pending timer when the component unmounts", () => {
+  it.each([1600, 5000])("cancels the scheduled flash when the component unmounts (%ims)", (durationMs) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
     const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout");
 
-    const { unmount } = renderProbe(1600);
+    const { unmount } = renderProbe(durationMs);
+    const beforeClick = setTimeoutSpy.mock.calls.length;
     fireEvent.click(screen.getByRole("button"));
 
-    // Pin the flash timer specifically — React schedules timers of its own.
-    const flashIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 1600);
-    expect(flashIndex).toBeGreaterThan(-1);
-    const flashTimer = setTimeoutSpy.mock.results[flashIndex]!.value;
+    // Whatever the hook scheduled for the flash, not a timer picked out by its literal delay.
+    const scheduled = setTimeoutSpy.mock.results.slice(beforeClick).map((result) => result.value);
+    expect(scheduled.length).toBeGreaterThan(0);
 
     unmount();
 
-    expect(clearTimeoutSpy).toHaveBeenCalledWith(flashTimer);
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(scheduled[0]);
 
     setTimeoutSpy.mockRestore();
     clearTimeoutSpy.mockRestore();

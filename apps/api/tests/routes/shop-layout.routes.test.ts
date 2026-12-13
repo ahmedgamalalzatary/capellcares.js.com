@@ -6,7 +6,7 @@ import { categories, shopMediaSections } from "@capella/database/drizzle/schema"
 import { db } from "@capella/database/src/db";
 import { app } from "../../src/app.js";
 import { getBaselineIds, resetApiTestDatabase } from "../helpers/database.js";
-import { getAdminAuthHeaders } from "../helpers/admin-auth.js";
+import { getAdminAuthHeaders, getStaffAuthHeaders } from "../helpers/admin-auth.js";
 import { withTestServer } from "../helpers/request.js";
 
 beforeEach(async () => {
@@ -184,9 +184,24 @@ test("the shop page leaves out hidden or empty picture sections and categories i
 
 test("the shop layout needs the shop media permission in the ERP", async () => {
   await withTestServer(app, async (request) => {
-    const list = await request("/api/erp/shop-layout");
-    assert.ok(list.status === 401 || list.status === 403);
-    const saveResponse = await save(request, {}, [{ type: "offers" }]);
-    assert.ok(saveResponse.status === 401 || saveResponse.status === 403);
+    // Signed in, but with no shop-media grant: both reading and saving are refused.
+    const outsider = await getStaffAuthHeaders(request, { permissionKeys: [] });
+    const outsiderHeaders = { authorization: outsider.authorization };
+    assert.equal((await request("/api/erp/shop-layout", { headers: outsiderHeaders })).status, 403);
+    assert.equal((await save(request, outsiderHeaders, [{ type: "offers" }])).status, 403);
+
+    // Read is enough to list, but not to save.
+    const reader = await getStaffAuthHeaders(request, { permissionKeys: ["shop_media.read"] });
+    const readerHeaders = { authorization: reader.authorization };
+    assert.equal((await request("/api/erp/shop-layout", { headers: readerHeaders })).status, 200);
+    assert.equal((await save(request, readerHeaders, [{ type: "offers" }])).status, 403);
+
+    // Update implies read, so this staff member can do both.
+    const editor = await getStaffAuthHeaders(request, { permissionKeys: ["shop_media.update"] });
+    const editorHeaders = { authorization: editor.authorization };
+    assert.equal((await request("/api/erp/shop-layout", { headers: editorHeaders })).status, 200);
+    const saved = await save(request, editorHeaders, [{ type: "offers" }]);
+    assert.equal(saved.status, 200);
+    assert.deepEqual(saved.json.items.map(describeBlock), ["offers"]);
   });
 });

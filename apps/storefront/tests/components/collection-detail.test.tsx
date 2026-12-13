@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { getDict } from "@capella/shared";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
@@ -74,6 +75,16 @@ const collection = {
 };
 
 describe("CollectionDetail", () => {
+  it("labels the collection add action in Arabic and adds it", () => {
+    const arDict = getDict("ar");
+    render(createElement(CollectionDetail, { collection, items: [], lang: "ar", dict: arDict, relatedItems: [] }));
+
+    const add = screen.getByRole("button", { name: arDict.collections.addCollectionToCart });
+    fireEvent.click(add);
+
+    expect(cartAdd).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the collection selling price before an additional discount", () => {
     render(createElement(CollectionDetail, { collection: { ...collection, price: 72, basePrice: 90 }, items: [], lang: "en", dict, relatedItems: [] }));
     expect(screen.getByLabelText("Collection price before extra discount")).toHaveTextContent("90");

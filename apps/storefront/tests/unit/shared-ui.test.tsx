@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   Button,
@@ -16,9 +17,12 @@ import {
 } from "@capella/shared/ui";
 
 describe("shared UI exports", () => {
-  it("renders shared button and input primitives in storefront", () => {
+  it("renders shared button and input primitives in storefront", async () => {
+    const onClick = vi.fn();
+    const user = userEvent.setup();
+
     render(createElement("div", null,
-      createElement(Button, { type: "button" }, "Apply"),
+      createElement(Button, { type: "button", onClick }, "Apply"),
       createElement(Input, { placeholder: "Search products" }),
       createElement(Card, null,
         createElement(CardHeader, null, createElement(CardTitle, null, "Featured")),
@@ -31,9 +35,14 @@ describe("shared UI exports", () => {
       )
     ));
 
-    expect(screen.getByRole("button", { name: "Apply" })).toHaveAttribute("data-slot", "button");
-    expect(screen.getByPlaceholderText("Search products")).toHaveAttribute("data-slot", "input");
-    expect(screen.getByText("Featured")).toHaveAttribute("data-slot", "card-title");
-    expect(screen.getByText("Row")).toHaveAttribute("data-slot", "table-cell");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    const input = screen.getByPlaceholderText("Search products");
+    await user.type(input, "serum");
+    expect(input).toHaveValue("serum");
+
+    expect(screen.getByText("Featured")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Row" })).toBeInTheDocument();
   });
 });

@@ -111,6 +111,27 @@ describe("ProductFilterCategoryList", () => {
     expect(screen.getByText("Serums")).toBeInTheDocument();
   });
 
+  it("interpolates the scoped category name in Arabic", () => {
+    render(createElement(ProductFilterCategoryList, {
+      mode: "desktop",
+      lang: "ar",
+      dict: {
+        nav: { allCategories: "كل الأقسام", allCategoryTypes: "كل أنواع {name}" },
+        filters: { toggleCategory: "تبديل القسم" }
+      },
+      category: 1,
+      setCategory: vi.fn(),
+      categories,
+      categoryTree: [{ category: categories[0], children: [{ category: categories[1], children: [] }] }],
+      openParents: { 1: true },
+      toggleParent: vi.fn(),
+      scopedCategoryId: 1
+    }));
+
+    expect(screen.getByText("كل أنواع العناية")).toBeInTheDocument();
+    expect(screen.queryByText("كل الأقسام")).not.toBeInTheDocument();
+  });
+
   it("selects the scoped category instead of clearing when its pill is clicked", () => {
     const setCategory = vi.fn();
 

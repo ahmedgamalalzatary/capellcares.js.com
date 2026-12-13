@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Product } from "@capella/shared";
+import { getDict, type Product } from "@capella/shared";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -94,6 +94,16 @@ describe("ProductCard", () => {
     updatedAt: ""
   });
   const slideSources = () => Array.from(document.querySelectorAll("img"), (img) => img.getAttribute("src"));
+
+  it.each(["en", "ar"] as const)("labels the card's add action in %s", (lang) => {
+    const localized = getDict(lang);
+    render(createElement(ProductCard, { lang, dict: localized, product: galleryProduct("") }));
+
+    const add = screen.getByRole("button", { name: localized.common.addToCart });
+    fireEvent.click(add);
+
+    expect(cartAdd).toHaveBeenCalledTimes(1);
+  });
 
   it("shows the main image on desktop and swaps to the hover image while hovered", () => {
     render(createElement(ProductCard, { lang: "en", dict, product: galleryProduct("/uploads/hover.jpg") }));

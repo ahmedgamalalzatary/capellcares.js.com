@@ -82,6 +82,18 @@ describe("ReviewPromptProvider", () => {
     await waitFor(() => expect(claimReviewPrompt).toHaveBeenCalledTimes(2));
   });
 
+  it("dismisses in Arabic without claiming again on remount", async () => {
+    const arDict = { reviews: { ...dict.reviews, dismiss: "لا شكرًا", close: "إغلاق" } };
+    const { rerender } = render(createElement(ReviewPromptProvider, { lang: "ar", dict: arDict }));
+
+    expect(await screen.findByRole("dialog", { name: "How was your purchase?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "لا شكرًا" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    rerender(createElement(ReviewPromptProvider, { lang: "ar", dict: arDict }));
+    await waitFor(() => expect(claimReviewPrompt).toHaveBeenCalledTimes(1));
+  });
+
   it("claims and shows only the latest eligible purchase once per mounted session", async () => {
     const { rerender } = render(createElement(ReviewPromptProvider, { lang: "en", dict }, createElement("div", null, "Store")));
 

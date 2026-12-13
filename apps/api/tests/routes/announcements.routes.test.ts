@@ -144,18 +144,38 @@ test("concurrent announcement saves leave storefront texts matching the bar-stat
   });
 });
 
-test("erp rejects announcement items with empty text", async () => {
+test("erp rejects blank Arabic or English text and leaves the previous quotes untouched", async () => {
   await withTestServer(app, async (request) => {
     const authHeaders = await getAdminAuthHeaders(request);
+    const headers = { ...authHeaders, "content-type": "application/json" };
 
-    const response = await request("/api/erp/announcements", {
+    const saved = await request("/api/erp/announcements", {
       method: "POST",
-      headers: { ...authHeaders, "content-type": "application/json" },
+      headers,
       body: JSON.stringify({
-        items: [{ arText: "   ", enText: "Free shipping", status: "active", sortOrder: 1 }]
+        barStatus: "active",
+        items: [{ arText: "شحن مجاني", enText: "Free shipping", status: "active", sortOrder: 1 }]
       })
     });
+    assert.equal(saved.status, 200);
 
-    assert.equal(response.status, 400);
+    const blankInputs = [
+      { arText: "   ", enText: "Free shipping", status: "active", sortOrder: 1 },
+      { arText: "شحن مجاني", enText: "   ", status: "active", sortOrder: 1 }
+    ];
+    for (const item of blankInputs) {
+      const response = await request("/api/erp/announcements", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ items: [item] })
+      });
+      assert.equal(response.status, 400, JSON.stringify(item));
+    }
+
+    const list = await request("/api/erp/announcements", { headers });
+    assert.equal(list.status, 200);
+    assert.equal(list.json.items.length, 1);
+    assert.equal(list.json.items[0].arText, "شحن مجاني");
+    assert.equal(list.json.items[0].enText, "Free shipping");
   });
 });

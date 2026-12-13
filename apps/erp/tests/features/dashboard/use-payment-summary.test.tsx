@@ -22,10 +22,12 @@ describe("usePaymentSummary", () => {
     expect(apiGet).toHaveBeenCalledWith("/api/erp/orders/payment-summary");
   });
 
-  it("asks for counts since a date", async () => {
-    apiGet.mockResolvedValueOnce({ accepted: 1, pending: 0, denied: 0 });
+  it("asks for counts since a date and publishes the server's counts", async () => {
+    apiGet.mockResolvedValueOnce({ accepted: 2, pending: 1, denied: 4 });
     const since = new Date("2026-10-07T00:00:00.000Z");
-    renderHook(() => usePaymentSummary(since, true));
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith("/api/erp/orders/payment-summary?since=2026-10-07T00%3A00%3A00.000Z"));
+    const { result } = renderHook(() => usePaymentSummary(since, true));
+
+    await waitFor(() => expect(result.current).toEqual({ accepted: 2, pending: 1, denied: 4 }));
+    expect(apiGet).toHaveBeenCalledWith("/api/erp/orders/payment-summary?since=2026-10-07T00%3A00%3A00.000Z");
   });
 });

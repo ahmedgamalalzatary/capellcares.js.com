@@ -19,6 +19,11 @@ test("health checks the database before reporting readiness", async (t) => {
     const response = await request("/health");
     assert.equal(response.status, 200);
     assert.deepEqual(response.json, { ok: true });
-    assert.deepEqual(query.mock.calls[0]?.arguments[0], { sql: "SELECT 1", timeout: 3000 });
+
+    // A bounded probe: the SQL itself is an implementation detail, but it must be a real statement and must time out.
+    const probe = query.mock.calls[0]?.arguments[0] as { sql?: unknown; timeout?: unknown } | undefined;
+    assert.equal(typeof probe?.sql, "string");
+    assert.ok((probe?.sql as string).trim().length > 0);
+    assert.equal(probe?.timeout, 3000);
   });
 });

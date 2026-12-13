@@ -40,6 +40,12 @@ describe("footer", () => {
     ]);
   });
 
+  it("links the customer-service WhatsApp number from the rendered footer", () => {
+    render(<Footer lang="en" dict={getDict("en")} />);
+
+    expect(screen.getByRole("link", { name: /whatsapp/i })).toHaveAttribute("href", "https://wa.me/201034668590");
+  });
+
   it("sends both app store badges to the app coming soon page", () => {
     render(<Footer lang="ar" dict={getDict("ar")} />);
     const dict = getDict("ar");
