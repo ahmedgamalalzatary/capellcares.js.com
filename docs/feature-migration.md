@@ -15,7 +15,7 @@ Create only the folders the feature uses. Keep a simple feature flat until group
 
 ```text
 src/features/<feature>/
-  screens/       feature-level views used by route adapters
+
   components/    UI owned by this feature
   hooks/         state and interaction logic
   api/           feature-specific requests using shared transport
@@ -64,7 +64,7 @@ Storefront Playwright covers shop navigation, row scrolling, touch gestures and 
 
 ## ERP migration plan
 
-**Finish the feature structure already in place.** Keep the 16 existing feature owners. Move route orchestration into feature screens, isolate the session and store, and give the alert shown throughout ERP its own small owner. Start with categories as the first full route migration. It exercises permissions, tree ordering, uploads and persistence without first having to redesign checkout or fulfillment.
+**Finish the feature structure already in place.** Keep the 16 existing feature owners. Keep route orchestration in the route modules, move reusable state and calculations into feature hooks and libs, isolate the session and store, and give the alert shown throughout ERP its own small owner. Start with categories as the first full route migration. It exercises permissions, tree ordering, uploads and persistence without first having to redesign checkout or fulfillment.
 
 [Open the complete ERP file map](#erp-file-map) · [Compare storefront](#storefront-migration-plan)
 
@@ -80,9 +80,9 @@ I traced literal local imports, exports, dynamic imports and Vitest references w
 |---|---|
 | [Store access](../apps/erp/src/lib/store/index.ts) and [store core](../apps/erp/src/lib/store/core.ts) | 33 source files and 36 test files directly reference the access module. Its lazy singleton, useSyncExternalStore subscription and ensureLoaded behavior must survive. The 503-line core coordinates permission-filtered preload, auth changes, focus refresh and writes. Split responsibilities behind the same object. |
 | [API client](../apps/erp/src/lib/api/client.ts) | 30 source and 32 test files refer to one client that also holds admin tokens, user state and listeners. Duplicating the state during a move can make a successful login invisible to requests. |
-| [Admin shell](../apps/erp/src/components/shell/admin-shell.tsx) and [forbidden page](../apps/erp/src/components/admin/permission-gate.tsx) | The shell already renders order alerts. Order details and the forbidden page render the shell. A broad orders export imported by the shell would create a dependency back into screens. Extract the alert surface first. |
+| [Admin shell](../apps/erp/src/components/shell/admin-shell.tsx) and [forbidden page](../apps/erp/src/components/admin/permission-gate.tsx) | The shell already renders order alerts. Order details and the forbidden page render the shell. A broad orders export imported by the shell would create a dependency back into route modules. Extract the alert surface first. |
 | [Bulk discounts](../apps/erp/src/app/discounts/page.tsx), [categories](../apps/erp/src/app/categories/page.tsx) and [product discount](../apps/erp/src/app/products/%5Bid%5D/discount/page.tsx) | About 340, 282 and 253 lines respectively. URL ownership and business ownership diverge. Both discount flows belong to discounts. |
-| [Products list hook](../apps/erp/src/features/products/hooks/use-products-page.ts) and [dashboard promo card](../apps/erp/src/features/dashboard/components/promo-attention.tsx) | A hook imports sort definitions from a table. Dashboard imports a formatter from a promo screen. Move those values into small model modules so a nonvisual caller need not import a view. |
+| [Products list hook](../apps/erp/src/features/products/hooks/use-products-page.ts) and [dashboard promo card](../apps/erp/src/features/dashboard/components/promo-attention.tsx) | A hook imports sort definitions from a table. Dashboard imports a formatter from a promo view. Move those values into small model modules so a nonvisual caller need not import a view. |
 | [Pagination](../apps/erp/src/hooks/use-paginated-list.ts) and [sales](../apps/erp/src/app/sales/page.tsx) | Local sorting, persisted list state and server page fetching have different responsibilities. Sales uses both store totals and remote order pages. Preserve both data sources. |
 
 ### ERP Target model
@@ -94,7 +94,7 @@ src/
   app/                    URL adapters, root layout, redirects, health, global CSS
   shell/                  AdminShell, forbidden page, toaster, theme menu
   features/
-    auth/                 provider and login screen
+    auth/                 provider and login route UI
     order-alerts/         global review flag notification and titles
     categories/ advices/ products/ discounts/ addons/
     bundles/ offers/ collections/ promos/ shop-media/
@@ -108,12 +108,12 @@ src/
 tests/                    route, integration, configuration and shared tests
 ```
 
-- Route modules own Next exports, params, redirects, invalid-ID handling and metadata. Client state stays inside a client screen or hook. Keep an existing client route wrapper until the extracted child works. Changing the server/client boundary is a separate decision.
-- A screen may compose the shell, permission gate, feature modules and approved public siblings. A form, table or pure helper must not import a route. Shell may consume auth and order-alerts only. Keep the provider above the shell. Do not wrap an already wrapped denied screen twice.
+- Route modules own Next exports, params, redirects, invalid-ID handling and metadata. Client state stays inside the route component or a feature hook. Keep an existing client route wrapper until the extracted child works. Changing the server/client boundary is a separate decision.
+- A route may compose the shell, permission gate, feature modules and approved public siblings. A form, table or pure helper must not import a route. Shell may consume auth and order-alerts only. Keep the provider above the shell. Do not wrap an already wrapped denied route twice.
 - Keep `shared/lib` and `shared/catalog` independent of features. Infrastructure may import pure shared functions and the existing error adapter. Shared UI may use narrowly scoped infrastructure adapters for media and remote lists. Never let those adapters depend on the UI that uses them. Split the toast adapter from error parsing if extracting lower-level transport.
-- Cross-feature contracts are named modules. Offers and collections consume bundle form, list hook and config types. Addons consumes discount math. Dashboard consumes promo reporting and order-alert titles. Orders consumes shipping actions and labels. Extraction of screens will also expose edit-page use of addons. Other new edges require a named consumer and a cycle check. Never re-export a whole feature through an index.
+- Cross-feature contracts are named modules. Offers and collections consume bundle form, list hook and config types. Addons consumes discount math. Dashboard consumes promo reporting and order-alert titles. Orders consumes shipping actions and labels. Edit pages own the addon panel for their entity. Other new edges require a named consumer and a cycle check. Never re-export a whole feature through an index.
 - Keep domain DTOs, validation, price helpers and API-base resolution in `@capella/shared`. Keep admin permission checks, toast handling, session state, table state and ERP labels local. Do not copy shared package code into either web app.
-- Tests live only under `apps/erp/tests`, mirroring the source path under `src` exactly: `src/features/products/lib/product-sort.ts` → `tests/features/products/lib/product-sort.test.ts`, `src/app/products/page.tsx` → `tests/app/products/page.test.tsx`. Never place a test under `src`. Keep route tests importing real page adapters in `tests/features`, even if similarly named unit tests move. Preserve `tests/setup.ts`, shared package smoke tests and config tests. When a page test exercises both wrapper and screen, retain a route case before adding a focused screen test. Avoid tests that merely inspect import paths.
+- Tests live only under `apps/erp/tests`, mirroring the source path under `src` exactly: `src/features/products/lib/product-sort.ts` → `tests/features/products/lib/product-sort.test.ts`, `src/app/products/page.tsx` → `tests/app/products/page.test.tsx`. Never place a test under `src`. Keep route tests importing real page adapters in `tests/features`, even if similarly named unit tests move. Preserve `tests/setup.ts`, shared package smoke tests and config tests. When a page test exercises both wrapper and extracted logic, retain a route case before adding a focused hook or lib test. Avoid tests that merely inspect import paths.
 
 ### ERP Implementation sequence
 
@@ -124,7 +124,7 @@ Use the matching section in the file map for each phase. Original locations iden
 [Files for E0](#e0)
 
 1. Refresh the map against the implementation commit. Record tracked and newly added files, routes, test discovery, existing warnings and current builds. Confirm `@/*` maps to `src/*` in TypeScript and Vitest.
-2. Record the access matrix for admin, staff with read only, staff without read and expired session. Capture login redirect, orders list, forbidden screen, failed preload and permission change. Use disposable accounts and local data.
+2. Record the access matrix for admin, staff with read only, staff without read and expired session. Capture login redirect, orders list, forbidden route, failed preload and permission change. Use disposable accounts and local data.
 3. Keep health, root CSS, fonts, public URLs, design documents, Next and PostCSS settings at their current paths. Keep the root redirect in `app/page.tsx`. No dependency or workspace changes are required for file moves.
 
 **Exit** · Every currently discovered test has a home and the baseline identifies any pre-existing failures.
@@ -154,19 +154,19 @@ Use the matching section in the file map for each phase. Original locations iden
 
 [Files for E3](#e3)
 
-1. Move admin-auth to features/auth and create `auth/screens/login-screen.tsx` from the login UI. Keep root navigation in app. Preserve the layout's theme script, font setup, provider and toaster ordering.
+1. Move admin-auth to features/auth and keep the login UI in `app/login/page.tsx`. Keep root navigation in app. Preserve the layout's theme script, font setup, provider and toaster ordering.
 2. Move the alert component, title lookup and dedicated test to order-alerts. Let dashboard read titles directly. Preserve permission checks, duplicate suppression, reappearance and acknowledgment semantics. Keep order detail independent from the alert module's UI.
 3. Move AdminShell, ThemeMenu, toaster and permission gate to shell. Retain the current shell mount points. Verify the forbidden paths do not start unauthorized loads and navigation still reflects effective permissions.
 
-**Exit** · Check login, logout, staff navigation and dismissal. No dependency from shell to an order screen and no dependency from alerts back to shell.
+**Exit** · Check login, logout, staff navigation and dismissal. No dependency from shell to an order route and no dependency from alerts back to shell.
 
 #### E4 · Category and advice pilot
 
 [Files for E4](#e4)
 
-1. Create `features/categories/screens/categories-screen.tsx`, `hooks/use-categories-page.ts` and dedicated new/edit screen adapters only when they own state. Use existing category-order, tree, form and collapse hook. Extract tree selection, filtering and move handling before extracting dialogs.
+1. Keep `app/categories/page.tsx` as the route and create `features/categories/hooks/use-categories-page.ts`; keep new/edit routes as adapters when they only pass state. Use existing category-order, tree, form and collapse hook. Extract tree selection, filtering and move handling before extracting dialogs.
 2. Preserve reorder restrictions during filtering, root and child images, missing pictures, invalid parents, collapsed state, navigation after save and failure recovery. Keep generic category helpers usable by bundles and shop-media.
-3. Apply the pattern to `advices/screens/advices-screen.tsx` and `hooks/use-advices-page.ts`. Reuse AdviceForm and AdvicesTable for list/new/edit. Keep toggle, delete and reorder operations attached to the existing store.
+3. Apply the pattern to `app/advices/page.tsx` and `features/advices/hooks/use-advices-page.ts`. Reuse AdviceForm and AdvicesTable for list/new/edit. Keep toggle, delete and reorder operations attached to the existing store.
 
 **Exit** · Verify both edit routes, save failure, permission denial, reorder and a refresh. Review the pilot before repeating the pattern. A route that merely passes an ID to an existing feature can stay that small.
 
@@ -174,8 +174,8 @@ Use the matching section in the file map for each phase. Original locations iden
 
 [Files for E5](#e5)
 
-1. Create `products/lib/product-sort.ts` for columns, accessors and sort key types. Both the table and use-products-page consume it. Move list rendering and confirmation state to `products/screens/products-screen.tsx`. Reuse existing form and hook. Extract edit data loading into `products/hooks/use-product-editor.ts` when separating related items and add-ons.
-2. Create `discounts/screens/bulk-discounts-screen.tsx` and `product-discount-screen.tsx`. Keep the product discount URL unchanged. Lift target construction, selection and preview into `discounts/lib/targets.ts` and draft state into `hooks/use-discount-draft.ts`. Keep bulk and single save payloads distinct.
+1. Create `products/lib/product-sort.ts` for columns, accessors and sort key types. Both the table and use-products-page consume it. Keep list rendering and confirmation state in `app/products/page.tsx`. Reuse existing form and hook. Extract edit data loading into `products/hooks/use-product-editor.ts` when separating related items and add-ons.
+2. Keep the bulk and product discount UI in their existing routes. Keep the product discount URL unchanged. Lift target construction, selection and preview into `discounts/lib/targets.ts` and draft state into `hooks/use-discount-draft.ts`. Keep bulk and single save payloads distinct.
 3. Keep the addon panel with addons. Expose only the discount calculation it needs. Preserve selection across searches, variant bounds, media upload contexts and disabled writes on incomplete catalog data.
 
 **Exit** · Check product page restoration, search and reorder, keyword splitting, saved variants, discount removal and failed writes. A failure loading related items must not silently replace them with an empty set.
@@ -185,8 +185,8 @@ Use the matching section in the file map for each phase. Original locations iden
 [Files for E6](#e6)
 
 1. Retain bundles as the reusable implementation. Keep BundleForm, BundlesTable, useBundleForm, useBundlesList and common types there. Keep offer and collection configuration, validation and save adapters in their own features. Neither sibling imports the other.
-2. Create `offers/screens/offers-screen.tsx` and `collections/screens/collections-screen.tsx`. Extract edit loaders into their respective hooks. If the loaders share identical behavior, introduce `bundles/hooks/use-bundle-editor-data.ts` taking typed loader functions. Do not turn entity differences into a long list of boolean props.
-3. Keep per-entity related links, category restrictions, persistent row IDs, hover image language and reorder payloads. Continue mounting addons at the owning edit screen.
+2. Keep the offers and collections list UI in their routes. Extract edit loaders into their respective hooks. If the loaders share identical behavior, introduce `bundles/hooks/use-bundle-editor-data.ts` taking typed loader functions. Do not turn entity differences into a long list of boolean props.
+3. Keep per-entity related links, category restrictions, persistent row IDs, hover image language and reorder payloads. Continue mounting addons at the owning edit route.
 
 **Exit** · Exercise both new and edit routes, failed related-data reads, item reorder, list reorder and a subsequent load. Compare payloads separately.
 
@@ -195,8 +195,8 @@ Use the matching section in the file map for each phase. Original locations iden
 [Files for E7](#e7)
 
 1. Keep the internal name promos and the public URL promo-codes. Move use-promo-catalog into hooks. Extract `promos/lib/format-promo-date-time.ts` from promo-code-detail. Change the report, table and dashboard imports together. Keep PromoAttention as a type-only dependency.
-2. Build `promos/screens/{promo-list,promo-editor,promo-detail}-screen.tsx` from the routes. Keep form calculations, catalog choices and reporting separate. Preserve private-code selection, duplication and usage reporting.
-3. Build `shop-media/screens/shop-media-screen.tsx` and `hooks/use-shop-media-page.ts`. Keep editable-section, collapse hooks and the three existing editors as owners of their current concerns. Distinguish a rejected write from ShopLayoutReloadError after a successful write.
+2. Keep the promo list, editor and detail UI in their routes. Keep form calculations, catalog choices and reporting separate. Preserve private-code selection, duplication and usage reporting.
+3. Extract `shop-media/hooks/use-shop-media-page.ts`; keep the UI in `app/shop-media/page.tsx`. Keep editable-section, collapse hooks and the three existing editors as owners of their current concerns. Distinguish a rejected write from ShopLayoutReloadError after a successful write.
 
 **Exit** · Verify duplicate promo initialization, report totals, bilingual media order, section visibility, read-only behavior and failure after save. Avoid resubmitting a successful layout change just because refresh failed.
 
@@ -204,9 +204,9 @@ Use the matching section in the file map for each phase. Original locations iden
 
 [Files for E8](#e8)
 
-1. Compose existing dashboard cards in `dashboard/screens/dashboard-screen.tsx`. Keep metrics pure and move dashboard request orchestration to `hooks/use-dashboard-data.ts`. Isolate payment summary, alerts and promo errors.
-2. Create `sales/screens/sales-screen.tsx` and `hooks/use-sales-page.ts`. Keep aggregate sales and local tables separate from remote orders. Preserve filters, time windows and independent page state.
-3. Retain the dashboard's ability to present partial results. Neither screen should import the other.
+1. Compose existing dashboard cards in `app/dashboard/page.tsx`. Keep metrics pure and move dashboard request orchestration to `hooks/use-dashboard-data.ts`. Isolate payment summary, alerts and promo errors.
+2. Keep the sales UI in `app/sales/page.tsx` and extract `hooks/use-sales-page.ts`. Keep aggregate sales and local tables separate from remote orders. Preserve filters, time windows and independent page state.
+3. Retain the dashboard's ability to present partial results. Neither route should import the other.
 
 **Exit** · Compare local totals against a fixture larger than one page, then change filters and fail one remote request. Verify accessible data and retry remain available.
 
@@ -214,8 +214,8 @@ Use the matching section in the file map for each phase. Original locations iden
 
 [Files for E9](#e9)
 
-1. Move shipping-actions from admin to shipping. Keep shipment labels there. Create `shipping/screens/shipping-screen.tsx` and `hooks/use-shipping-page.ts`. Keep selection, bulk action eligibility and refresh behavior scoped to the active list.
-2. Build `orders/screens/orders-screen.tsx` with `use-orders-page.ts` and `orders/screens/reconciliation-screen.tsx` with `use-reconciliation.ts`. Preserve response ownership, actor permissions, retry and partial errors.
+1. Move shipping-actions from admin to shipping. Keep shipment labels there. Extract `hooks/use-shipping-page.ts`; keep the UI in `app/shipping/page.tsx`. Keep selection, bulk action eligibility and refresh behavior scoped to the active list.
+2. Keep orders and reconciliation UI in their routes, with `use-orders-page.ts` and `use-reconciliation.ts`. Preserve response ownership, actor permissions, retry and partial errors.
 3. Keep `app/orders/[id]/page.tsx` handling parameter parsing and notFound. It already delegates to OrderDetailsView. Split the 480-line view by payment changes, fulfillment information and line items only after verifying the existing view. Reuse shipping labels and action components directly through named exports.
 
 **Exit** · Verify stale results, denied actions, retry of a parked callback, successful payment refresh, order fetch failure and mixed bulk results. Use test data and stub external effects. Do not trigger live payment or carrier actions.
@@ -224,9 +224,9 @@ Use the matching section in the file map for each phase. Original locations iden
 
 [Files for E10](#e10)
 
-1. Extract `reviews/screens/reviews-screen.tsx` and its moderation request controller. Verify a stale response cannot overwrite newer results.
-2. Extract `staff/screens/staff-screen.tsx` and `staff-editor-screen.tsx`. Keep form state and permission catalog together. Preserve differences between create, edit and permission catalog failure. Avoid logging staff credentials in tests and traces.
-3. Extract `trash/screens/trash-screen.tsx` around useTrashPage and DeletedList. Keep restore and permanent deletion distinct. Preserve the item and confirmation state on failed deletion.
+1. Keep `app/reviews/page.tsx` and extract its moderation request controller. Verify a stale response cannot overwrite newer results.
+2. Keep the staff list and editor routes; extract their shared state. Keep form state and permission catalog together. Preserve differences between create, edit and permission catalog failure. Avoid logging staff credentials in tests and traces.
+3. Keep `app/trash/page.tsx` around useTrashPage and DeletedList. Keep restore and permanent deletion distinct. Preserve the item and confirmation state on failed deletion.
 
 **Exit** · Test restricted staff, no write on denied access, a failed restore/delete and visible recovery. No feature may reach into a different feature's private form state.
 
@@ -274,7 +274,7 @@ The TypeScript syntax review identified 854 local reference sites including 153 
 | [HTTP](../apps/storefront/src/lib/api/client/http.ts) and [session API](../apps/storefront/src/lib/auth-provider.api.ts) | Public reads and authenticated retries share a module importing session state. Protect the public server graph from session-dependent code. Keep revision and in-flight refresh in one module. |
 | [Checkout hook](../apps/storefront/src/hooks/use-checkout.ts) | The 368-line hook coordinates catalog, addresses, promotions, payment and submission. Extract independent calculations before effects. Preserve one owner for request ordering and submission. |
 | [Cart provider](../apps/storefront/src/components/providers/cart-provider.tsx) and [set helper](../apps/storefront/src/lib/complete-set.ts) | Cart state, persisted snapshots and set conversion have different owners. Cart owns atomic changes. Product detail decides which set to offer. Checkout reads the resulting lines. |
-| [Wishlist page content](../apps/storefront/src/components/wishlist/wishlist-view.tsx) and [product card](../apps/storefront/src/components/products/product-card.tsx) | Cards depend on wishlist state. The wishlist page renders cards. Keep the composed screen above both so neither feature imports the other in both directions. |
+| [Wishlist page content](../apps/storefront/src/components/wishlist/wishlist-view.tsx) and [product card](../apps/storefront/src/components/products/product-card.tsx) | Cards depend on wishlist state. The wishlist page renders cards. Keep the composed route above both so neither feature imports the other in both directions. |
 | [SEO](../apps/storefront/src/lib/seo.ts) and [page context](../apps/storefront/src/lib/storefront-page-context.ts) | 29 and 25 direct source consumers respectively. Preserve the server entry points during feature migration. Split metadata, JSON-LD and sitemap building last. |
 | [Localized layout](../apps/storefront/src/app/%5Blang%5D/layout.tsx) | Header, providers, structured data and global controls meet here. Moving providers into individual routes risks resetting state on navigation. Preserve the existing mount order. |
 
@@ -287,7 +287,7 @@ src/
   app/                    URL adapters, route handlers, layout, redirects and metadata exports
   proxy.ts                existing request entry
   shell/                  header, drawer, footer, navigation and language switching
-  screens/wishlist/       composition of wishlist state and catalog cards
+
   server/                 locale context, metadata, page loaders and sitemap
   infrastructure/
     api/                  public reads, authenticated transport, DTO normalization
@@ -324,7 +324,7 @@ e2e/                      Playwright and isolated fixtures
 | Orders | Auth, review UI, promo presentation |
 | Payments | Cart and session handling. Accept locale props independently of checkout |
 | Checkout | Cart, auth, promotions, payments and catalog reads |
-| Wishlist screen and shell | Compose the above. Features do not import the screen or shell |
+| Wishlist route and shell | Compose the above. Features do not import the route or shell |
 
 ### Storefront Implementation sequence
 
@@ -386,7 +386,7 @@ Use the corresponding file map section with each phase. Update imports and mocks
 [Files for S5](#s5)
 
 1. Move cart line math, labels, persistence, provider and add control to cart. First preserve provider behavior exactly. Then extract `cart/lib/line-operations.ts`, `cart/state/snapshots.ts` and `cart/api/cart.ts` from the current helper and provider where responsibilities are mixed. Keep synchronization orchestration in the provider until race tests pass.
-2. Keep cart-view in cart, with a narrow public surface for lines, count, add, setQty, applySet and clear. Ensure product selection applies one coherent update. Never import product screens into cart.
+2. Keep cart-view in cart, with a narrow public surface for lines, count, add, setQty, applySet and clear. Ensure product selection applies one coherent update. Never import product routes into cart.
 3. Move wishlist state and button now. Keep the wishlist page composition for S7. Put network details in `wishlist/api/wishlist.ts`. Preserve ownership, anonymous behavior, optimistic removal and server refresh.
 4. Test delayed sign-in, failed initial load, stale snapshots, changes during an active upload, retry, logout and checkout clear. Confirm storage keys, quantity constraints and server payloads match the baseline.
 
@@ -409,7 +409,7 @@ Use the corresponding file map section with each phase. Update imports and mocks
 1. Move product detail, advice section, category content, set picker and complete-set logic to products. Create `products/lib/set-selection.ts` only for selection state separate from cart line conversion. Preserve existing quantities, individual pricing for partial sets, conversion to collection price, undo and Buy Now. Keep complete-set integration at root.
 2. Keep /products, /category/[slug], /filtered-products, /new and /bestsellers as route adapters. Use `products/server/load-listing.ts` for shared input preparation only where equivalent. Preserve each page's filtering, metadata, links and result ordering. Keep the detail route responsible for framework-level notFound and metadata exports.
 3. Move offer and collection grids and detail components into their respective features. Keep entity-specific data shapes and media. Lift common card or grid code into catalog only with verified equivalent inputs. Reuse the server detail helper. Maintain separate canonical links for all three entity types.
-4. Move the wishlist view to `screens/wishlist/wishlist-view.tsx`. This screen imports catalog and wishlist. Wishlist state never imports cards. Keep its integration test outside either feature.
+4. Move the wishlist view to `features/wishlist/components/wishlist-view.tsx`. This view imports catalog and wishlist. Wishlist state never imports cards. Keep its integration test outside either feature.
 
 **Exit** · Exercise each entity in both languages, unavailable variants, partial and complete sets, existing separate lines, restored cart quantities and removal of unavailable wishlist entries. Compare product URLs and structured data before and after.
 
@@ -471,7 +471,7 @@ Treat this phase as the highest-risk move. Run it after the cart, session, promo
 #### S13 · Remove temporary paths and enforce rules
 
 1. Reconcile every original path with the map. Retire the temporary API facade when no callers or mocks remain. Keep a deliberately small contract entry only if a package consumer still requires one. Verify remaining relative imports from tests, helpers and mocks and ensure no duplicate provider or module instance.
-2. Add a boundary checker using TypeScript resolution for aliases, relative imports, re-exports, type-only edges and dynamic imports. Reject dependencies from shared to features, from infrastructure to screens, from features to app and from client entry points to server-only code. Fail runtime cycles. Include tests for the wishlist and payment edges above. Permit tests to import private implementation where they live with the feature.
+2. Add a boundary checker using TypeScript resolution for aliases, relative imports, re-exports, type-only edges and dynamic imports. Reject dependencies from shared to features, from infrastructure to app, from features to app and from client entry points to server-only code. Fail runtime cycles. Include tests for the wishlist and payment edges above. Permit tests to import private implementation where they live with the feature.
 3. Compare chunks and initial requests for shop, search, product and checkout under the same build settings. Investigate any new page-wide catalog fetch, duplicate session request, newly bundled server dependency or unexpectedly larger client chunk. Keep performance changes separate.
 4. Remove obsolete directories only after checking all tracked and pending files. Keep browser fixtures, setup, contracts and integration tests at root. No API, database or mobile migration is implied.
 
@@ -772,7 +772,7 @@ The last column lists direct consumers as file ID followed by original line numb
 | E145 | [`src/features/shop-media/hooks/use-collapsed-shop-media.ts`](../apps/erp/src/features/shop-media/hooks/use-collapsed-shop-media.ts) | Keep | `E042:13` |
 | E146 | [`src/features/shop-media/lib/editable-section.ts`](../apps/erp/src/features/shop-media/lib/editable-section.ts) | Keep | `E042:18 E142:19 E143:23` |
 | E147 | [`src/features/shop-media/types.ts`](../apps/erp/src/features/shop-media/types.ts) | Keep | `E042:17 E141:13 E142:20 E143:24 E146:2` |
-| E234 | [`tests/features/promos/promo-code-detail.test.tsx`](../apps/erp/tests/features/promos/promo-code-detail.test.tsx) | `tests/features/promos/screens/promo-code-detail.test.tsx` | — |
+| E234 | [`tests/features/promos/promo-code-detail.test.tsx`](../apps/erp/tests/features/promos/promo-code-detail.test.tsx) | `tests/features/promos/components/promo-code-detail.test.tsx` | — |
 | E235 | [`tests/features/promos/promo-code-form.test.tsx`](../apps/erp/tests/features/promos/promo-code-form.test.tsx) | `tests/features/promos/components/promo-code-form.test.tsx` | — |
 | E236 | [`tests/features/promos/promo-code-report.test.tsx`](../apps/erp/tests/features/promos/promo-code-report.test.tsx) | `tests/features/promos/components/promo-code-report.test.tsx` | — |
 | E237 | [`tests/features/promos/promo-form.test.ts`](../apps/erp/tests/features/promos/promo-form.test.ts) | `tests/features/promos/lib/promo-form.test.ts` | — |
@@ -1084,7 +1084,7 @@ The last column lists direct consumers as file ID followed by original line numb
 | S100 | [`src/components/products/category-page-content.tsx`](../apps/storefront/src/components/products/category-page-content.tsx) | `src/features/products/components/category-page-content.tsx` | `S026:4` |
 | S112 | [`src/components/products/product-detail.tsx`](../apps/storefront/src/components/products/product-detail.tsx) | `src/features/products/components/product-detail.tsx` | `S044:3 S232:42 S285:40*` |
 | S114 | [`src/components/products/set-picker.tsx`](../apps/storefront/src/components/products/set-picker.tsx) | `src/features/products/components/set-picker.tsx` | `S112:7` |
-| S145 | [`src/components/wishlist/wishlist-view.tsx`](../apps/storefront/src/components/wishlist/wishlist-view.tsx) | `src/screens/wishlist/wishlist-view.tsx` | `S053:2 S248:130` |
+| S145 | [`src/components/wishlist/wishlist-view.tsx`](../apps/storefront/src/components/wishlist/wishlist-view.tsx) | `src/features/wishlist/components/wishlist-view.tsx` | `S053:2 S248:130` |
 | S180 | [`src/lib/complete-set.ts`](../apps/storefront/src/lib/complete-set.ts) | `src/features/products/lib/complete-set.ts` | `S044:6 S112:8 S114:5` |
 | S204 | [`tests/components/advice-section.test.tsx`](../apps/storefront/tests/components/advice-section.test.tsx) | `tests/features/products/components/advice-section.test.tsx` | — |
 | S212 | [`tests/components/card-rating.test.tsx`](../apps/storefront/tests/components/card-rating.test.tsx) | `tests/integration/card-rating.test.tsx` | — |

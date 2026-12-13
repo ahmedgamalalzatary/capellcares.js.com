@@ -46,7 +46,7 @@ vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ softDeleteCategory: vi.fn(), reorderCategories })
 }));
 
-import { CategoriesScreen } from "@/features/categories/screens/categories-screen";
+import CategoriesScreen from "@/app/categories/page";
 
 beforeEach(() => {
   reorderCategories.mockClear();

@@ -37,7 +37,7 @@ vi.mock("@/infrastructure/store", () => ({
   getStore: () => ({ toggleAdviceStatus, reorderAdvices, deleteAdvice: vi.fn() })
 }));
 
-import { AdvicesScreen } from "@/features/advices/screens/advices-screen";
+import AdvicesScreen from "@/app/advices/page";
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({

@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace })
 }));
 
-import { LoginScreen } from "@/features/auth/screens/login-screen";
+import LoginScreen from "@/app/login/page";
 
 beforeEach(() => {
   login.mockReset();
