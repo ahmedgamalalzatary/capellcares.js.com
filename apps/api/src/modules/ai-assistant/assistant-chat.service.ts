@@ -71,7 +71,7 @@ const DEFAULT_DEADLINE_MS = 55_000;
 /** The longest reply the assistant may give; the chat route accepts it back as history. */
 export const MAX_REPLY_LENGTH = 2000;
 /** With this little of the budget left, the next turn must answer, so a model still searching doesn't run out the clock. */
-const FINAL_TURN_RESERVE_MS = 15_000;
+const FINAL_TURN_RESERVE_MS = 25_000;
 
 const slugList = z.array(z.string().trim().min(1).max(191)).optional();
 const answerArgs = z.object({
