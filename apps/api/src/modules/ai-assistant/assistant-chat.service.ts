@@ -66,7 +66,8 @@ export class AssistantChatError extends Error {
 
 /** No round limit by default: the model decides how many search turns it needs. The time budget is the stop. */
 const DEFAULT_MAX_ROUNDS = Number.POSITIVE_INFINITY;
-const DEFAULT_DEADLINE_MS = 40_000;
+/** Under nginx's 60s proxy timeout. A slow model can take 35s+ for a question it searches widely. */
+const DEFAULT_DEADLINE_MS = 55_000;
 /** The longest reply the assistant may give; the chat route accepts it back as history. */
 export const MAX_REPLY_LENGTH = 2000;
 /** With this little of the budget left, the next turn must answer, so a model still searching doesn't run out the clock. */
@@ -224,14 +225,27 @@ export async function runAssistantChat(input: {
     messages.push({ role: "system", content: "This is a follow-up in an ongoing chat: do not greet the customer again, answer directly." });
   }
 
+  // Set when a search turn was cut off at the reserve: the next turn must answer.
+  let cutOff = false;
   for (let round = 0; round <= maxRounds; round += 1) {
     if (now() > deadline) throw new AssistantChatError("The assistant ran out of time");
 
-    const finalRound = round === maxRounds || deadline - now() <= FINAL_TURN_RESERVE_MS;
+    const finalRound = cutOff || round === maxRounds || deadline - now() <= FINAL_TURN_RESERVE_MS;
     if (finalRound) messages.push({ role: "system", content: ANSWER_NOW_INSTRUCTION });
-    const completion = finalRound
-      ? await input.complete(messages, [], { json: true, timeoutMs: timeLeft() })
-      : await input.complete(messages, tools, { timeoutMs: timeLeft() });
+    let completion: AiCompletion;
+    if (finalRound) {
+      completion = await input.complete(messages, [], { json: true, timeoutMs: timeLeft() });
+    } else {
+      // A search turn stops where the answer's reserve begins, so a slow model can't use up the time the answer needs.
+      try {
+        completion = await input.complete(messages, tools, { timeoutMs: Math.max(1, deadline - now() - FINAL_TURN_RESERVE_MS) });
+      } catch (error) {
+        // Failing early (a provider error) still ends the question; cut off at the reserve, it answers from what it found so far.
+        if (deadline - now() > FINAL_TURN_RESERVE_MS) throw error;
+        cutOff = true;
+        continue;
+      }
+    }
 
     if (completion.toolCalls.length === 0) {
       const result = readTextReply(completion.content, finalRound);

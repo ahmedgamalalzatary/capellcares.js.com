@@ -173,8 +173,8 @@ test("if the JSON follow-up request itself fails, the plain-text reply is still 
 test("a catalog load that outlasts the time budget ends the question with an assistant error", async () => {
   let clock = 0;
   const { complete: scripted } = scriptedModel([toolReply(call("search_catalog", { query: "dandruff" }))]);
-  // The model's turn uses up all but 50ms of the 40s budget, then asks for a search while the catalog load hangs.
-  const complete: typeof scripted = async (...args) => { clock = 40_000 - 50; return scripted(...args); };
+  // The model's turn uses up all but 50ms of the 55s budget, then asks for a search while the catalog load hangs.
+  const complete: typeof scripted = async (...args) => { clock = 55_000 - 50; return scripted(...args); };
   const stalled = () => new Promise<AssistantCatalog>(() => {});
 
   await assert.rejects(
@@ -306,14 +306,14 @@ test("when the time budget runs low, the model gets the final JSON turn so the c
   assert.equal(requests[3]!.json, true);
 });
 
-test("the default budget is 40s: with 15s left the model must answer", async () => {
+test("the default budget is 55s: with 15s left the model must answer", async () => {
   let clock = 0;
   const searches = Array.from({ length: 10 }, (_, index) => toolReply(call("search_catalog", { query: `q${index}` })));
   const { complete, requests } = scriptedModel([...searches]);
   const timedComplete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean }) => {
     if (options?.json) {
       requests.push({ messages: structuredClone(messages), tools: [], json: true });
-      return textReply("{\"reply\":\"Answered at 30s.\"}");
+      return textReply("{\"reply\":\"Answered at 40s.\"}");
     }
     const reply = await complete(messages, tools, options);
     clock += 10_000;
@@ -321,15 +321,47 @@ test("the default budget is 40s: with 15s left the model must answer", async () 
   };
   const { loadCatalog } = countingLoader();
 
-  // Searches at 0s, 10s and 20s; at 30s only 10s of the 40s budget is left, so that turn must answer.
+  // Searches at 0s, 10s, 20s and 30s; at 40s only 15s of the 55s budget is left, so that turn must answer.
   const result = await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, now: () => clock });
 
-  assert.equal(result.reply, "Answered at 30s.");
-  assert.equal(requests.length, 4);
-  assert.equal(requests[3]!.json, true);
+  assert.equal(result.reply, "Answered at 40s.");
+  assert.equal(requests.length, 5);
+  assert.equal(requests[4]!.json, true);
 });
 
-test("each model call may only use the time left in the budget", async () => {
+test("a search turn that is cut off where the answer's reserve starts still ends in an answer from what was found", async () => {
+  let clock = 0;
+  const limits: Array<number | undefined> = [];
+  const requests: Array<{ tools: string[]; json: boolean; last: AiChatMessage | undefined }> = [];
+  const timedComplete = async (messages: AiChatMessage[], tools: AiToolDefinition[], options?: { json?: boolean; timeoutMs?: number }) => {
+    limits.push(options?.timeoutMs);
+    requests.push({ tools: tools.map((tool) => tool.function.name), json: options?.json === true, last: messages.at(-1) });
+    if (requests.length === 1) {
+      clock += 10_000;
+      return toolReply(call("search_catalog", { query: "dandruff" }));
+    }
+    if (requests.length === 2) {
+      // The slow model is still thinking when its search turn's time runs out, 15s before the end of the budget.
+      clock = 55_000 - 15_000;
+      throw new AiProviderError("AI provider request timed out");
+    }
+    return textReply(JSON.stringify({ reply: "Best I found in time.", products: ["shampoo-anti-dandruff"] }));
+  };
+  const { loadCatalog } = countingLoader();
+
+  const result = await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, now: () => clock });
+
+  assert.equal(result.reply, "Best I found in time.");
+  assert.deepEqual(result.picks.products, ["shampoo-anti-dandruff"]);
+  // Search turns stop where the last 15s begin; the answer turn gets those 15s.
+  assert.deepEqual(limits, [40_000, 30_000, 15_000]);
+  assert.equal(requests.length, 3);
+  assert.deepEqual(requests[2]!.tools, []);
+  assert.equal(requests[2]!.json, true);
+  assert.equal(requests[2]!.last?.role, "system");
+});
+
+test("search turns may only use the budget up to the answer's 15s reserve", async () => {
   let clock = 0;
   const limits: Array<number | undefined> = [];
   const { complete } = scriptedModel([
@@ -346,6 +378,7 @@ test("each model call may only use the time left in the budget", async () => {
 
   await runAssistantChat({ lang: "en", history, complete: timedComplete, loadCatalog, now: () => clock });
 
+  // 55s budget minus the 15s reserve: 40s for the first turn, 28s after it took 12s.
   assert.deepEqual(limits, [40_000, 28_000]);
 });
 
