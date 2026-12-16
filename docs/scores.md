@@ -10,34 +10,34 @@ Load tests on the live production server (2 vCPU, 7.8 GB RAM, shared with Capell
 
 ## Versions at a glance
 
-| | v1 | v2 | v3 | v4 | v5 |
-|---|---|---|---|---|---|
-| Date | 2026-12-11 | 2026-12-12 | 2026-12-13 | 2026-12-13 | 2026-12-13 |
-| Code | `1b66c74e` | `d09255e1` | `42121f33` + nginx | `5aa9964e` | `aedac926` |
-| Main change | — (before fixes) | page cache, async bcrypt, checkout deadlocks, SQL sales report, API gzip | cached shells and categories, nginx page/image cache, one-at-a-time hashing | 60 s page refresh, nginx 20 s, prefetch | last prefetch fix, warm cache |
-| Tests run | all 14 | all 14 | 11 | 6 | 4 |
-| Suite time | ~20:05 → 21:30 | 06:36 → 08:00 (83 min) | 11:13 → 12:10 (56 min) | 12:12 → 12:35 (23 min) | 12:41 → 12:51 (10 min) |
-| **People at once, p95 < 0.25 s** | ~720 | ~1,100 | ~720–1,100 | **~2,150** | — |
-| **People at once, p95 < 0.5 s** | ~900 | ~1,450 | ~1,450 (~2,150 once warm) | **~2,150** | — |
-| Errors in the journey test | from ~8/s | ~1% at 24/s | **0 up to 24/s** | ~1% at 24/s (test-machine limited) | — |
-| Journey peak traffic | ~60 req/s | ~120 req/s | **~175 req/s** | ~135 req/s (test-machine limited) | — |
-| Pages ramp, most pages/s | ~30 | ~57 | **~80** | ~73 | ~65 |
-| Spike (8/s), p95 once settled | 1.9–5.7 s | 0.37–0.65 s | 0.16–0.18 s | **0.11–0.12 s** | — |
-| Cart page download (12b) | 6.8 MB | 2.6 MB | 4.2 MB | 3.7 MB | **2.4 MB** |
-| Shop page download (12b) | 8.1 MB | 3.7 MB | 5.3 MB | 5.3 MB | **4.0 MB** |
-| Images without webp (03) | stops in 23 s | stops in 27 s | **~180 s, up to ~49 req/s** | — | — |
-| API p95 at 100–150 req/s | 160–450 ms | 450–960 ms | **267–388 ms** | — | — |
-| Place order p95 / failed orders | 872 ms / 26 | **123 ms / 0** | — | — | — |
-| ERP sales report p95 | 11.7 s | **0.23 s** | — | — | — |
-| Login flood: seconds ≥ 90% CPU | 12 | 86 | **4** | — | — |
-| Soak p95 average | 199 ms | 157 ms | **135 ms** | — | — |
-| Storefront CPU peak, journey | ~120% | 119% | 101% | **68%** | — |
+| | v1 | v2 | v3 | v4 | v5 | v6 |
+|---|---|---|---|---|---|---|
+| Date | 2026-12-11 | 2026-12-12 | 2026-12-13 | 2026-12-13 | 2026-12-13 | 2026-12-15 |
+| Code | `1b66c74e` | `d09255e1` | `42121f33` + nginx | `5aa9964e` | `aedac926` | `afac1daa` |
+| Main change | — (before fixes) | page cache, async bcrypt, checkout deadlocks, SQL sales report, API gzip | cached shells and categories, nginx page/image cache, one-at-a-time hashing | 60 s page refresh, nginx 20 s, prefetch | last prefetch fix, warm cache | no speed work: regression check after the ERP/storefront file moves |
+| Tests run | all 14 | all 14 | 11 | 6 | 4 | 5 (05–08, 1-hour soak) |
+| Suite time | ~20:05 → 21:30 | 06:36 → 08:00 (83 min) | 11:13 → 12:10 (56 min) | 12:12 → 12:35 (23 min) | 12:41 → 12:51 (10 min) | 21:05 → 22:23 (78 min) |
+| **People at once, p95 < 0.25 s** | ~720 | ~1,100 | ~720–1,100 | **~2,150** | — | — |
+| **People at once, p95 < 0.5 s** | ~900 | ~1,450 | ~1,450 (~2,150 once warm) | **~2,150** | — | — |
+| Errors in the journey test | from ~8/s | ~1% at 24/s | **0 up to 24/s** | ~1% at 24/s (test-machine limited) | — | — |
+| Journey peak traffic | ~60 req/s | ~120 req/s | **~175 req/s** | ~135 req/s (test-machine limited) | — | — |
+| Pages ramp, most pages/s | ~30 | ~57 | **~80** | ~73 | ~65 | — |
+| Spike (8/s), p95 once settled | 1.9–5.7 s | 0.37–0.65 s | 0.16–0.18 s | **0.11–0.12 s** | — | — |
+| Cart page download (12b) | 6.8 MB | 2.6 MB | 4.2 MB | 3.7 MB | **2.4 MB** | — |
+| Shop page download (12b) | 8.1 MB | 3.7 MB | 5.3 MB | 5.3 MB | **4.0 MB** | — |
+| Images without webp (03) | stops in 23 s | stops in 27 s | **~180 s, up to ~49 req/s** | — | — | — |
+| API p95 at 100–150 req/s | 160–450 ms | 450–960 ms | **267–388 ms** | — | — | — |
+| Place order p95 / failed orders | 872 ms / 26 | **123 ms / 0** | — | — | — | 770 ms / **0** (host CPU steal, see v6) |
+| ERP sales report p95 | 11.7 s | **0.23 s** | — | — | — | 0.42 s |
+| Login flood: seconds ≥ 90% CPU | 12 | 86 | **4** | — | — | **4** |
+| Soak p95 average | 199 ms | 157 ms | 135 ms | — | — | **125 ms** (1 hour) |
+| Storefront CPU peak, journey | ~120% | 119% | 101% | **68%** | — | — |
 
 "—" means the test was not run in that version because nothing it measures had changed. From v3 on, the pages ramp and the top of the journey test are capped by the load generator's network (~130 Mbit/s), so those rows show the test machine's limit, not Capella's; see the note in v4.
 
 **Planning number (after v4): ~2,000 people browsing at once with pages under 0.25 s.** Above that, the test machine cannot push hard enough to find the server's limit.
 
-**Contents:** [v1](#v1--2026-12-11-before-the-fixes) · [v2](#v2--2026-12-12-after-the-first-fixes) · [v3](#v3--2026-12-13-page-and-image-caching-protections) · [v4](#v4--2026-12-13-60-second-page-refresh-less-prefetching) · [v5](#v5--2026-12-13-last-prefetch-fix-warm-cache) · [Open items](#open-items)
+**Contents:** [v1](#v1--2026-12-11-before-the-fixes) · [v2](#v2--2026-12-12-after-the-first-fixes) · [v3](#v3--2026-12-13-page-and-image-caching-protections) · [v4](#v4--2026-12-13-60-second-page-refresh-less-prefetching) · [v5](#v5--2026-12-13-last-prefetch-fix-warm-cache) · [v6](#v6--2026-12-15-checkout-orders-accounts-erp-and-a-1-hour-soak) · [Open items](#open-items)
 
 ---
 
@@ -1121,9 +1121,43 @@ Suite **12:41:08 → 12:51:16** Cairo time (10 min). Watchdog never tripped.
 
 ---
 
+## v6 — 2026-12-15, checkout, orders, accounts, ERP and a 1-hour soak
+
+Code at `afac1daa`. No speed work since v5; this run checks that the ERP feature-folder migration (#6), the storefront file moves and the Ask AI time limits did not slow anything down. 05–08 last ran in v2. Same scripts and rates as before; k6 is now v2.4.0. The test setup was rebuilt from `loadtest/scripts/prod-setup.sh` for this run and removed afterwards. Raw results: `loadtest/results/v6/`.
+
+### Run timeline
+
+Suite **21:04:57 → 21:25:57** Cairo time, soak **21:26:28 → 22:23:24**.
+
+| Test | Took | How it ended |
+|---|---:|---|
+| 05 checkout | 308 s | full plan |
+| 06 orders | 306 s | full plan |
+| 07 accounts | 241 s | stopped at the limit (p95 > 6 s) |
+| 08 ERP | 308 s | full plan |
+| 11 soak, 2 shoppers/s | 57 min of 60 | stopped by the watchdog: its check of `pos.capellaegy.com` from the test PC got no answer. A false alarm: nginx shows POS answering in 2–6 ms throughout, and the check never reached the server |
+
+### Results
+
+| Test | v2 (v3 for the soak) | v6 |
+|---|---|---|
+| 05 checkout | 0 errors; place order p95 123 ms | Full 80 req/s, **0 errors**, 2,445 orders. Place order p50 32 ms, p95 770 ms |
+| 06 orders | p95 / p99 149 / 325 ms, 0 failed | Full 40 orders/s, **0 failed**, 3,695 orders. p95 / p99 210 / 1,460 ms |
+| 07 accounts | limit ~8 flows/s; other calls 0.21 s; server ≥ 90% busy 86 s (4 s in v3) | p95 ≤ 0.2 s up to 4 flows/s, 0.46–0.6 s at 8, stopped in the 16/s step. "My orders" p95 61 ms during the burst; server ≥ 90% busy **4 s**; copy API peak 120% CPU |
+| 08 ERP | healthy past 80 req/s; sales report p95 0.23 s | Full 80 req/s, **0 errors**. ERP API p95 176–478 ms (products list heaviest), sales report 422 ms, ERP pages 106–152 ms |
+| 11 soak | p95 average 135 ms (15 min) | 77,113 requests, **p95 average 125 ms**, 2 of 227 fifteen-second windows above 0.5 s. 9 cart-price calls (0.5%) lost the connection on the copy API's plain-HTTP test route, the same 0.5% as v1's soak |
+
+**Conclusion: no regression.** Every ceiling matches v2/v3; the soak is slightly faster.
+
+**The higher p95/p99 in 05, 06 and 08 comes from the host, not Capella.** Each test had one or two bursts of 2–4 s where requests took 1–1.5 s. In every burst the hypervisor took **44–77% of the CPU** (`%steal` in `sar`: other customers on the same physical machine), while the copy API, MySQL, the disk and Capella HR's database were normal. Outside those bursts p95 stayed at 40–130 ms, as in v2. Steal averaged 3.4–4.7% per test and reached ≥ 30% in 63 seconds of the soak. Code cannot fix this; a plan with dedicated CPU would.
+
+**Storefront memory (v1's problem 12): not a leak.** Over the soak the container's memory (page cache included) rose from 1,082 to ~1,200 MiB in the first 25 minutes, then stayed flat at 1,175–1,203 MiB for the last 30. After two days of real traffic since its last restart it used 725 MiB (`docker stats`), about what v1's 15-minute soak ended at (714 MiB). It is the page cache filling and levelling off, well under the 1.5 GiB limit.
+
+---
+
 ## Open items
 
-- **Test setup still on the servers** (copy API and database, nginx test entries, slow log, k6): remove only with the owner's go. Steps in `loadtest/README.md`.
+- **Host CPU steal:** short bursts where the VPS provider takes 44–77% of the CPU (v6). Watch `%steal` in `sar`; if it grows, move to a dedicated-CPU plan.
 - **Real ceiling unknown:** from v3 on, the load generator's network (~130 Mbit/s) is the limit. A second or bigger load machine would be needed to find the server's own limit.
 - **Paymob, Bosta and WhatsApp were never load-tested.** Plan: a fake server answering like them, reached only by the copy API (`--add-host` plus a trusted self-signed certificate), with realistic delays and errors.
 - **Original upload photos (1–2.4 MB)** are the image bottleneck (03, 03b): resize on upload, or serve through a CDN.
