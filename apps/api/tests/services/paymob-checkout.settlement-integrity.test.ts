@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@capella/database/src/db";
 
-import { carts, checkoutReservations, checkoutSessions, orderItems, orders, paymentAttempts, paymentWebhookEvents, productVariants } from "@capella/database/drizzle/schema";
+import { carts, checkoutReservations, checkoutSessions, offerItems, orderItems, orders, paymentAttempts, paymentWebhookEvents, productVariants } from "@capella/database/drizzle/schema";
 
 import { getBaselineIds, resetApiTestDatabase } from "../helpers/database.js";
 
@@ -526,4 +526,32 @@ test("initiatePaymobCheckout uses the validated checkout context instead of re-p
   const [session] = await db.select().from(checkoutSessions)
     .where(eq(checkoutSessions.id, attempt?.checkoutSessionId ?? -1)).limit(1);
   assert.equal(session?.amountCents, 1250, "the session must record the validated amount, not a re-priced one");
+});
+
+test("a paid bundle order keeps the components it was sold with after the offer changes", async () => {
+  const { initiatePaymobCheckout } = await import("../../src/modules/checkout/paymob-checkout.service.js");
+  const { processPaymobTransaction } = await import("../../src/modules/payments/paymob/paymob-transaction.service.js");
+  const ids = await getBaselineIds();
+  await initiatePaymobCheckout({
+    payload: {
+      fullName: "Bundle Buyer", phone: "01012345678", email: "bundle@capella.test", governorate: "Cairo",
+      cityArea: "Nasr City", addressLine: "Street 1", buildingApartment: "1", paymentMethod: "paymob",
+      items: [{ type: "offer", offerId: ids.offerId, qty: 2 }]
+    },
+    idempotencyKey: "bundle-history", config, notificationUrl, redirectionUrl,
+    createIntention: async () => ({ intentionId: "pi_bundle", orderId: 9300, clientSecret: "secret", checkoutUrl: "https://checkout" })
+  });
+  const [session] = await db.select().from(checkoutSessions);
+  const result = await processPaymobTransaction({ ...paidTransaction(9300, 99_300), amount_cents: session!.amountCents });
+  assert.equal(result.outcome, "succeeded");
+
+  // After the sale the offer loses one of its products. Reports must still see what was actually sold.
+  await db.delete(offerItems).where(eq(offerItems.variantId, ids.secondVariantId));
+
+  const [line] = await db.select().from(orderItems).where(eq(orderItems.orderId, result.orderId!));
+  assert.equal(line!.itemType, "offer");
+  assert.deepEqual(JSON.parse(line!.snapshotComponents ?? "null"), [
+    { variantId: ids.firstVariantId, qty: 1, unitPrice: 35, sizeLabel: "100ml" },
+    { variantId: ids.secondVariantId, qty: 1, unitPrice: 55, sizeLabel: "200ml" }
+  ]);
 });

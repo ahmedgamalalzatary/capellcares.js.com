@@ -20,6 +20,12 @@ describe("number formatting", () => {
     expect(formatMoney(1000)).toBe("1,000 ج.م");
   });
 
+  it("keeps piastres in money instead of rounding to whole pounds", () => {
+    expect(formatMoney(213.75)).toBe("213.75 ج.م");
+    expect(formatMoney(1234.05)).toBe("1,234.05 ج.م");
+    expect(formatMoney(0.5)).toBe("0.5 ج.م");
+  });
+
   it("collapses a money range with one value", () => {
     expect(formatMoneyRange(5, 5)).toBe(formatMoney(5));
   });

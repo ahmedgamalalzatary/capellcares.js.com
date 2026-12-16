@@ -67,8 +67,11 @@ test("an online checkout with a code holds one use and saves the code on the ses
 });
 
 test("a paid checkout creates the order with the code and turns the held use into a used one, without re-checking the code", async () => {
-  const { payload: body } = await payload();
+  const { ids, payload: body } = await payload();
   const codeId = await createCode({ totalUsageLimit: 1 });
+  const price = Number((await db.select().from(productVariants).where(eq(productVariants.id, ids.firstVariantId)))[0]!.sellingPrice);
+  // Worked out here, not read back from the session: 10% off two units, in cents.
+  const expectedDiscountCents = Math.round(price * 2 * 10);
   const providerOrderId = await initiate(body);
   const [session] = await db.select().from(checkoutSessions);
   // Paused while the customer is on the payment page: the session's fixed amount is still honored.
@@ -79,8 +82,10 @@ test("a paid checkout creates the order with the code and turns the held use int
   const [order] = await db.select().from(orders).where(eq(orders.id, result.orderId!));
   assert.equal(order!.promoCodeText, "PAY10");
   assert.equal(order!.promoDiscountCents, session!.promoDiscountCents);
+  assert.equal(order!.promoDiscountCents, expectedDiscountCents);
+  // The only line carries the whole discount, to the cent.
   const [item] = await db.select().from(orderItems).where(eq(orderItems.orderId, order!.id));
-  assert.ok(Number(item!.promoDiscountAmount) > 0);
+  assert.equal(Math.round(Number(item!.promoDiscountAmount) * 100), expectedDiscountCents);
   assert.deepEqual((await uses(codeId)).map((use) => [use.state, use.orderId, use.overLimit]), [["used", order!.id, false]]);
 });
 

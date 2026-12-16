@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatMoney, localDayEnd, localDayStart } from "@/shared/lib/format";
+import { localDayEnd, localDayStart } from "@/shared/lib/format";
 
 const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
 
@@ -56,13 +56,6 @@ vi.mock("next/link", () => ({
 }));
 
 import OrdersPage from "@/app/orders/page";
-
-// formatMoney may emit a non-breaking space that testing-library normalizes away on the DOM side only, so compare with all whitespace stripped from both sides.
-function money(value: number) {
-  const expected = formatMoney(value).replace(/\s+/gu, "");
-  return (_content: string, element: Element | null) =>
-    element?.textContent?.replace(/\s+/gu, "") === expected;
-}
 
 const SEARCH = "ابحثي بكود الطلب، الاسم، البريد، أو الهاتف…";
 const openPanel = () => fireEvent.click(screen.getByRole("button", { name: /تصفية/ }));
@@ -150,7 +143,11 @@ describe("OrdersPage", () => {
 
   it("formats order totals with the shared price formatter, keeping piastres", async () => {
     await renderWith([makeOrder(5, "Customer", "pending", { totalAmount: 213.75 })]);
-    expect((await screen.findAllByText(money(213.75))).length).toBeGreaterThan(0);
+    // A literal, not formatMoney(213.75): a formatter that rounded to whole pounds would match its own output.
+    // Whitespace is stripped from the DOM text because the formatter may emit a non-breaking space.
+    const literal = (_content: string, element: Element | null) =>
+      element?.textContent?.replace(/\s+/gu, "") === "213.75ج.م";
+    expect((await screen.findAllByText(literal)).length).toBeGreaterThan(0);
   });
 
   it("counts every matching order, not just the page", async () => {

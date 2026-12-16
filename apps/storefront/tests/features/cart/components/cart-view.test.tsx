@@ -132,6 +132,54 @@ describe("CartView", () => {
     expect(screen.queryByText(/EGP\s*400/)).not.toBeInTheDocument();
   });
 
+  it("shows each line's own amount on its row and the order total in the summary", async () => {
+    // Two differently priced lines, so a line amount can't be mistaken for the total or for the other line.
+    saveCartLines(window.localStorage, [
+      { type: "product", productId: 1, variantId: 11, qty: 2 },
+      { type: "offer", offerId: 2, qty: 2 }
+    ]);
+
+    const dict = getDict("en");
+    render(createElement(CartProvider, null, createElement(CartView, { lang: "en", dict })));
+
+    const productRow = (await screen.findByText("Rose Serum")).closest("li") as HTMLElement;
+    const offerRow = screen.getByText("Body Care Offer").closest("li") as HTMLElement;
+    // 50% off 200 = 100 each, two units = 200. The offer is 300 each, two = 600.
+    expect(within(productRow).getByText(/^EGP\s*200$/)).toBeInTheDocument();
+    expect(within(offerRow).getByText(/^EGP\s*600$/)).toBeInTheDocument();
+    expect(screen.getByText(dict.common.total).parentElement).toHaveTextContent(/^Total\s*EGP\s*800$/);
+  });
+
+  it("shows the server's promo-priced line amount and total, with the pre-promo amount struck through", async () => {
+    auth.user = { id: 7, name: "Mona", email: "mona@example.com" };
+    auth.accessToken = "token";
+    pricing.price = {
+      items: [
+        { index: 0, unitPrice: 85, originalUnitPrice: 100, lineTotal: 170, promoDiscount: 30 },
+        { index: 1, unitPrice: 300, originalUnitPrice: 300, lineTotal: 600, promoDiscount: 0 }
+      ],
+      productsTotal: 770,
+      promo: { status: "applied", code: "SAVE30", arName: "خصم", enName: "Save", discount: 30, saleGivenUp: 0, freeShipping: false, replacedSales: [] }
+    };
+    saveCartLines(window.localStorage, [
+      { type: "product", productId: 1, variantId: 11, qty: 2 },
+      { type: "offer", offerId: 2, qty: 2 }
+    ]);
+    savePromoCode("save30");
+
+    const dict = getDict("en");
+    render(createElement(CartProvider, null, createElement(CartView, { lang: "en", dict })));
+
+    await screen.findByText("Rose Serum");
+    const totalRow = screen.getByText(dict.common.total).parentElement as HTMLElement;
+    await waitFor(() => expect(totalRow).toHaveTextContent(/^Total\s*EGP\s*770$/));
+    const productRow = screen.getByText("Rose Serum").closest("li") as HTMLElement;
+    const offerRow = screen.getByText("Body Care Offer").closest("li") as HTMLElement;
+    expect(within(productRow).getByText(/^EGP\s*170$/)).toBeInTheDocument();
+    expect(within(productRow).getByText(/^EGP\s*200$/).tagName).toBe("DEL");
+    expect(within(offerRow).getByText(/^EGP\s*600$/)).toBeInTheDocument();
+  });
+
   it("shows the chosen size on product, offer, and collection cart lines", async () => {
     saveCartLines(window.localStorage, [
       { type: "product", productId: 1, variantId: 11, qty: 1 },
