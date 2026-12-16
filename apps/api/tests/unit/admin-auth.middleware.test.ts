@@ -72,13 +72,10 @@ test("adminAuthMiddleware fails closed on import when JWT_ACCESS_SECRET is missi
   delete process.env.JWT_ACCESS_SECRET;
 
   try {
-    const command = process.platform === "win32" ? "cmd.exe" : "pnpm";
-    const args = process.platform === "win32"
-      ? ["/c", "pnpm", "exec", "tsx", "--eval", "import('./src/middlewares/admin-auth.middleware.ts')"]
-      : ["exec", "tsx", "--eval", "import('./src/middlewares/admin-auth.middleware.ts')"];
+    // Spawn Node directly with the tsx loader: invoking pnpm here can trigger a dependency bootstrap and mutate node_modules.
     const result = spawnSync(
-      command,
-      args,
+      process.execPath,
+      ["--import", "tsx", "--eval", "import('./src/middlewares/admin-auth.middleware.ts')"],
       {
         cwd: resolve(import.meta.dirname, "../.."),
         env: {
@@ -86,7 +83,8 @@ test("adminAuthMiddleware fails closed on import when JWT_ACCESS_SECRET is missi
           NODE_ENV: "production",
           JWT_ACCESS_SECRET: ""
         },
-        encoding: "utf8"
+        encoding: "utf8",
+        timeout: 30_000
       }
     );
 

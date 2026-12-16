@@ -3,32 +3,59 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+import {
+  adminDatabaseUrl,
+  assertDisposableTestDatabaseUrl,
+  databaseNameFromUrl
+} from "../src/database-url.mjs";
+
 const workspaceRoot = resolve(import.meta.dirname, "..", "..", "..");
 const envTestPath = resolve(workspaceRoot, ".env.test");
 
-if (typeof process.loadEnvFile === "function" && existsSync(envTestPath)) {
-  process.loadEnvFile(envTestPath);
-}
-
 process.env.NODE_ENV = "test";
-process.env.DATABASE_URL = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("TEST_DATABASE_URL or DATABASE_URL must be defined before running test migrations");
+if (typeof process.loadEnvFile === "function" && existsSync(envTestPath)) {
+  const preexisting = { ...process.env };
+  process.loadEnvFile(envTestPath);
+  for (const [key, value] of Object.entries(preexisting)) {
+    process.env[key] = value;
+  }
 }
 
-await ensureDatabaseExists(process.env.DATABASE_URL);
+// Test migrations are destructive; require an explicitly disposable TEST_DATABASE_URL before opening any connection.
+// DATABASE_URL is never used as a fallback here because it points at the live schema in production environments.
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+if (!testDatabaseUrl) {
+  throw new Error(
+    "TEST_DATABASE_URL must be defined before running test migrations; DATABASE_URL is not used as a test fallback"
+  );
+}
+assertDisposableTestDatabaseUrl(testDatabaseUrl);
+process.env.DATABASE_URL = testDatabaseUrl;
 
-const command = process.platform === "win32" ? "cmd.exe" : "pnpm";
-const args =
-  process.platform === "win32"
-    ? ["/c", "pnpm", "exec", "drizzle-kit", "migrate", "--config=drizzle.config.ts"]
-    : ["exec", "drizzle-kit", "migrate", "--config=drizzle.config.ts"];
+await ensureDatabaseExists(testDatabaseUrl);
 
-const child = spawn(command, args, {
-  cwd: resolve(workspaceRoot, "packages", "database"),
-  stdio: "inherit",
-  env: process.env
+const drizzleKitBin = resolve(
+  workspaceRoot,
+  "packages",
+  "database",
+  "node_modules",
+  "drizzle-kit",
+  "bin.cjs"
+);
+const child = spawn(
+  process.execPath,
+  [drizzleKitBin, "migrate", "--config=drizzle.config.ts"],
+  {
+    cwd: resolve(workspaceRoot, "packages", "database"),
+    stdio: "inherit",
+    env: process.env
+  }
+);
+
+child.on("error", (error) => {
+  console.error("Failed to start drizzle-kit:", error);
+  process.exit(1);
 });
 
 child.on("exit", (code) => {
@@ -36,18 +63,10 @@ child.on("exit", (code) => {
 });
 
 async function ensureDatabaseExists(databaseUrl) {
-  const parsed = new URL(databaseUrl);
-  const databaseName = parsed.pathname.replace(/^\//, "");
-  if (!databaseName) {
-    throw new Error("DATABASE_URL must include a database name");
-  }
-
-  const adminUrl = new URL(databaseUrl);
-  adminUrl.pathname = "/";
-
-  const connection = await mysql.createConnection(adminUrl.toString());
+  const databaseName = databaseNameFromUrl(databaseUrl);
+  const connection = await mysql.createConnection(adminDatabaseUrl(databaseUrl));
   try {
-    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${databaseName}\``);
+    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${databaseName.replace(/`/g, "``")}\``);
   } finally {
     await connection.end();
   }

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const packageRoot = resolve(import.meta.dirname, "..");
 const workspaceRoot = resolve(packageRoot, "..", "..");
@@ -28,18 +29,35 @@ process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, "--max-old-space-size=4096
 
 const extraArgs = process.argv.slice(2);
 const wantsCoverage = extraArgs.includes("--coverage");
-const filteredArgs = extraArgs.filter((arg) => arg !== "--coverage");
+const diagnosticExit = extraArgs.includes("--diagnostic-exit");
+const filteredArgs = extraArgs.filter((arg) => arg !== "--coverage" && arg !== "--diagnostic-exit");
 const testArgs = filteredArgs.length > 0 ? filteredArgs : ["tests/**/*.test.ts"];
 
 // Node's built-in coverage counts only loaded files, so the reported figure is a lower bound on workspace coverage rather than a whole-workspace percentage.
 const coverageArgs = wantsCoverage
   ? ["--experimental-test-coverage", "--test-coverage-include=src/**/*.ts"]
   : [];
-const command = process.platform === "win32" ? "cmd.exe" : "pnpm";
-const args =
-  process.platform === "win32"
-    ? ["/c", "pnpm", "exec", "tsx", "--test", "--test-force-exit", "--test-concurrency=1", ...coverageArgs, ...testArgs]
-    : ["exec", "tsx", "--test", "--test-force-exit", "--test-concurrency=1", ...coverageArgs, ...testArgs];
+const diagnosticArgs = diagnosticExit
+  ? [
+      "--import",
+      pathToFileURL(resolve(workspaceRoot, "scripts", "test-exit-diagnostic.mjs")).href
+    ]
+  : [];
+if (diagnosticExit && !process.env.TEST_EXIT_DIAGNOSTIC_MS) {
+  process.env.TEST_EXIT_DIAGNOSTIC_MS = "30000";
+}
+const forceExitArgs = diagnosticExit ? [] : ["--test-force-exit"];
+const command = process.execPath;
+const args = [
+  "--import",
+  "tsx",
+  "--test",
+  ...forceExitArgs,
+  "--test-concurrency=1",
+  ...diagnosticArgs,
+  ...coverageArgs,
+  ...testArgs
+];
 
 const child = spawn(command, args, {
   cwd: packageRoot,

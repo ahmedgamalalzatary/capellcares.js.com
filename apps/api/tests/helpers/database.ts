@@ -39,13 +39,12 @@ import {
   shopPageBlocks,
   wishlists
 } from "@capella/database/drizzle/schema";
-import { db } from "@capella/database/src/db";
-import { assertDisposableTestDatabaseUrl, resolveDatabaseUrl } from "@capella/database/src/env";
+import { assertDisposableTestConnection, db } from "@capella/database/src/db";
 import { clearTestSeed, seedTestData } from "@capella/database/tests/helpers/test-seed";
 
 export async function resetApiTestDatabase() {
-  // Every delete below is destructive, and most run before clearTestSeed's own guard, so refuse up front unless the target is an explicitly disposable schema.
-  assertDisposableTestDatabaseUrl(resolveDatabaseUrl());
+  // Every delete below is destructive, so refuse up front unless the open pool is connected to an explicitly disposable schema and the environment still agrees.
+  assertDisposableTestConnection();
 
   await db.delete(itemAddons);
   await db.delete(promoRedemptions);

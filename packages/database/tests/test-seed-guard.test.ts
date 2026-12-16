@@ -26,9 +26,16 @@ test("clearTestSeed refuses to run against a production-named schema", async () 
   await assert.rejects(clearTestSeed(), /Refusing to run destructive test setup/);
 });
 
+test("clearTestSeed refuses when the environment stops matching the open pool", async () => {
+  process.env.NODE_ENV = "test";
+  process.env.TEST_DATABASE_URL = "mysql://root:pass@localhost:3306/other_test";
+
+  await assert.rejects(clearTestSeed(), /Refusing to run destructive test setup/);
+});
+
 test("clearTestSeed proceeds against an explicitly disposable schema", async () => {
   process.env.NODE_ENV = "test";
-  process.env.TEST_DATABASE_URL = "mysql://root:pass@localhost:3306/capella_test";
+  process.env.TEST_DATABASE_URL = originalTestDatabaseUrl ?? "mysql://root:pass@localhost:3306/capella_test";
 
   // A sentinel proves the reset did work rather than merely returning without throwing.
   await db.insert(customers).values({ name: "Guard sentinel", email: "sentinel-guard@capella.test", passwordHash: "unused" });

@@ -1,10 +1,13 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { assertDisposableTestDatabaseUrl } from "../../../../packages/database/src/database-url.mjs";
+
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 process.loadEnvFile(resolve(root, ".env.test"));
 process.env.NODE_ENV = "test";
 if (!process.env.TEST_DATABASE_URL) throw new Error("A disposable TEST_DATABASE_URL is required");
+assertDisposableTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.CORS_ALLOWED_ORIGINS = "http://localhost:8081";
 delete process.env.APP_RELEASE_POLICY_JSON;

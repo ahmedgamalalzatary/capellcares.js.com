@@ -25,8 +25,7 @@ import {
   reviews,
   variantDiscounts
 } from "../../drizzle/schema.js";
-import { db } from "../../src/db.js";
-import { assertDisposableTestDatabaseUrl, resolveDatabaseUrl } from "../../src/env.js";
+import { assertDisposableTestConnection, db } from "../../src/db.js";
 
 const seedSkus = ["TEST-SKU-001", "TEST-SKU-002"];
 const seedOfferSlug = "test-offer-baseline";
@@ -40,8 +39,8 @@ export async function clearTestSeed() {
     throw new Error("clearTestSeed may only run in tests or when ALLOW_DB_WIPE=true.");
   }
 
-  // This truncates every table below, so also refuse unless the resolved connection points at an explicitly disposable schema. NODE_ENV=test alone is not enough: the URL could still name a real database.
-  assertDisposableTestDatabaseUrl(resolveDatabaseUrl());
+  // This truncates every table below, so refuse unless the open pool is connected to an explicitly disposable schema and the environment still agrees. NODE_ENV=test alone is not enough: the URL could still name a real database.
+  assertDisposableTestConnection();
 
   await db.execute(sql`SET FOREIGN_KEY_CHECKS = 0`);
 
