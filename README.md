@@ -4,7 +4,7 @@ Capella is a bilingual (Arabic/English) e-commerce platform built as a pnpm + Tu
 
 Storefront, ERP, and mobile talk to the API over HTTP only. Database schema, migrations, and seeds live in `packages/database`. Shared contracts live in `packages/shared`.
 
-The product and architecture source of truth is [docs/storefront-erp-spec.md](docs/storefront-erp-spec.md).
+The product and architecture source of truth is [docs/project-contract.md](docs/project-contract.md).
 
 ## Monorepo Layout
 
@@ -181,7 +181,7 @@ A successful check confirms configuration only; it does not prove merchant accou
 
 | Doc | Purpose |
 | --- | --- |
-| [docs/storefront-erp-spec.md](docs/storefront-erp-spec.md) | Product, architecture, and folder-boundary source of truth |
+| [docs/project-contract.md](docs/project-contract.md) | Product, architecture, and folder-boundary source of truth |
 | [docs/mobile-app-plan.md](docs/mobile-app-plan.md) | Mobile app phases, policy, and plan |
 | [docs/docker.md](docs/docker.md) | Docker deploy, migrations, and env setup |
 | [AGENTS.md](AGENTS.md) | Contributor/agent workflow and verification commands |

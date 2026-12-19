@@ -4,6 +4,8 @@ Written 2026-12-13, after two full load-test runs on production: v1 on 2026-12-1
 
 Numbers marked *measured* come from the load tests. Numbers marked *estimate* are reasoning and need a new run (v3) to confirm.
 
+**Status update 2026-12-16:** load tests v3–v6 have run since (results in `docs/scores.md`). Items 2 (R2 part), 3, 4, 5 and 8 of section 2 are done. Still open: uptime monitor, backup heartbeat, restore test, Beszel and Cloudflare. Section 2 has a status column.
+
 ---
 
 ## 1. Where we are
@@ -50,12 +52,12 @@ At the breaking point in the v2 journey test:
 - 10 storefront pages are marked `export const dynamic = "force-dynamic"`, so they're rebuilt on every visit (see 6.2).
 - Any image request without webp support triggers a fresh image conversion, which takes up to both cores. A bot can do this.
 
-### 1.3 Other open issues
-- **Login/signup floods:** native bcrypt now uses both cores. A flood reached 198% CPU, with the server ≥ 90% for 86 s. Needs a rate limit and a cap on hashing threads.
-- **Storefront memory:** reached 1,097 MB of its 1,250 MB limit in the 15-minute soak.
-- **Deploy builds:** still fill both cores for about a minute. Shoppers don't feel it now, but the other projects do.
-- **Checkout:** "Payment attempt limit reached" is not on the checkout error allowlist, so it shows a generic error. "Paymob checkout is not configured" should be a 503, not a 500.
-- **Prefetching:** the cart page prefetches the full products list page (464 KB).
+### 1.3 Other open issues (as of 2026-12-13; status 2026-12-16 in *italics*)
+- **Login/signup floods:** native bcrypt now uses both cores. A flood reached 198% CPU, with the server ≥ 90% for 86 s. Needs a rate limit and a cap on hashing threads. *Done: rate limits on login, signup and refresh, and one hashing thread at a time (`services/password.ts`). In v6 the server was ≥ 90% CPU for only 4 s.*
+- **Storefront memory:** reached 1,097 MB of its 1,250 MB limit in the 15-minute soak. *Done: the limit is 1,536 MB now. In the v6 1-hour soak memory levelled off at ~1,175–1,203 MiB, and it was 725 MiB after 2 days of normal traffic, so it's cache, not a leak.*
+- **Deploy builds:** still fill both cores for about a minute. Shoppers don't feel it now, but the other projects do. *Still open.*
+- **Checkout:** "Payment attempt limit reached" is not on the checkout error allowlist, so it shows a generic error. "Paymob checkout is not configured" should be a 503, not a 500. *Done.*
+- **Prefetching:** the cart page prefetches the full products list page (464 KB). *Done: those links use `prefetch={false}`.*
 
 ### 1.4 What the load tests did not cover
 - Paymob, Bosta and WhatsApp (they were switched off in the test copy)
@@ -70,20 +72,26 @@ At the breaking point in the v2 journey test:
 
 ## 2. Recommended order
 
-| # | Item | Cost | Why |
-|---|---|---|---|
-| 1 | Uptime monitor | free, 5 min | Nothing tells us today when the site is down |
-| 2 | Off-server backup of uploads + DB dumps to R2, with a restore test (section 4) | free at our size | 3.3 GB of uploads exist only on the server; Hostinger's snapshot is weekly |
-| 3 | Remove `force-dynamic` from the shell pages; category ids in the path (section 6) | free (code) | Removes most of the per-visit work from the single Node process |
-| 4 | nginx page and image cache (section 7) | free (config) | Repeat requests never reach Node; fixes the bot image-conversion problem |
-| 5 | Protection quick fixes: login rate limit + hashing thread cap, API gzip level 1–2, storefront memory limit | free | Each closes a way a burst or bot can freeze all projects on the server |
-| 6 | Beszel (section 5) | free | Shows when the next step is needed |
-| 7 | Cloudflare on the storefront (section 3) | free | Protection, speed for customers in Egypt, image traffic off the server |
-| 8 | Run load-test v3 | — | Confirms the estimates below |
-| 9 | Own server for the Capella store (section 9) | paid | Isolation from HR & POS; only when Beszel or v3 shows the need |
-| — | PM2 cluster mode (section 8) | free | Only if, after 3 and 4, the storefront is still the bottleneck |
-| — | CI builds | — | Not needed if we move to a bigger or own server; builds on the server stay |
-| — | Worker containers | — | Not needed: checkout and orders had 0 failures at 40–80/s |
+| # | Item | Cost | Why | Status (2026-12-16) |
+|---|---|---|---|---|
+| 1 | Uptime monitor | free, 5 min | Nothing tells us today when the site is down | **Open.** Still nothing watches the sites from outside |
+| 2 | Off-server backup of uploads + DB dumps to R2, with a restore test (section 4) | free at our size | 3.3 GB of uploads exist only on the server; Hostinger's snapshot is weekly | **R2 done 2026-12-14** (section 4.3). **Open:** restore test (4.6) and backup heartbeat (4.5) |
+| 3 | Remove `force-dynamic` from the shell pages; category ids in the path (section 6) | free (code) | Removes most of the per-visit work from the single Node process | **Done.** Only search and payment-result stay dynamic; categories use `/category/<slug>-<id>` |
+| 4 | nginx page and image cache (section 7) | free (config) | Repeat requests never reach Node; fixes the bot image-conversion problem | **Done** (`deploy/nginx/capellastore-storefront-cache*.conf`) |
+| 5 | Protection quick fixes: login rate limit + hashing thread cap, API gzip level 1–2, storefront memory limit | free | Each closes a way a burst or bot can freeze all projects on the server | **Done.** gzip level 1, storefront limit 1,536 MB |
+| 6 | Beszel (section 5) | free | Shows when the next step is needed | **Open** |
+| 7 | Cloudflare on the storefront (section 3) | free | Protection, speed for customers in Egypt, image traffic off the server | **Open.** The storefront is still served straight from nginx |
+| 8 | Run load-test v3 | — | Confirms the estimates below | **Done**, plus v4–v6 (`docs/scores.md`) |
+| 9 | Own server for the Capella store (section 9) | paid | Isolation from HR & POS; only when Beszel or v3 shows the need | Not needed yet; waits on Beszel data |
+| — | PM2 cluster mode (section 8) | free | Only if, after 3 and 4, the storefront is still the bottleneck | Not started |
+| — | CI builds | — | Not needed if we move to a bigger or own server; builds on the server stay | Not needed |
+| — | Worker containers | — | Not needed: checkout and orders had 0 failures at 40–80/s | Not needed (v6: 0 failures again) |
+| 10 | Error alerts (section 5.5) | free tier | Errors only reach `console.error` in Docker logs; nobody hears about a failing checkout | **Open** (added 2026-12-16) |
+| 11 | Dependency scanning (section 3.6) | free | Nothing checks our packages (Next.js, Express, …) for known security holes | **Open** (added 2026-12-16) |
+| 12 | Security scan (section 3.6) | free | Many auth/permission tests, but no outside scan of the running site | **Open** (added 2026-12-16) |
+| 13 | Staging environment (section 10) | small (RAM, or a cheap VPS) | Try Cloudflare, the server move and other big changes before customers see them | **Open** (added 2026-12-16) |
+
+**Next up, in order:** uptime monitor → error alerts → backup heartbeat → restore test → dependency scanning → Beszel → staging → security scan (against staging) → Cloudflare (tried on staging first).
 
 ### Capacity ceiling by stage (estimates)
 
@@ -177,23 +185,36 @@ Guards to keep in place:
 ### 3.5 Clearing the cache after an ERP edit
 The ERP already tells the storefront to refresh after edits (`apps/storefront/src/app/api/revalidate/route.ts`). With Cloudflare HTML caching, that route should also call Cloudflare's purge API for the same URLs. The alternative is a short edge cache time (10–60 s).
 
+### 3.6 Our own code: dependency scanning and security testing (added 2026-12-16)
+Cloudflare's WAF blocks known attacks from outside. It does not check our own code or the packages we use.
+
+**Dependency scanning:** finds packages with known security holes (a Next.js or Express advisory, for example).
+- **Dependabot alerts** on the GitHub repo: free; emails when a package in `pnpm-lock.yaml` has an advisory. Security update PRs are optional.
+- **`pnpm audit --prod`** run by hand before a deploy, or in CI if we add one.
+- Rule: a *critical* or *high* advisory in a package the live apps actually use gets fixed within days; the rest waits for normal updates.
+
+**Security testing:** today we have many tests for auth, permissions, Paymob HMAC and rate limits, but nothing that attacks the running site.
+- **OWASP ZAP baseline scan** (free): crawls the site and reports missing headers, cookie flags, open redirects, leaked errors and similar. Run it **against staging** (section 10), never production, every few months and after big changes.
+- A paid pentest only if a partner or payment provider asks for one.
+
 ---
 
 ## 4. Backups
 
-### 4.1 What's covered today
-A cron job runs `backup-db.sh` every night at 03:00. It dumps the databases of all four projects and pushes them to a private GitHub repo.
+### 4.1 What's covered today (updated 2026-12-16)
+A cron job runs `backup-db.sh` every 12 hours, at 03:00 and 15:00 UTC. It dumps the databases of all four projects, keeps them on the server for 5 days and copies them, with new upload files, to Cloudflare R2. The GitHub push was removed on 2026-12-14 and that repo deleted.
 
-| Data | Size | Backed up? |
+| Data | Size (2026-12-13) | Backed up? |
 |---|---|---|
-| Databases (4 projects) | ~15 MB per run, compressed | nightly, on the server + GitHub |
-| **Store uploads** (product photos, everything uploaded in the ERP) | **3.2 GB, 2,459 files** | **no** |
-| **HR employee uploads** | **117 MB** | **no** |
+| Databases (4 projects) | ~15 MB per run, compressed | every 12 h, on the server (5 days) + R2 (30 days) |
+| Store uploads (product photos, everything uploaded in the ERP) | 3.2 GB, 2,459 files | every 12 h to R2 |
+| HR employee uploads | 117 MB | every 12 h to R2 |
+| Falta Toy uploads | — | every 12 h to R2 |
 | Storefront image cache | 198 MB | not needed; it rebuilds itself |
 | `.env.production` files | small | no; keep copies in a password manager, never in git |
 | Hostinger VPS snapshot | whole server | weekly, so up to 7 days lost |
 
-**Problem with the GitHub repo:** dumps older than 5 days are deleted on the server, but git keeps them in history forever. The repo's `.git` was already 952 MB after 208 commits on 2026-12-13. GitHub warns above 1 GB and limits repos around 5 GB.
+~~Problem with the GitHub repo~~ (solved: no more GitHub push). Dumps older than 5 days were deleted on the server but stayed in git history forever; the repo's `.git` was 952 MB on 2026-12-13.
 
 ### 4.2 Storage options
 
@@ -214,16 +235,16 @@ Prices checked 2026-12-13; confirm on the providers' pages before buying.
 
 If we pass 10 GB, Backblaze B2 becomes cheaper per TB.
 
-### 4.3 How it would work
-1. Install `rclone` on the server (one apt package).
-2. Create one R2 bucket and an API token limited to that bucket. The token lives only in root's rclone config on the server, readable only by root.
+### 4.3 How it works (live since 2026-12-14)
+1. `rclone` is installed on the server (apt).
+2. One private R2 bucket, and an API token with read and write on that bucket only. The token lives only in root's rclone config on the server, readable only by root.
 3. After each DB dump:
-   - copy the dumps to `r2:…/db/`;
-   - `rclone sync` the store and HR upload volumes to `r2:…/uploads/`. Only new or changed files are sent.
-   - `--backup-dir` keeps any photo that was deleted or replaced in a dated folder, so a photo deleted in the ERP can still be restored.
-4. An R2 lifecycle rule deletes dumps and dated folders older than 30 days.
-5. Stop pushing dumps to GitHub once R2 has worked for a while. Or keep the push but start a fresh repo, so the history stops growing.
-6. When the job succeeds, it pings a heartbeat check (4.5).
+   - the new dumps are copied to `db/` in the bucket;
+   - new upload files from the store, HR and Falta Toy volumes are copied to `uploads/<project>/`. Only new or changed files are sent.
+   - It **copies, never syncs**: a file deleted from a site stays in R2. This replaced the planned `sync` + `--backup-dir`, and is simpler with the same result.
+4. An R2 lifecycle rule deletes `db/` objects after 30 days. Uploads are kept.
+5. The GitHub push was removed on 2026-12-14.
+6. **Still open:** when the job succeeds, it should ping a heartbeat check (4.5).
 7. Hostinger's weekly snapshot stays as the whole-server fallback.
 
 ### 4.4 How often: 6, 12 or 24 hours
@@ -240,6 +261,8 @@ Each run is a dump plus a sync, which takes seconds to about a minute. Run at qu
 
 **Recommended: every 6 hours.** It loses the least data, costs nothing extra, and keeps room to grow.
 
+**Chosen: every 12 hours** (03:00 and 15:00 UTC, since 2026-12-14).
+
 ### 4.5 Alerts
 R2 only stores files; it doesn't know whether a backup failed. Alerts come from outside:
 
@@ -252,7 +275,7 @@ R2 only stores files; it doesn't know whether a backup failed. Alerts come from 
 | Better Stack | Uptime + status page | limited free plan | An alternative to UptimeRobot |
 
 ### 4.6 Restore test
-A backup isn't proven until it has been restored. Once now, then every few months:
+**Not done yet (2026-12-16).** A backup isn't proven until it has been restored. Once now, then every few months:
 1. Download the latest dump from R2 and load it into a throwaway MySQL container.
 2. Count rows in key tables (orders, products, customers) and compare with production.
 3. Run `rclone check` between the server's uploads and R2.
@@ -305,14 +328,34 @@ In short: Beszel = "is the server OK and who's using it"; Grafana = "what are cu
 | **Beszel** | Agent only (~10 MB); the hub can run anywhere | CPU/RAM/disk/network for the server and each container, long history, alerts (Telegram, email and others) | No logs, no request speeds |
 
 ### 5.4 Recommendation
+*Status 2026-12-16: none of these are set up yet.*
+
 - **Now: Beszel.** It answers the upgrade question, and its months of history let us compare a busy season with a quiet one. The hub ideally runs somewhere other than the server it watches, so it can report that server going down.
 - **Later, if we want request-level dashboards: Grafana Cloud free + Alloy.** Only the agent runs on our server.
 - **Never self-host the full Grafana stack** on the shared server.
 - Beszel and Grafana Cloud can run together; they overlap very little.
 
+### 5.5 Error alerts (added 2026-12-16)
+The uptime monitor answers "is the site down?". It does not notice a site that is up but failing: checkout throwing 500s, a payment callback crashing, a page broken in the browser. Today those errors exist only in `console.error` inside the Docker logs, so we hear about them when a customer complains.
+
+What an error tracker adds:
+- every error with its stack trace, the URL and how often it happens, grouped so 500 copies of one bug are one alert;
+- an email (or other) alert on a **new** error, and when an old one comes back after a deploy;
+- browser errors from the storefront and ERP, which never reach the server logs at all.
+
+| Option | Runs on our server | Notes |
+|---|---|---|
+| **Sentry (cloud, free plan)** | nothing | Has a free plan with a monthly error limit; check its current size. SDKs for Express and Next.js |
+| GlitchTip (self-hosted) | its own containers + database | Sentry-compatible and free, but another service on the shared server that goes down with it |
+| Grafana Cloud logs (5.3) | Alloy | Log search and alerts on log lines; no error grouping or browser errors |
+
+**Pick: Sentry cloud, free plan,** on the API first (the money path), then the storefront and ERP. Strip customer data (phones, addresses, tokens) before sending.
+
 ---
 
 ## 6. Storefront caching (code)
+
+*Status 2026-12-16: done. `force-dynamic` is left only on search and payment-result; categories use `/category/<slug>-<id>`, and old `?categoryId=` links redirect (`apps/storefront/src/proxy.ts`).*
 
 ### 6.1 Why pages are rebuilt
 Data from the API is already cached for 10 s (`revalidate: 10` in `lib/api/client/http.ts`). What costs CPU is React building the whole page, header included, on every visit, for the pages marked `force-dynamic`.
@@ -345,6 +388,8 @@ The API only blocks a duplicate slug under the same parent (`apps/api/src/servic
 ---
 
 ## 7. nginx cache vs Cloudflare cache
+
+*Status 2026-12-16: the nginx cache is live (`deploy/nginx/capellastore-storefront-cache*.conf`, including `/_next/image`). Cloudflare is not set up yet.*
 
 nginx has a built-in cache (`proxy_cache`). It saves Node's reply on the server's disk and answers repeat requests itself. nginx is written in C and serves thousands of cached responses per second for very little CPU.
 
@@ -387,6 +432,15 @@ Details to get right:
 
 An nginx `upstream` with two storefront containers does the same job. That's technically load balancing, though it's just a few lines in the existing nginx.
 
+### 8.1 When PM2 or Kubernetes makes sense (added 2026-12-16)
+**PM2 cluster (or a second container):** only when Beszel shows the storefront container near 100% CPU at busy times **and** the server as a whole still has spare CPU. Since v4 the storefront peaks at 68% at the journey test's top, so not now.
+
+**Kubernetes:** a system for running **many servers** as one: moving containers off a dead machine, adding copies under load, many services. Worth it only when both are true:
+- the app needs **more than one server for the same project** (one server can't carry it, or the shop must survive a whole server dying), and
+- someone has time to run it; Kubernetes is real ongoing work by itself.
+
+Neither is close for Capella. See the growth path in 9.4; Kubernetes is its last step, and many shops never reach it.
+
 ---
 
 ## 9. Bigger server vs own server
@@ -405,6 +459,57 @@ KVM 4 (Hostinger): 4 vCPU, 16 GB RAM, 200 GB NVMe, 1 Gbps port. Prices change of
 1. Do the free work first (section 2, items 1–7), then run v3.
 2. Use Beszel to see when real traffic approaches the limit.
 3. **When we buy, move the Capella store to its own server rather than upgrading the shared one.** The move is the same kind of job as the Just4Kids move: database, ~3.3 GB of uploads, the OpenWA session, DNS and certificates.
+
+### 9.4 Growth path (added 2026-12-16)
+Each step only when its trigger shows up, in this order:
+
+| Step | Trigger |
+|---|---|
+| 1. One shared server (today) | — |
+| 2. **The store on its own server**, the small projects stay | One project's spikes or deploy builds slow the others (already seen in load tests: storefront floods slowed HR & POS), or busy-hour CPU above ~70–75% for 20+ minutes on normal days (Beszel) |
+| 3. **The database on its own server** | We need a second app server (step 4), or MySQL and Node fight for CPU/RAM at peak, or the database outgrows the RAM we can give it |
+| 4. **Two or more app servers behind a load balancer** | One app server is maxed even after caching, Cloudflare and a second Node process (8.1), or the shop must stay up when one server dies |
+| 5. Kubernetes (rarely) | Many servers and services, and someone to run it (8.1) |
+
+**Why a project gets its own server before its layers are split:** isolation is the real gain. A bigger shared server still lets one project's flood or bad deploy hurt the rest; a separate server can't. Each server is also sized for its project.
+
+### 9.5 Splitting layers: front, API and database (added 2026-12-16)
+- **The database goes first.** It's the most common split and often the only one needed. Its main trigger is needing more than one app server: they must share one database somewhere both can reach.
+- **Storefront and API apart** only when one of them maxes the CPU while the other idles, and caching/Cloudflare can't take the load off.
+- **The cost:** every query crosses a network, about 0.2–1 ms inside one data center instead of ~0.05 ms. A page with 20 queries gets slower unless queries are batched. Plus more servers to patch, back up and watch, and private networking between them.
+- **Capella now:** at the v2 breaking point MySQL used 14% CPU and the API 30%; since caching the storefront peaks at 68%. No layer fights another, so no split yet.
+
+---
+
+## 10. Staging (added 2026-12-16)
+
+### 10.1 What it is
+A separate copy of the app, used only by us, to try a change before customers get it:
+- the **same code and setup** as production (same Docker images, nginx rules, env settings);
+- its **own database**: a copy of production with customer phones, emails and addresses scrambled;
+- **test modes** for outside services: Paymob test keys, Bosta sandbox, WhatsApp off;
+- not indexed by search engines, and behind a password or an IP allowlist.
+
+It gets a change **close to** certain, never 100%: real traffic (load tests), the live payment gateway and real customers' odd data still only exist in production.
+
+### 10.2 Staging vs blue-green
+| | Staging | Blue-green |
+|---|---|---|
+| What | A separate copy only we use | Two copies of **production**; traffic switches from the old (blue) to the new (green) at once |
+| Answers | "Does this change work?" | "How do we switch versions with no downtime and roll back in seconds?" |
+| When | **Before** customers see the change | **During** the deploy |
+| Data | Scrambled copy, never real orders | Real production data, shared |
+
+We already have close to blue-green: `deploy.sh` builds while the old version serves, checks health, and keeps a `:previous` image for `rollback.sh` (a few seconds of switch-over, not zero). Staging is what's missing. **Together:** staging catches the mistakes; deploy + rollback limits the damage of what slips through.
+
+### 10.3 When to use it
+- **Yes:** big infrastructure changes (Cloudflare, the server move, nginx cache rules, a MySQL upgrade), risky migrations, payment or shipping changes, and the security scan (3.6).
+- **Not needed:** normal code changes; tests and rollback cover those.
+
+### 10.4 Where it runs
+- **On the store's own server** once we have it (step 2 in 9.4), with a memory limit so it can't hurt production. The load-test setup (a copy API on its own port, a copy database, its own nginx site) was already a temporary staging and can be the starting point.
+- Not on the shared server as a permanent service: RAM there is shared with four live projects.
+- Or a small cheap VPS, if we want it before the move.
 
 ---
 
