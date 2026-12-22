@@ -52,6 +52,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     dangerouslyAllowLocalIP: isNonProduction,
+    // 30 days (Next.js default: 4 hours, which kept converting the same photos). Uploads get a new name every time; a file in public/ must be renamed when it changes, because browsers keep it this long too.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     remotePatterns: resolveRemotePatterns()
   },
   env: {

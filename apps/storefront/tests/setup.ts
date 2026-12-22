@@ -15,7 +15,8 @@ vi.mock("next/image", () => ({
       sizes,
       ...rest
     });
-  }
+  },
+  getImageProps: ({ src, sizes }: any) => ({ props: { src, srcSet: `${src} 1x`, sizes } })
 }));
 
 // jsdom's matchMedia is unusable here, and a case that spies on it and calls mockRestore() can leave it without an implementation; reinstall a complete stub before every case so later cases never see an undefined matchMedia.

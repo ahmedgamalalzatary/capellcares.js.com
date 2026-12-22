@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -9,7 +10,7 @@ import {
   type PointerEvent,
   type TransitionEvent
 } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import type { Language, ShopMediaSection } from "@capella/shared";
 import { resolveMediaUrl } from "@/infrastructure/api/client/normalizers";
@@ -23,6 +24,22 @@ import {
 
 function normalizeShopMediaImageSrc(imagePath: string) {
   return resolveMediaUrl(imagePath);
+}
+
+type Viewport = "desktop" | "mobile";
+
+const SLIDE_WIDTH = 1600;
+const SLIDE_SIZES = "100vw";
+const SLIDE_HEIGHT: Record<Viewport, number> = { desktop: 600, mobile: 2323 };
+// The shapes banners are designed in: 1600x600 on desktop, 1040x1510 on phones. The box keeps the shape before the picture arrives, so nothing below it moves.
+const SLIDE_SHAPE: Record<Viewport, string> = { desktop: "aspect-[8/3]", mobile: "aspect-[104/151]" };
+const VIEWPORT_MEDIA: Record<Viewport, string> = { desktop: DESKTOP_MEDIA_QUERY, mobile: `not all and ${DESKTOP_MEDIA_QUERY}` };
+const VIEWPORT_ONLY: Record<Viewport, string> = { desktop: "max-[639.98px]:hidden", mobile: "min-[640px]:hidden" };
+
+/** Fetches the first banner early, and only on the screen size that shows it. */
+function BannerPreload({ imagePath, viewport }: { imagePath: string; viewport: Viewport }) {
+  const { props } = getImageProps({ src: imagePath, alt: "", width: SLIDE_WIDTH, height: SLIDE_HEIGHT[viewport], sizes: SLIDE_SIZES });
+  return <link rel="preload" as="image" href={props.src} imageSrcSet={props.srcSet} imageSizes={props.sizes} media={VIEWPORT_MEDIA[viewport]} fetchPriority="high" />;
 }
 
 /** A banner whose target was deleted has no slug to link to; rather than dropping the banner (which made it vanish) or linking to a dead page, every unresolvable target falls back to the home page. */
@@ -119,13 +136,13 @@ function Slide({
       draggable={false}
       className="group relative block w-full shrink-0 overflow-hidden"
     >
-      <div className={`relative overflow-hidden ${viewport === "desktop" ? "aspect-[8/3]" : ""}`}>
+      <div className={`relative overflow-hidden ${SLIDE_SHAPE[viewport]}`}>
         <Image
           src={imagePath}
           alt=""
-          width={1600}
-          height={viewport === "desktop" ? 600 : 900}
-          sizes="100vw"
+          width={SLIDE_WIDTH}
+          height={SLIDE_HEIGHT[viewport]}
+          sizes={SLIDE_SIZES}
           className={`${viewport === "mobile" ? "h-full w-full " : ""}object-cover object-bottom transition-transform duration-300 group-hover:scale-[1.02]`}
           priority={priority}
         />
@@ -347,7 +364,8 @@ export function ShopMediaStrip({
 
   const desktopItems = pickSlidesForViewport(section, lang, "desktop");
   const mobileItems = pickSlidesForViewport(section, lang, "mobile");
-  const [prefersDesktop, setPrefersDesktop] = useState(true);
+  // Unknown on the server and until the browser takes over: both banners are in the page then, and CSS shows the one for the screen.
+  const [prefersDesktop, setPrefersDesktop] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -362,23 +380,27 @@ export function ShopMediaStrip({
     };
   }, []);
 
-  const viewport = prefersDesktop
-    ? (desktopItems.length > 0 ? "desktop" : mobileItems.length > 0 ? "mobile" : null)
-    : (mobileItems.length > 0 ? "mobile" : desktopItems.length > 0 ? "desktop" : null);
+  const available: Viewport[] = [];
+  if (desktopItems.length > 0) available.push("desktop");
+  if (mobileItems.length > 0) available.push("mobile");
+  const hasBoth = available.length === 2;
+  const undecided = hasBoth && prefersDesktop === null;
+  const shown = hasBoth && !undecided ? available.filter((viewport) => (viewport === "desktop") === prefersDesktop) : available;
 
-  if (!viewport) {
-    return null;
-  }
-
-  return (
-    <ShopMediaViewportStrip
-      lang={lang}
-      section={section}
-      label={label}
-      viewport={viewport}
-      className="mb-12"
-      flatTop={flatTop}
-      priority={priority}
-    />
-  );
+  return shown.map((viewport) => (
+    <Fragment key={viewport}>
+      {undecided && priority ? (
+        <BannerPreload viewport={viewport} imagePath={(viewport === "desktop" ? desktopItems : mobileItems)[0]!.imagePath} />
+      ) : null}
+      <ShopMediaViewportStrip
+        lang={lang}
+        section={section}
+        label={label}
+        viewport={viewport}
+        className={hasBoth ? `mb-12 ${VIEWPORT_ONLY[viewport]}` : "mb-12"}
+        flatTop={flatTop}
+        priority={priority && !undecided}
+      />
+    </Fragment>
+  ));
 }

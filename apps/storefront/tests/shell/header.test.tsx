@@ -1,17 +1,22 @@
 import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let pathname = "/en/products";
 let searchParams = new URLSearchParams("sort=new");
+let searchParamsUnavailable = false;
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
-  useSearchParams: () => searchParams
+  useSearchParams: () => {
+    if (searchParamsUnavailable) throw new Error("useSearchParams is unavailable while prerendering");
+    return searchParams;
+  }
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...rest }: any) => createElement("a", { href, ...rest }, children)
+  default: ({ children, href, prefetch: _prefetch, ...rest }: any) => createElement("a", { href, ...rest }, children)
 }));
 
 vi.mock("@/features/cart/state/cart-provider", () => ({
@@ -27,7 +32,7 @@ vi.mock("@/features/auth/state/auth-provider", () => ({
 }));
 
 vi.mock("@/shell/header/mobile-drawer", () => ({
-  HeaderMobileDrawer: () => null
+  HeaderMobileDrawer: () => createElement("div", { "data-testid": "phone-menu" })
 }));
 
 vi.mock("@/shell/header/announcement-bar", () => ({
@@ -51,6 +56,7 @@ import { Header } from "@/shell/header";
 beforeEach(() => {
   pathname = "/en/products";
   searchParams = new URLSearchParams("sort=new");
+  searchParamsUnavailable = false;
 });
 
 const dict = {
@@ -97,6 +103,25 @@ describe("Header layout stability", () => {
       "href",
       "/en/login?next=%2Fen%2Fproducts%3Fsort%3Dprice-desc"
     );
+  });
+
+  it("is in the cached page's HTML, where the query string is not known yet", () => {
+    // Next.js throws from useSearchParams while prerendering; only the nearest Suspense boundary may be left out of the HTML.
+    searchParamsUnavailable = true;
+    const markup = renderToString(<Header lang="en" dict={dict} menuEntries={[]} announcements={["Sale"]} />);
+
+    expect(markup).toContain("Sale");
+    expect(markup).toContain('aria-label="Capella"');
+    expect(markup).toContain('data-testid="mobile-search"');
+    expect(markup).toContain('href="/en/login?next=%2Fen%2Fproducts"');
+  });
+
+  it("leaves the closed phone menu out of the page's HTML and adds it once the browser takes over", () => {
+    const header = <Header lang="en" dict={dict} menuEntries={[]} />;
+
+    expect(renderToString(header)).not.toContain("phone-menu");
+    render(header);
+    expect(screen.getByTestId("phone-menu")).toBeInTheDocument();
   });
 
   it("renders CMS announcement texts when provided", () => {

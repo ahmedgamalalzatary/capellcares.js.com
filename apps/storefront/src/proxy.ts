@@ -9,11 +9,14 @@ export function proxy(request: NextRequest) {
   if (pathname === "/checkout/payment-result") {
     return NextResponse.next();
   }
-  if (pathname === "/") {
-    return NextResponse.redirect(new URL(`/${defaultLocale}`, request.url));
+  // The home page is the shop. Redirecting here, not in the page, sends no page body and keeps the query (ad tracking).
+  const first = pathname.split("/")[1];
+  if (pathname === "/" || pathname === `/${first}` && locales.has(first)) {
+    const target = new URL(request.url);
+    target.pathname = `/${first || defaultLocale}/shop`;
+    return NextResponse.redirect(target);
   }
 
-  const first = pathname.split("/")[1];
   if (!locales.has(first)) {
     return NextResponse.redirect(new URL(`/${defaultLocale}${pathname}`, request.url));
   }

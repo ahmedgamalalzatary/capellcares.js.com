@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { dir, getDict } from "@capella/shared";
 import { CartProvider } from "@/features/cart/state/cart-provider";
@@ -66,9 +66,7 @@ export default async function LocaleLayout({
               type="application/ld+json"
               dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd()) }}
             />
-            <Suspense fallback={null}>
-              <Header lang={lang} dict={dict} menuEntries={menuEntries} announcements={announcements} />
-            </Suspense>
+            <Header lang={lang} dict={dict} menuEntries={menuEntries} announcements={announcements} />
             <div className="flex-1">{children}</div>
             <Footer lang={lang} dict={dict} />
             <BackToTop label={dict.common.backToTop} />

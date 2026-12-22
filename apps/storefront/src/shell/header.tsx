@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { authHref } from "@/features/auth/lib/auth-redirect";
 import { compareHeaderCategoryEntries, type HeaderMenuEntry } from "@/shell/lib/header-menu";
 import { buildCategoryHref } from "@/shared/lib/category-links";
@@ -22,15 +22,12 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
   const { count } = useCart();
   const { ids } = useWishlist();
   const { user } = useAuth();
-  // Signing in from the header should return the customer to the page they were reading, not drop them on the locale home.
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search = searchParams.toString();
-  const accountHref = user
-    ? `/${lang}/orders`
-    : authHref("login", lang, `${pathname}${search ? `?${search}` : ""}`);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // The closed search screen and phone menu are invisible, so they join right after the page appears instead of delaying its first paint. They stay mounted from then on, which their opening animations need.
+  const [panelsReady, setPanelsReady] = useState(false);
+  useEffect(() => setPanelsReady(true), []);
   const [suggestions, setSuggestions] = useState<HeaderProps["bestsellers"]>();
   useEffect(() => {
     if (!searchOpen || bestsellers || suggestions) return;
@@ -142,6 +139,7 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
         </div>
 
         <Link
+          prefetch={false}
           href={`/${lang}/shop`}
           className="group flex items-center justify-self-center scale-130"
           aria-label={dict.brand}
@@ -158,13 +156,14 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
         <div className="flex items-center justify-end">
           {/* Mobile cluster: orders (login when signed out) · cart; the wishlist lives in the menu */}
           <div className="inline-flex items-center gap-0.5 min-[880px]:hidden  scale-110">
-            <Link
-              href={accountHref}
+            <AccountLink
+              lang={lang}
+              signedIn={Boolean(user)}
               className="relative grid h-9 w-9 place-items-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-(--warm-soft)"
               aria-label={user ? dict.nav.orders : dict.nav.account}
             >
               <Icon.User size={24} />
-            </Link>
+            </AccountLink>
             <Link href={`/${lang}/cart`} className="relative grid h-9 w-9 place-items-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-(--warm-soft)" aria-label={dict.nav.cart}>
               <Icon.Cart size={24} />
               <span className="absolute right-1/4 top-1/8 grid min-h-4 min-w-4 place-items-center text-xs font-semibold leading-none">{count}</span>
@@ -173,7 +172,7 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
 
           {/* Desktop right cluster: wishlist · cart · login */}
           <div className="hidden min-[880px]:inline-flex items-center gap-0.5 sm:gap-1">
-            <Link href={`/${lang}/wishlist`} className="relative grid h-10 w-10 place-items-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-(--warm-soft)" aria-label={dict.nav.wishlist}>
+            <Link prefetch={false} href={`/${lang}/wishlist`} className="relative grid h-10 w-10 place-items-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-(--warm-soft)" aria-label={dict.nav.wishlist}>
               <Icon.Heart size={24} />
               {ids.length > 0 && <span className="absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-xs font-semibold leading-none text-canvas">{ids.length}</span>}
             </Link>
@@ -181,17 +180,20 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
               <Icon.Cart size={24} />
               <span className="absolute right-1/4 top-1 grid min-h-4 min-w-4 place-items-center text-md font-bold leading-none  ">{count}</span>
             </Link>
-            <Link
-              href={accountHref}
+            <AccountLink
+              lang={lang}
+              signedIn={Boolean(user)}
               className="relative grid h-10 w-10 place-items-center rounded-full border-0 bg-transparent text-ink transition-colors hover:bg-(--warm-soft)"
               aria-label={user ? dict.nav.orders : dict.nav.account}
             >
               <Icon.User size={24} />
-            </Link>
+            </AccountLink>
           </div>
         </div>
       </div>
 
+      {panelsReady ? (
+      <>
       <SearchOverlay lang={lang} dict={dict} open={searchOpen} onClose={() => setSearchOpen(false)} bestsellers={bestsellers ?? suggestions} categories={searchCategories} />
 
       <HeaderMobileDrawer
@@ -209,9 +211,30 @@ export function Header({ lang, dict, menuEntries, announcements: cmsAnnouncement
           setSearchOpen(true);
         }}
       />
+      </>
+      ) : null}
       </header>
     </>
   );
+}
+
+type AccountLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { lang: HeaderProps["lang"]; signedIn: boolean };
+
+// Signing in from the header should return the customer to the page they were reading, not drop them on the locale home.
+// Reading the query string keeps everything up to the nearest Suspense boundary out of a cached page's HTML, so that boundary holds this one link: until the browser takes over it returns to the page without its query. Around the whole header, it left every cached page without one and pushed the page down when it appeared.
+function AccountLink({ lang, signedIn, ...props }: AccountLinkProps) {
+  const pathname = usePathname();
+  if (signedIn) return <Link {...props} prefetch={false} href={`/${lang}/orders`} />;
+  return (
+    <Suspense fallback={<Link {...props} prefetch={false} href={authHref("login", lang, pathname)} />}>
+      <LoginLink {...props} lang={lang} pathname={pathname} />
+    </Suspense>
+  );
+}
+
+function LoginLink({ lang, pathname, ...props }: Omit<AccountLinkProps, "signedIn"> & { pathname: string }) {
+  const search = useSearchParams().toString();
+  return <Link {...props} prefetch={false} href={authHref("login", lang, `${pathname}${search ? `?${search}` : ""}`)} />;
 }
 
 // Hamburger ⇄ minus morph, mirroring Rhode: the icon spins 180° while the top/bottom bars fade out, leaving the middle bar as a single "-", with the same cubic-bezier(0.76, 0, 0.24, 1) as the drawer reveal so they feel like one gesture; reverses on close.

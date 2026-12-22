@@ -16,10 +16,24 @@ describe("storefront proxy", () => {
     }
   });
 
-  it("sends the bare domain to the app's default language, the same one the root page uses", () => {
+  it("sends the bare domain straight to the default language's shop, in one step", () => {
     const response = proxy(request("/"));
     expect(response?.status).toBe(307);
-    expect(response?.headers.get("location")).toBe(`http://localhost/${defaultLanguage}`);
+    expect(response?.headers.get("location")).toBe(`http://localhost/${defaultLanguage}/shop`);
+  });
+
+  it("sends a bare language to its shop without rendering a page", async () => {
+    for (const lang of ["ar", "en"]) {
+      const response = proxy(request(`/${lang}`));
+      expect(response?.status).toBe(307);
+      expect(response?.headers.get("location")).toBe(`http://localhost/${lang}/shop`);
+      expect(await response.text()).toBe("");
+    }
+  });
+
+  it("keeps ad tracking parameters on the home redirects", () => {
+    expect(proxy(request("/?utm_source=fb&utm_campaign=a%20b")).headers.get("location")).toBe(`http://localhost/${defaultLanguage}/shop?utm_source=fb&utm_campaign=a%20b`);
+    expect(proxy(request("/ar?utm_source=fb")).headers.get("location")).toBe("http://localhost/ar/shop?utm_source=fb");
   });
 
   it("redirects paths without a language to the default language", () => {

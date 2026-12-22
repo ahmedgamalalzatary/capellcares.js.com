@@ -14,8 +14,10 @@ vi.mock("next/image", () => ({
       "data-fill": fill ? "true" : "false",
       "data-priority": priority ? "true" : "false",
       sizes,
+      loading: priority ? undefined : "lazy", // as the real component does
       ...rest
-    })
+    }),
+  getImageProps: ({ src, sizes }: any) => ({ props: { src, srcSet: `${src} 1600w`, sizes } })
 }));
 
 vi.mock("next/link", () => ({
@@ -209,6 +211,31 @@ describe("ShopMediaStrip carousel", () => {
     const { container } = render(<ShopMediaStrip lang="en" section={makeSection(1)} label="Media" />);
 
     expect(container.querySelectorAll("[data-viewport]")).toHaveLength(1);
+  });
+
+  it("sends both banners from the server, each preloaded only for its own screen size", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(<ShopMediaStrip lang="en" section={makeSection(1)} label="Media" priority />);
+
+    expect(html.querySelector('[data-viewport="desktop"] img')).toHaveAttribute("src", "http://localhost:4000/uploads/img-1.jpg");
+    expect(html.querySelector('[data-viewport="mobile"] img')).toHaveAttribute("src", "http://localhost:4000/uploads/mobile-img-1.jpg");
+    // An unconditional preload would make every phone download the desktop banner too.
+    expect(html.querySelectorAll('img[data-priority="true"]')).toHaveLength(0);
+    const preloads = Array.from(html.querySelectorAll('link[rel="preload"]')).map((link) => [link.getAttribute("media"), link.getAttribute("href")]);
+    expect(preloads).toEqual([
+      ["(min-width: 640px)", "http://localhost:4000/uploads/img-1.jpg"],
+      ["not all and (min-width: 640px)", "http://localhost:4000/uploads/mobile-img-1.jpg"]
+    ]);
+  });
+
+  it("sends one banner when only one screen size has images", () => {
+    const section = makeSection(1);
+    Object.assign(section.items[0]!, { arMobileImagePath: null, enMobileImagePath: null });
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(<ShopMediaStrip lang="en" section={section} label="Media" priority />);
+
+    expect(html.querySelectorAll("[data-viewport]")).toHaveLength(1);
+    expect(html.querySelectorAll('img[data-priority="true"]')).toHaveLength(1);
   });
 
   it("hydrates a mobile viewport without changing the initial server tree", async () => {

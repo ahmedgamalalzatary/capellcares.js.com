@@ -292,7 +292,7 @@ function FooterLink({
   if (href === "")
     return <a className={cls} href="" onClick={(e) => e.preventDefault()}>{children}</a>;
   return (
-    <Link className={cls} href={href}>
+    <Link prefetch={false} className={cls} href={href}>
       {children}
     </Link>
   );
@@ -330,6 +330,7 @@ function StoreBadge({
 }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       className="flex h-12 items-center gap-2.5 rounded-lg bg-black px-4 text-white transition-opacity duration-200 hover:opacity-85 cursor-pointer"
     >
